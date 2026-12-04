@@ -1,0 +1,505 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#1769c2">
+<meta name="description" content="DIAAY-MA, la marketplace sénégalaise pour acheter et vendre.">
+<title>DIAAY-MA | Acheter et vendre au Sénégal</title>
+
+<style>
+:root{
+  --blue:#1769c2;
+  --dark:#103d70;
+  --light:#eaf3ff;
+  --bg:#f5f8fc;
+  --white:#fff;
+  --text:#182b42;
+  --muted:#718096;
+  --border:#e3eaf2;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:Arial,sans-serif;
+  background:var(--bg);
+  color:var(--text);
+}
+button,input{font:inherit}
+button{cursor:pointer}
+.topbar{
+  background:var(--dark);
+  color:white;
+  padding:9px 5%;
+  text-align:center;
+  font-size:12px;
+}
+header{
+  background:white;
+  position:sticky;
+  top:0;
+  z-index:10;
+  border-bottom:1px solid var(--border);
+}
+.header{
+  max-width:1200px;
+  margin:auto;
+  padding:15px 20px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:15px;
+}
+.logo{
+  font-size:27px;
+  font-weight:900;
+  color:var(--blue);
+  letter-spacing:-1px;
+}
+.logo span{color:var(--dark)}
+.search{
+  flex:1;
+  max-width:490px;
+  display:flex;
+  background:var(--bg);
+  border:1px solid var(--border);
+  border-radius:10px;
+  overflow:hidden;
+}
+.search input{
+  width:100%;
+  padding:13px;
+  border:0;
+  outline:0;
+  background:transparent;
+}
+.search button{
+  background:var(--blue);
+  color:white;
+  border:0;
+  padding:0 19px;
+}
+.header-actions{display:flex;gap:9px}
+.btn{
+  padding:11px 16px;
+  border:0;
+  border-radius:9px;
+  font-weight:bold;
+}
+.btn-blue{background:var(--blue);color:white}
+.btn-light{background:var(--light);color:var(--blue)}
+nav{
+  background:white;
+  border-top:1px solid var(--border);
+}
+.nav{
+  max-width:1200px;
+  margin:auto;
+  padding:12px 20px;
+  display:flex;
+  gap:25px;
+  overflow-x:auto;
+  white-space:nowrap;
+}
+.nav a{
+  color:var(--text);
+  text-decoration:none;
+  font-size:13px;
+  font-weight:bold;
+}
+main{
+  max-width:1200px;
+  margin:25px auto;
+  padding:0 20px;
+}
+.hero{
+  background:linear-gradient(120deg,#10477f,#2186e5);
+  color:white;
+  padding:45px 35px;
+  border-radius:18px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:25px;
+  overflow:hidden;
+}
+.hero h1{
+  font-size:38px;
+  margin:0 0 13px;
+}
+.hero p{
+  line-height:1.6;
+  max-width:510px;
+  color:#e5f1ff;
+}
+.hero .btn{
+  background:white;
+  color:var(--blue);
+  margin-top:10px;
+}
+.hero-icon{font-size:100px}
+.section{margin-top:35px}
+.section-title{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:10px;
+  margin-bottom:18px;
+}
+.section-title h2{font-size:21px;margin:0}
+.section-title a{
+  color:var(--blue);
+  text-decoration:none;
+  font-size:13px;
+}
+.categories{
+  display:grid;
+  grid-template-columns:repeat(6,1fr);
+  gap:12px;
+}
+.category{
+  background:white;
+  padding:18px 8px;
+  text-align:center;
+  border:1px solid var(--border);
+  border-radius:12px;
+  cursor:pointer;
+  transition:.2s;
+}
+.category:hover{
+  border-color:var(--blue);
+  transform:translateY(-3px);
+}
+.category .emoji{font-size:30px}
+.category p{
+  margin:9px 0 0;
+  font-size:12px;
+  font-weight:bold;
+}
+.products{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:16px;
+}
+.product{
+  background:white;
+  border:1px solid var(--border);
+  border-radius:13px;
+  overflow:hidden;
+}
+.product-picture{
+  height:155px;
+  background:var(--light);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:65px;
+}
+.product-info{padding:13px}
+.product-info h3{
+  font-size:14px;
+  margin:0 0 8px;
+}
+.price{
+  font-weight:900;
+  color:var(--blue);
+  font-size:17px;
+}
+.product-info p{
+  font-size:11px;
+  color:var(--muted);
+}
+.product-info button{
+  width:100%;
+  margin-top:7px;
+}
+.notice{
+  background:#fff7df;
+  color:#805c08;
+  border-radius:10px;
+  padding:12px;
+  font-size:12px;
+  margin-top:15px;
+}
+.seller-banner{
+  background:var(--light);
+  border:1px solid #d5e7ff;
+  border-radius:15px;
+  padding:25px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:15px;
+}
+.seller-banner h2{color:var(--dark);margin-top:0}
+.seller-banner p{font-size:13px;color:#526b85}
+footer{
+  background:#103d70;
+  color:white;
+  margin-top:50px;
+  padding:35px 20px;
+}
+.footer-inner{
+  max-width:1200px;
+  margin:auto;
+  display:flex;
+  justify-content:space-between;
+  gap:20px;
+  flex-wrap:wrap;
+}
+footer p{font-size:12px;color:#d1e2f5}
+footer a{color:white;text-decoration:none;font-size:12px}
+.mobile-nav{display:none}
+@media(max-width:750px){
+  .header{flex-wrap:wrap}
+  .logo{font-size:24px}
+  .search{order:3;max-width:none;flex-basis:100%}
+  .header-actions .btn{padding:9px;font-size:11px}
+  .nav{gap:18px}
+  main{padding:0 13px;margin-top:15px}
+  .hero{padding:27px 20px}
+  .hero h1{font-size:27px}
+  .hero-icon{font-size:60px}
+  .categories{grid-template-columns:repeat(3,1fr);gap:9px}
+  .category{padding:13px 5px}
+  .category p{font-size:10px}
+  .products{grid-template-columns:repeat(2,1fr);gap:10px}
+  .product-picture{height:125px}
+  .product-info{padding:10px}
+  .product-info h3{font-size:12px}
+  .price{font-size:15px}
+  .seller-banner{align-items:flex-start;flex-direction:column}
+  .mobile-nav{
+    display:flex;
+    position:sticky;
+    bottom:0;
+    background:white;
+    border-top:1px solid var(--border);
+    justify-content:space-around;
+    padding:11px 4px;
+    z-index:20;
+  }
+  .mobile-nav a{
+    text-decoration:none;
+    color:var(--dark);
+    font-size:11px;
+    text-align:center;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<div class="topbar">
+  🇸🇳 DIAAY-MA — La marketplace du Sénégal
+</div>
+
+<header>
+  <div class="header">
+    <div class="logo">DIAAY<span>-MA</span></div>
+
+    <div class="search">
+      <input id="searchInput" placeholder="Que recherchez-vous ?">
+      <button onclick="searchProducts()">⌕</button>
+    </div>
+
+    <div class="header-actions">
+      <button class="btn btn-light" onclick="alert('Espace acheteur bientôt disponible')">Connexion</button>
+      <button class="btn btn-blue" onclick="alert('Inscription vendeur bientôt disponible')">Vendre</button>
+    </div>
+  </div>
+
+  <nav>
+    <div class="nav">
+      <a href="#">Accueil</a>
+      <a href="#categories">Catégories</a>
+      <a href="#products">Produits</a>
+      <a href="#seller">Devenir vendeur</a>
+      <a href="#footer">Contact</a>
+    </div>
+  </nav>
+</header>
+
+<main>
+
+<section class="hero">
+  <div>
+    <h1>Achetez et vendez<br>en toute simplicité !</h1>
+    <p>
+      Découvrez des milliers de possibilités.
+      Achetez auprès des commerçants et développez
+      votre activité partout au Sénégal.
+    </p>
+    <button class="btn" onclick="document.getElementById('products').scrollIntoView({behavior:'smooth'})">
+      Découvrir les produits →
+    </button>
+  </div>
+  <div class="hero-icon">🛍️</div>
+</section>
+
+<section class="section" id="categories">
+  <div class="section-title">
+    <h2>Explorer les catégories</h2>
+  </div>
+
+  <div class="categories">
+    <div class="category" onclick="filterCategory('Téléphones')"><div class="emoji">📱</div><p>Téléphones</p></div>
+    <div class="category" onclick="filterCategory('Mode')"><div class="emoji">👕</div><p>Mode</p></div>
+    <div class="category" onclick="filterCategory('Véhicules')"><div class="emoji">🚗</div><p>Véhicules</p></div>
+    <div class="category" onclick="filterCategory('Immobilier')"><div class="emoji">🏠</div><p>Immobilier</p></div>
+    <div class="category" onclick="filterCategory('Maison')"><div class="emoji">🛋️</div><p>Maison</p></div>
+    <div class="category" onclick="filterCategory('Beauté')"><div class="emoji">💄</div><p>Beauté</p></div>
+    <div class="category" onclick="filterCategory('Alimentation')"><div class="emoji">🥑</div><p>Alimentation</p></div>
+    <div class="category" onclick="filterCategory('Informatique')"><div class="emoji">💻</div><p>Informatique</p></div>
+    <div class="category" onclick="filterCategory('Agriculture')"><div class="emoji">🌾</div><p>Agriculture</p></div>
+    <div class="category" onclick="filterCategory('Services')"><div class="emoji">🛠️</div><p>Services</p></div>
+    <div class="category" onclick="filterCategory('Construction')"><div class="emoji">🧱</div><p>Construction</p></div>
+    <div class="category" onclick="filterCategory('Autres')"><div class="emoji">📦</div><p>Autres</p></div>
+  </div>
+</section>
+
+<section class="section" id="products">
+  <div class="section-title">
+    <h2>Découvrir les produits</h2>
+    <a href="#products" onclick="showAllProducts()">Voir tout</a>
+  </div>
+
+  <div class="products" id="productList">
+    <article class="product" data-category="Téléphones">
+      <div class="product-picture">📱</div>
+      <div class="product-info">
+        <h3>Exemple de téléphone</h3>
+        <div class="price">Prix à définir</div>
+        <p>Exemple de présentation</p>
+        <button class="btn btn-blue" onclick="demoMessage()">Voir le produit</button>
+      </div>
+    </article>
+
+    <article class="product" data-category="Mode">
+      <div class="product-picture">👟</div>
+      <div class="product-info">
+        <h3>Exemple de chaussures</h3>
+        <div class="price">Prix à définir</div>
+        <p>Exemple de présentation</p>
+        <button class="btn btn-blue" onclick="demoMessage()">Voir le produit</button>
+      </div>
+    </article>
+
+    <article class="product" data-category="Maison">
+      <div class="product-picture">🛋️</div>
+      <div class="product-info">
+        <h3>Exemple de meuble</h3>
+        <div class="price">Prix à définir</div>
+        <p>Exemple de présentation</p>
+        <button class="btn btn-blue" onclick="demoMessage()">Voir le produit</button>
+      </div>
+    </article>
+
+    <article class="product" data-category="Informatique">
+      <div class="product-picture">💻</div>
+      <div class="product-info">
+        <h3>Exemple d'ordinateur</h3>
+        <div class="price">Prix à définir</div>
+        <p>Exemple de présentation</p>
+        <button class="btn btn-blue" onclick="demoMessage()">Voir le produit</button>
+      </div>
+    </article>
+  </div>
+
+  <div class="notice">
+    ℹ️ Les articles affichés ici sont des exemples de présentation.
+    Les véritables annonces apparaîtront après la mise en place
+    des comptes vendeurs et de la base de données.
+  </div>
+</section>
+
+<section class="section" id="seller">
+  <div class="seller-banner">
+    <div>
+      <h2>Vous êtes commerçant ?</h2>
+      <p>Créez votre boutique et publiez gratuitement autant de produits que vous souhaitez.</p>
+    </div>
+    <button class="btn btn-blue" onclick="alert('Espace vendeur bientôt disponible')">
+      Ouvrir ma boutique →
+    </button>
+  </div>
+</section>
+
+</main>
+
+<footer id="footer">
+  <div class="footer-inner">
+    <div>
+      <h2>DIAAY-MA 🇸🇳</h2>
+      <p>Acheter • Vendre • Prospérer</p>
+      <p>La marketplace du Sénégal.</p>
+    </div>
+    <div>
+      <h3>Informations</h3>
+      <p><a href="#categories">Catégories</a></p>
+      <p><a href="#seller">Devenir vendeur</a></p>
+      <p><a href="#products">Produits</a></p>
+    </div>
+  </div>
+  <p style="text-align:center;margin-top:25px">
+    © 2026 DIAAY-MA — Tous droits réservés.
+  </p>
+</footer>
+
+<div class="mobile-nav">
+  <a href="#">🏠<br>Accueil</a>
+  <a href="#categories">📂<br>Catégories</a>
+  <a href="#products">🛍️<br>Produits</a>
+  <a href="#seller">🏪<br>Vendre</a>
+  <a href="#footer">👤<br>Compte</a>
+</div>
+
+<script>
+function demoMessage(){
+  alert("Cette fonctionnalité sera activée lors de la prochaine étape.");
+}
+
+function searchProducts(){
+  const query=document.getElementById("searchInput").value.toLowerCase().trim();
+  const products=document.querySelectorAll(".product");
+  let count=0;
+
+  products.forEach(product=>{
+    const match=product.innerText.toLowerCase().includes(query);
+    product.style.display=match?"block":"none";
+    if(match) count++;
+  });
+
+  if(count===0){
+    alert("Aucun produit correspondant dans les exemples.");
+  }
+}
+
+function filterCategory(category){
+  const products=document.querySelectorAll(".product");
+  let count=0;
+
+  products.forEach(product=>{
+    const match=product.dataset.category===category;
+    product.style.display=match?"block":"none";
+    if(match) count++;
+  });
+
+  document.getElementById("products").scrollIntoView({behavior:"smooth"});
+
+  if(count===0){
+    alert("Aucun exemple dans cette catégorie pour le moment.");
+  }
+}
+
+function showAllProducts(){
+  document.querySelectorAll(".product").forEach(product=>{
+    product.style.display="block";
+  });
+}
+</script>
+
+</body>
+</html>
