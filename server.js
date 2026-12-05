@@ -14,7 +14,7 @@ app.use(express.json({ limit: "2mb" }));
 app.use(express.urlencoded({ extended: true }));
 
 // =====================================
-// 1. CONNEXION À POSTGRESQL
+// 1. POSTGRESQL
 // =====================================
 
 const pool = new Pool({
@@ -23,24 +23,24 @@ const pool = new Pool({
 });
 
 // =====================================
-// 2. CONFIGURATION CLOUDINARY
+// 2. CLOUDINARY - PRESET NON SIGNÉ
 // =====================================
 
 const CLOUDINARY_PRESET = "diaay_ma_images";
 
 const imageStorageConfigured = Boolean(
-  process.env.CLOUDINARY_CLOUD_NAME &&
-  CLOUDINARY_PRESET
+  process.env.CLOUDINARY_CLOUD_NAME
 );
 
 // =====================================
-// 3. CONFIGURATION DES PHOTOS
+// 3. PHOTOS : 3 MAXIMUM, 5 MO MAX CHACUNE
 // =====================================
 
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: {
-    fileSize: 5 * 1024 * 1024
+    fileSize: 5 * 1024 * 1024,
+    files: 3
   },
   fileFilter: (req, file, callback) => {
     const allowed = [
@@ -60,7 +60,7 @@ const upload = multer({
 });
 
 // =====================================
-// 4. CRÉATION DES TABLES
+// 4. INITIALISATION DE LA BASE
 // =====================================
 
 async function initialiserBaseDeDonnees() {
@@ -97,6 +97,13 @@ async function initialiserBaseDeDonnees() {
     INTEGER REFERENCES utilisateurs(id) ON DELETE SET NULL
   `);
 
+  // Nouvelle colonne pour conserver jusqu'à 3 photos.
+  await pool.query(`
+    ALTER TABLE produits
+    ADD COLUMN IF NOT EXISTS image_urls TEXT[] DEFAULT '{}'
+  `);
+
+  // Les anciennes annonces conservent leur image_url.
   console.log("Base de données DIAAY-MA initialisée.");
 }
 
@@ -170,7 +177,7 @@ function vendeurSeulement(req, res, next) {
 }
 
 // =====================================
-// 6. ENREGISTREMENT DES UTILISATEURS
+// 6. INSCRIPTION
 // =====================================
 
 app.post("/api/auth/register", async (req, res) => {
@@ -303,7 +310,7 @@ app.post("/api/auth/login", async (req, res) => {
 });
 
 // =====================================
-// 8. INFORMATIONS DU COMPTE CONNECTÉ
+// 8. COMPTE CONNECTÉ
 // =====================================
 
 app.get("/api/auth/me", authentifier, (req, res) => {
@@ -313,7 +320,7 @@ app.get("/api/auth/me", authentifier, (req, res) => {
 });
 
 // =====================================
-// 9. ÉTAT DU SERVEUR
+// 9. SANTÉ DU SERVEUR
 // =====================================
 
 app.get("/api/health", async (req, res) => {
@@ -330,8 +337,9 @@ app.get("/api/health", async (req, res) => {
     service: "DIAAY-MA",
     status: "en ligne",
     database,
-    imageStorage: imageStorageConfigured ? "configuré" : "non configuré",
+    imageStorage: imageStorageConfigured ? "configuration présente" : "non configuré",
     accounts: "activés",
+    maxPhotosParAnnonce: 3,
     message: "Bienvenue sur la marketplace du Sénégal 🇸🇳"
   });
 });
@@ -361,7 +369,7 @@ app.get("/api/categories", async (req, res) => {
 });
 
 // =====================================
-// 11. AFFICHER LES PRODUITS
+// 11. LISTE DES ANNONCES
 // =====================================
 
 app.get("/api/products", async (req, res) => {
@@ -375,6 +383,7 @@ app.get("/api/products", async (req, res) => {
         categorie,
         telephone_vendeur,
         image_url,
+        image_urls,
         utilisateur_id,
         created_at
        FROM produits
@@ -393,8 +402,7 @@ app.get("/api/products", async (req, res) => {
 });
 
 // =====================================
-// 12. ENVOYER UNE PHOTO À CLOUDINARY
-// MODE NON SIGNÉ
+// 12. ENVOI D'UNE PHOTO À CLOUDINARY
 // =====================================
 
 async function envoyerPhotoCloudinary(buffer, mimetype, nomFichier) {
@@ -421,7 +429,8 @@ async function envoyerPhotoCloudinary(buffer, mimetype, nomFichier) {
     CLOUDINARY_PRESET
   );
 
-  const url = `https://api.cloudinary.com/v1_1/${cloudName}/image/upload`;
+  const url =
+    `https://api.cloudinary.com/v1_1/${cloudName}/image/upload`;
 
   const reponse = await fetch(url, {
     method: "POST",
@@ -432,7 +441,8 @@ async function envoyerPhotoCloudinary(buffer, mimetype, nomFichier) {
 
   if (!reponse.ok) {
     throw new Error(
-      resultat.error?.message || "Échec de l'envoi de la photo à Cloudinary."
+      resultat.error?.message ||
+      "Échec de l'envoi de la photo à Cloudinary."
     );
   }
 
@@ -444,15 +454,17 @@ async function envoyerPhotoCloudinary(buffer, mimetype, nomFichier) {
 }
 
 // =====================================
-// 13. PUBLIER UN PRODUIT
-// VENDEUR CONNECTÉ OBLIGATOIRE
+// 13. PUBLICATION D'UNE ANNONCE
 // =====================================
 
 app.post(
   "/api/products",
   authentifier,
   vendeurSeulement,
-  upload.single("photo"),
+  upload.fields([
+    { name: "photos", maxCount: 3 },
+    { name: "photo", maxCount: 1 }
+  ]),
   async (req, res) => {
     try {
       const {
@@ -477,30 +489,43 @@ app.post(
         });
       }
 
-      let imageFinale = image_url || null;
+      // Accepte le nouveau champ "photos" et l'ancien champ "photo".
+      const fichiers = [
+        ...(req.files?.photos || []),
+        ...(req.files?.photo || [])
+      ];
 
-      if (req.file) {
+      if (fichiers.length > 3) {
+        return res.status(400).json({
+          error: "Tu peux ajouter 3 photos maximum par annonce."
+        });
+      }
+
+      let images = [];
+
+      if (fichiers.length > 0) {
         if (!imageStorageConfigured) {
           return res.status(500).json({
             error: "Le stockage des photos n'est pas configuré."
           });
         }
 
-        imageFinale = await envoyerPhotoCloudinary(
-          req.file.buffer,
-          req.file.mimetype,
-          req.file.originalname
+        // Envoi des photos à Cloudinary.
+        images = await Promise.all(
+          fichiers.map(fichier =>
+            envoyerPhotoCloudinary(
+              fichier.buffer,
+              fichier.mimetype,
+              fichier.originalname
+            )
+          )
         );
+
+      } else if (image_url) {
+        images = [String(image_url)];
       }
 
-      if (!imageFinale) {
-        return res.status(400).json({
-          error: "Ajoute une photo ou un lien d'image."
-        });
-      }
-
-      const telephoneVendeur = req.utilisateur.telephone;
-      const utilisateurId = req.utilisateur.id;
+      const imagePrincipale = images[0] || null;
 
       const result = await pool.query(
         `INSERT INTO produits
@@ -511,18 +536,20 @@ app.post(
            categorie,
            telephone_vendeur,
            image_url,
+           image_urls,
            utilisateur_id
          )
-         VALUES ($1, $2, $3, $4, $5, $6, $7)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
          RETURNING *`,
         [
           String(nom).trim(),
           description || "",
           prixNombre,
           categorie,
-          telephoneVendeur,
-          imageFinale,
-          utilisateurId
+          req.utilisateur.telephone,
+          imagePrincipale,
+          images,
+          req.utilisateur.id
         ]
       );
 
@@ -535,14 +562,14 @@ app.post(
       console.error("Erreur publication :", error.message);
 
       res.status(500).json({
-        error: "Impossible de publier cette annonce."
+        error: error.message || "Impossible de publier cette annonce."
       });
     }
   }
 );
 
 // =====================================
-// 14. GESTION DES ERREURS DE PHOTO
+// 14. GESTION DES ERREURS
 // =====================================
 
 app.use((error, req, res, next) => {
@@ -551,7 +578,14 @@ app.use((error, req, res, next) => {
   if (error instanceof multer.MulterError) {
     if (error.code === "LIMIT_FILE_SIZE") {
       return res.status(400).json({
-        error: "La photo ne doit pas dépasser 5 Mo."
+        error: "Chaque photo ne doit pas dépasser 5 Mo."
+      });
+    }
+
+    if (error.code === "LIMIT_FILE_COUNT" ||
+        error.code === "LIMIT_UNEXPECTED_FILE") {
+      return res.status(400).json({
+        error: "Tu peux ajouter 3 photos maximum par annonce."
       });
     }
   }
@@ -563,12 +597,12 @@ app.use((error, req, res, next) => {
   }
 
   res.status(500).json({
-    error: "Une erreur est survenue sur le serveur."
+    error: error.message || "Une erreur est survenue sur le serveur."
   });
 });
 
 // =====================================
-// 15. AFFICHER LE SITE
+// 15. SITE WEB
 // =====================================
 
 app.get("/", (req, res) => {
@@ -576,7 +610,7 @@ app.get("/", (req, res) => {
 });
 
 // =====================================
-// 16. DÉMARRAGE DU SERVEUR
+// 16. DÉMARRAGE
 // =====================================
 
 async function demarrerServeur() {
