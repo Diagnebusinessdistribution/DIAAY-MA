@@ -1,634 +1,964 @@
 
-const express = require("express");
-const path = require("path");
-const { Pool } = require("pg");
-const bcrypt = require("bcryptjs");
-const jwt = require("jsonwebtoken");
-const multer = require("multer");
-const { Blob } = require("buffer");
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#1769c2">
+<meta name="description" content="DIAAY-MA, la marketplace sénégalaise pour acheter et vendre.">
+<title>DIAAY-MA | Acheter et vendre au Sénégal</title>
 
-const app = express();
-const PORT = process.env.PORT || 3000;
+<style>
+:root {
+  --blue:#1769c2;
+  --dark-blue:#104b91;
+  --light-blue:#eaf3ff;
+  --white:#fff;
+  --text:#172033;
+  --muted:#687386;
+  --border:#e2e8f0;
+  --red:#e53935;
+  --green:#16834a;
+  --background:#f5f7fb;
+  --shadow:0 8px 25px rgba(20,50,90,.08);
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;color:var(--text);background:var(--background)}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+header{background:white;box-shadow:var(--shadow);position:sticky;top:0;z-index:20}
+.topbar{max-width:1200px;margin:auto;padding:15px 20px;display:flex;align-items:center;justify-content:space-between;gap:15px}
+.logo{font-size:25px;font-weight:900;color:var(--blue);text-decoration:none}
+.logo span{color:#f0a500}
+.header-actions{display:flex;align-items:center;gap:10px}
+.btn{border:0;border-radius:9px;padding:11px 16px;font-weight:700}
+.btn-blue{background:var(--blue);color:white}
+.btn-blue:hover{background:var(--dark-blue)}
+.btn-light{background:var(--light-blue);color:var(--blue)}
+.hero{background:linear-gradient(120deg,#1769c2,#0d4383);color:white;padding:55px 20px}
+.hero-inner{max-width:1000px;margin:auto;text-align:center}
+.hero h1{font-size:clamp(28px,5vw,46px);margin:0 0 15px}
+.hero p{font-size:17px;line-height:1.6;margin:0 auto 25px;max-width:650px}
+.search-box{max-width:650px;margin:auto;display:flex;background:white;border-radius:12px;padding:6px;gap:5px}
+.search-box input{flex:1;min-width:0;border:0;outline:none;padding:12px;color:var(--text)}
+.search-box button{border:0;border-radius:9px;padding:0 20px;background:#f0a500;color:#172033;font-weight:800}
+.container{max-width:1200px;margin:auto;padding:30px 20px}
+.section-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+.section-heading h2{margin:0;font-size:23px}
+.categories{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:12px;margin-bottom:35px}
+.category{border:1px solid var(--border);background:white;padding:18px 10px;border-radius:12px;text-align:center;font-weight:700;color:var(--text);transition:.2s}
+.category:hover,.category.active{border-color:var(--blue);background:var(--light-blue);color:var(--blue)}
+.category-icon{display:block;font-size:28px;margin-bottom:8px}
+.products-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:18px}
+.product-card{background:white;border:1px solid var(--border);border-radius:13px;overflow:hidden;box-shadow:0 3px 12px rgba(20,50,90,.04)}
+.product-gallery{position:relative;background:#edf1f7}
+.product-image{width:100%;height:190px;object-fit:cover;display:block}
+.no-photo{height:190px;background:#edf1f7;display:flex;align-items:center;justify-content:center;font-size:55px}
+.gallery-button{position:absolute;top:50%;transform:translateY(-50%);border:0;background:rgba(0,0,0,.55);color:white;border-radius:50%;width:32px;height:32px;font-size:20px;display:flex;align-items:center;justify-content:center}
+.gallery-prev{left:8px}
+.gallery-next{right:8px}
+.gallery-count{position:absolute;bottom:8px;right:8px;background:rgba(0,0,0,.65);color:white;padding:4px 8px;border-radius:20px;font-size:12px}
+.product-info{padding:14px}
+.product-info h3{margin:0 0 8px;font-size:16px}
+.product-price{font-size:19px;font-weight:900;color:var(--blue);margin:8px 0}
+.product-category{color:var(--muted);font-size:13px}
+.product-actions{display:flex;gap:8px;margin-top:12px}
+.product-actions button,.product-actions a{flex:1;padding:10px 5px;font-size:13px}
+.empty-state{grid-column:1/-1;text-align:center;padding:40px 15px;color:var(--muted);background:white;border-radius:12px}
+.modal{display:none;position:fixed;inset:0;z-index:100;background:rgba(10,20,40,.65);padding:15px;overflow-y:auto;align-items:center;justify-content:center}
+.modal.open{display:flex}
+.modal-content{width:100%;max-width:500px;background:white;border-radius:15px;padding:22px;position:relative;margin:auto}
+.modal-content h2{margin:0 35px 18px 0}
+.close-modal{position:absolute;top:13px;right:15px;border:0;background:#edf1f7;border-radius:50%;width:35px;height:35px;font-size:20px}
+.form-group{margin-bottom:14px}
+.form-group label{display:block;font-weight:700;margin-bottom:7px;font-size:14px}
+.form-group input,.form-group select,.form-group textarea{width:100%;padding:12px;border:1px solid var(--border);border-radius:9px;outline:none;background:white}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{border-color:var(--blue)}
+.form-group textarea{min-height:90px;resize:vertical}
+.full-width{width:100%}
+.message{display:none;padding:11px;border-radius:8px;margin:12px 0;font-size:14px}
+.error-message{background:#fff0f0;color:#b42318}
+.success-message{background:#eaf8ef;color:#16834a}
+.account-tabs{display:flex;gap:8px;margin-bottom:18px}
+.account-tabs button{flex:1;padding:11px;border:1px solid var(--border);border-radius:9px;background:white;font-weight:700}
+.account-tabs button.active{background:var(--light-blue);color:var(--blue);border-color:var(--blue)}
+.account-status{background:var(--light-blue);color:var(--dark-blue);border-radius:9px;padding:12px;margin-bottom:15px;font-size:14px}
+.photo-help{font-size:12px;color:var(--muted);line-height:1.5}
+.photo-previews{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.preview-item{position:relative}
+.preview-item img{width:100%;height:95px;object-fit:cover;border-radius:8px;border:1px solid var(--border)}
+.preview-item span{position:absolute;top:5px;left:5px;background:rgba(0,0,0,.65);color:white;padding:3px 6px;border-radius:5px;font-size:11px}
+footer{background:#10243e;color:white;padding:30px 20px;text-align:center;margin-top:35px}
+footer p{color:#d5dfed;line-height:1.6}
+button:disabled{opacity:.6;cursor:not-allowed}
+@media(max-width:600px){
+.topbar{padding:12px;flex-wrap:wrap}
+.logo{font-size:22px}
+.header-actions{gap:6px}
+.header-actions .btn{padding:9px 10px;font-size:12px}
+.hero{padding:40px 15px}
+.search-box button{padding:0 13px}
+.container{padding:25px 13px}
+.products-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.product-image,.no-photo{height:145px}
+.product-info{padding:10px}
+.product-info h3{font-size:14px}
+.product-price{font-size:16px}
+.preview-item img{height:75px}
+}
+</style>
+</head>
 
-app.use(express.json({ limit: "2mb" }));
-app.use(express.urlencoded({ extended: true }));
+<body>
 
-// =====================================
-// 1. POSTGRESQL
-// =====================================
+<header>
+<div class="topbar">
+<a class="logo" href="#">DIAAY<span>-</span>MA 🇸🇳</a>
+<div class="header-actions">
+<button class="btn btn-light" onclick="openAccountModal()">Mon compte</button>
+<button class="btn btn-blue" onclick="openSellerForm()">+ Vendre</button>
+</div>
+</div>
+</header>
 
-const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
-  ssl: false
-});
+<section class="hero">
+<div class="hero-inner">
+<h1>Bienvenue sur DIAAY-MA 🇸🇳</h1>
+<p>La marketplace du Sénégal pour acheter, vendre et trouver les meilleures annonces près de chez vous.</p>
+<div class="search-box">
+<input id="searchInput" type="search" placeholder="Que recherchez-vous ?">
+<button onclick="displayProducts()">Rechercher</button>
+</div>
+</div>
+</section>
 
-// =====================================
-// 2. CLOUDINARY - PRESET NON SIGNÉ
-// =====================================
+<main class="container">
+<section>
+<div class="section-heading"><h2>Explorer les catégories</h2></div>
+<div class="categories">
+<button class="category active" onclick="filterCategory('',this)"><span class="category-icon">🛍️</span>Tout</button>
+<button class="category" onclick="filterCategory('Téléphones',this)"><span class="category-icon">📱</span>Téléphones</button>
+<button class="category" onclick="filterCategory('Informatique',this)"><span class="category-icon">💻</span>Informatique</button>
+<button class="category" onclick="filterCategory('Mode',this)"><span class="category-icon">👕</span>Mode</button>
+<button class="category" onclick="filterCategory('Maison',this)"><span class="category-icon">🏠</span>Maison</button>
+<button class="category" onclick="filterCategory('Véhicules',this)"><span class="category-icon">🚗</span>Véhicules</button>
+<button class="category" onclick="filterCategory('Immobilier',this)"><span class="category-icon">🏡</span>Immobilier</button>
+<button class="category" onclick="filterCategory('Autres',this)"><span class="category-icon">📦</span>Autres</button>
+</div>
+</section>
 
-const CLOUDINARY_PRESET = "diaay_ma_images";
+<section>
+<div class="section-heading">
+<h2>Dernières annonces</h2>
+<button class="btn btn-light" onclick="loadProducts()">Actualiser</button>
+</div>
+<div id="productsGrid" class="products-grid">
+<div class="empty-state">Chargement des annonces...</div>
+</div>
+</section>
+</main>
 
-const imageStorageConfigured = Boolean(
-  process.env.CLOUDINARY_CLOUD_NAME
-);
+<footer>
+<strong>DIAAY-MA 🇸🇳</strong>
+<p>La marketplace du Sénégal.<br>Acheter • Vendre • Échanger</p>
+<small>© 2026 DIAAY-MA. Tous droits réservés.</small>
+</footer>
 
-// =====================================
-// 3. PHOTOS : 3 MAXIMUM, 5 MO MAX CHACUNE
-// =====================================
+<!-- PUBLICATION -->
+<div class="modal" id="sellerModal">
+<div class="modal-content">
+<button class="close-modal" onclick="closeSellerForm()">×</button>
+<h2>Publier une annonce</h2>
+<div id="formError" class="message error-message"></div>
+<div id="formSuccess" class="message success-message"></div>
 
-const upload = multer({
-  storage: multer.memoryStorage(),
-  limits: {
-    fileSize: 5 * 1024 * 1024,
-    files: 3
-  },
-  fileFilter: (req, file, callback) => {
-    const allowed = [
-      "image/jpeg",
-      "image/png",
-      "image/webp"
-    ];
+<form id="productForm">
+<div class="form-group">
+<label for="productName">Nom du produit *</label>
+<input id="productName" required maxlength="120" placeholder="Exemple : Téléphone Samsung">
+</div>
 
-    if (!allowed.includes(file.mimetype)) {
-      return callback(
-        new Error("Format accepté : JPG, PNG ou WebP.")
-      );
-    }
+<div class="form-group">
+<label for="productDescription">Description</label>
+<textarea id="productDescription" maxlength="2000" placeholder="Décrivez votre produit..."></textarea>
+</div>
 
-    callback(null, true);
-  }
-});
+<div class="form-group">
+<label for="productPrice">Prix en FCFA *</label>
+<input id="productPrice" type="number" min="1" required placeholder="Exemple : 150000">
+</div>
 
-// =====================================
-// 4. INITIALISATION DE LA BASE
-// =====================================
+<div class="form-group">
+<label for="productCategory">Catégorie *</label>
+<select id="productCategory" required>
+<option value="">Choisir une catégorie</option>
+<option value="Téléphones">Téléphones</option>
+<option value="Informatique">Informatique</option>
+<option value="Mode">Mode</option>
+<option value="Maison">Maison</option>
+<option value="Véhicules">Véhicules</option>
+<option value="Immobilier">Immobilier</option>
+<option value="Autres">Autres</option>
+</select>
+</div>
 
-async function initialiserBaseDeDonnees() {
-  await pool.query(`
-    CREATE TABLE IF NOT EXISTS utilisateurs (
-      id SERIAL PRIMARY KEY,
-      nom VARCHAR(100) NOT NULL,
-      telephone VARCHAR(30) UNIQUE NOT NULL,
-      mot_de_passe TEXT NOT NULL,
-      role VARCHAR(20) NOT NULL
-        CHECK (role IN ('acheteur', 'vendeur')),
-      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    )
-  `);
+<div class="form-group">
+<label for="sellerPhone">Téléphone du vendeur *</label>
+<input id="sellerPhone" type="tel" required placeholder="77 000 00 00">
+</div>
 
-  await pool.query(`
-    CREATE TABLE IF NOT EXISTS produits (
-      id SERIAL PRIMARY KEY,
-      nom VARCHAR(120) NOT NULL,
-      description TEXT,
-      prix NUMERIC NOT NULL,
-      categorie VARCHAR(100),
-      telephone_vendeur VARCHAR(30),
-      image_url TEXT,
-      utilisateur_id INTEGER REFERENCES utilisateurs(id)
-        ON DELETE SET NULL,
-      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    )
-  `);
+<div class="form-group">
+<label for="productPhotos">Photos du produit (maximum 3)</label>
+<input id="productPhotos" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+<p class="photo-help">Tu peux sélectionner 1, 2 ou 3 photos. Formats JPG, PNG ou WebP. Maximum 5 Mo par photo.</p>
+<div id="photoPreviews" class="photo-previews"></div>
+</div>
 
-  await pool.query(`
-    ALTER TABLE produits
-    ADD COLUMN IF NOT EXISTS utilisateur_id
-    INTEGER REFERENCES utilisateurs(id) ON DELETE SET NULL
-  `);
+<div class="form-group">
+<label for="productImageUrl">Lien d'image (facultatif)</label>
+<input id="productImageUrl" type="url" placeholder="https://...">
+<p class="photo-help">Utilise ce champ seulement si tu n'ajoutes pas de fichier photo.</p>
+</div>
 
-  // Nouvelle colonne pour conserver jusqu'à 3 photos.
-  await pool.query(`
-    ALTER TABLE produits
-    ADD COLUMN IF NOT EXISTS image_urls TEXT[] DEFAULT '{}'
-  `);
+<button class="btn btn-blue full-width" id="publishButton" type="submit">Publier mon annonce</button>
+</form>
+</div>
+</div>
 
-  // Les anciennes annonces conservent leur image_url.
-  console.log("Base de données DIAAY-MA initialisée.");
+<!-- COMPTE -->
+<div class="modal" id="accountModal">
+<div class="modal-content">
+<button class="close-modal" onclick="closeAccountModal()">×</button>
+<h2>Mon compte DIAAY-MA</h2>
+<div id="accountStatus" class="account-status" style="display:none"></div>
+<div id="accountError" class="message error-message"></div>
+<div id="accountSuccess" class="message success-message"></div>
+
+<div class="account-tabs" id="accountTabs">
+<button type="button" id="loginTab" class="active" onclick="showAccountTab('login')">Connexion</button>
+<button type="button" id="registerTab" onclick="showAccountTab('register')">Inscription</button>
+</div>
+
+<form id="loginForm">
+<div class="form-group">
+<label for="loginPhone">Numéro de téléphone</label>
+<input id="loginPhone" type="tel" required placeholder="77 000 00 00">
+</div>
+<div class="form-group">
+<label for="loginPassword">Mot de passe</label>
+<input id="loginPassword" type="password" required placeholder="Ton mot de passe">
+</div>
+<button class="btn btn-blue full-width" type="submit">Se connecter</button>
+</form>
+
+<form id="registerForm" style="display:none">
+<div class="form-group">
+<label for="registerName">Nom complet</label>
+<input id="registerName" required maxlength="100" placeholder="Ton nom complet">
+</div>
+<div class="form-group">
+<label for="registerPhone">Numéro de téléphone</label>
+<input id="registerPhone" type="tel" required placeholder="77 000 00 00">
+</div>
+<div class="form-group">
+<label for="registerPassword">Mot de passe</label>
+<input id="registerPassword" type="password" minlength="8" required placeholder="Minimum 8 caractères">
+</div>
+<div class="form-group">
+<label for="registerRole">Type de compte</label>
+<select id="registerRole" required>
+<option value="acheteur">Acheteur</option>
+<option value="vendeur">Vendeur</option>
+</select>
+</div>
+<button class="btn btn-blue full-width" type="submit">Créer mon compte</button>
+</form>
+
+<div id="loggedAccount" style="display:none">
+<p id="loggedName"></p>
+<p id="loggedPhone"></p>
+<p id="loggedRole"></p>
+<button class="btn btn-blue full-width" onclick="logout()">Se déconnecter</button>
+</div>
+</div>
+</div>
+
+<script>
+const API_URL = "";
+const TOKEN_KEY = "diaay_ma_token";
+const USER_KEY = "diaay_ma_user";
+
+let allProducts = [];
+let activeCategory = "";
+let currentAccount = null;
+
+function showMessage(id,message){
+  const element=document.getElementById(id);
+  element.textContent=message;
+  element.style.display="block";
+}
+
+function hideMessage(id){
+  const element=document.getElementById(id);
+  element.textContent="";
+  element.style.display="none";
+}
+
+function formatPrice(price){
+  const number=Number(price);
+  if(!Number.isFinite(number))return "Prix à négocier";
+  return number.toLocaleString("fr-FR")+" FCFA";
+}
+
+function normalizePhone(phone){
+  return String(phone||"").replace(/\D/g,"");
 }
 
 // =====================================
-// 5. AUTHENTIFICATION
+// PHOTOS D'UNE ANNONCE
 // =====================================
 
-function creerToken(utilisateur) {
-  if (!process.env.JWT_SECRET) {
-    throw new Error("La variable JWT_SECRET manque dans Render.");
+function getProductImages(product){
+  let images=[];
+
+  if(Array.isArray(product.image_urls)){
+    images=product.image_urls.filter(url=>typeof url==="string"&&url.trim());
   }
 
-  return jwt.sign(
-    { id: utilisateur.id },
-    process.env.JWT_SECRET,
-    { expiresIn: "7d" }
-  );
-}
-
-async function authentifier(req, res, next) {
-  try {
-    const authorization = req.headers.authorization || "";
-
-    if (!authorization.startsWith("Bearer ")) {
-      return res.status(401).json({
-        error: "Connexion nécessaire pour effectuer cette action."
-      });
-    }
-
-    const token = authorization.slice(7);
-
-    if (!process.env.JWT_SECRET) {
-      return res.status(500).json({
-        error: "Configuration de sécurité manquante."
-      });
-    }
-
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-
-    const result = await pool.query(
-      `SELECT id, nom, telephone, role
-       FROM utilisateurs
-       WHERE id = $1`,
-      [decoded.id]
-    );
-
-    if (result.rows.length === 0) {
-      return res.status(401).json({
-        error: "Compte introuvable. Reconnecte-toi."
-      });
-    }
-
-    req.utilisateur = result.rows[0];
-    next();
-
-  } catch (error) {
-    return res.status(401).json({
-      error: "Session invalide ou expirée. Reconnecte-toi."
-    });
-  }
-}
-
-function vendeurSeulement(req, res, next) {
-  if (!req.utilisateur || req.utilisateur.role !== "vendeur") {
-    return res.status(403).json({
-      error: "Seuls les vendeurs peuvent publier une annonce."
-    });
+  // Compatibilité avec les anciennes annonces à une photo.
+  if(images.length===0&&product.image_url){
+    images=[product.image_url];
   }
 
-  next();
+  return [...new Set(images)].slice(0,3);
 }
 
 // =====================================
-// 6. INSCRIPTION
+// CHARGEMENT DES ANNONCES
 // =====================================
 
-app.post("/api/auth/register", async (req, res) => {
-  try {
-    const { nom, telephone, mot_de_passe, role } = req.body;
+async function loadProducts(){
+  const grid=document.getElementById("productsGrid");
+  grid.innerHTML='<div class="empty-state">Chargement des annonces...</div>';
 
-    if (!nom || !telephone || !mot_de_passe || !role) {
-      return res.status(400).json({
-        error: "Tous les champs sont obligatoires."
-      });
-    }
+  try{
+    const response=await fetch(API_URL+"/api/products");
+    if(!response.ok)throw new Error("Erreur de chargement");
 
-    if (String(mot_de_passe).length < 8) {
-      return res.status(400).json({
-        error: "Le mot de passe doit contenir au moins 8 caractères."
-      });
-    }
+    const result=await response.json();
+    allProducts=Array.isArray(result)?result:[];
+    displayProducts();
 
-    if (!["acheteur", "vendeur"].includes(role)) {
-      return res.status(400).json({
-        error: "Type de compte invalide."
-      });
-    }
-
-    const nomPropre = String(nom).trim();
-    const telephonePropre = String(telephone).trim();
-
-    if (!nomPropre || !telephonePropre) {
-      return res.status(400).json({
-        error: "Nom ou téléphone invalide."
-      });
-    }
-
-    const motDePasseHash = await bcrypt.hash(mot_de_passe, 12);
-
-    const result = await pool.query(
-      `INSERT INTO utilisateurs
-       (nom, telephone, mot_de_passe, role)
-       VALUES ($1, $2, $3, $4)
-       RETURNING id, nom, telephone, role`,
-      [nomPropre, telephonePropre, motDePasseHash, role]
-    );
-
-    const utilisateur = result.rows[0];
-    const token = creerToken(utilisateur);
-
-    res.status(201).json({
-      message: "Compte créé avec succès.",
-      token,
-      user: utilisateur
-    });
-
-  } catch (error) {
-    console.error("Erreur inscription :", error.message);
-
-    if (error.code === "23505") {
-      return res.status(409).json({
-        error: "Ce numéro de téléphone possède déjà un compte."
-      });
-    }
-
-    res.status(500).json({
-      error: "Impossible de créer le compte."
-    });
+  }catch(error){
+    grid.innerHTML='<div class="empty-state">Impossible de charger les annonces. Réessaie dans quelques instants.</div>';
   }
-});
+}
 
-// =====================================
-// 7. CONNEXION
-// =====================================
+function filterCategory(category,button){
+  activeCategory=category;
 
-app.post("/api/auth/login", async (req, res) => {
-  try {
-    const { telephone, mot_de_passe } = req.body;
-
-    if (!telephone || !mot_de_passe) {
-      return res.status(400).json({
-        error: "Téléphone et mot de passe obligatoires."
-      });
-    }
-
-    const result = await pool.query(
-      `SELECT id, nom, telephone, mot_de_passe, role
-       FROM utilisateurs
-       WHERE telephone = $1`,
-      [String(telephone).trim()]
-    );
-
-    if (result.rows.length === 0) {
-      return res.status(401).json({
-        error: "Téléphone ou mot de passe incorrect."
-      });
-    }
-
-    const utilisateur = result.rows[0];
-
-    const motDePasseValide = await bcrypt.compare(
-      mot_de_passe,
-      utilisateur.mot_de_passe
-    );
-
-    if (!motDePasseValide) {
-      return res.status(401).json({
-        error: "Téléphone ou mot de passe incorrect."
-      });
-    }
-
-    const user = {
-      id: utilisateur.id,
-      nom: utilisateur.nom,
-      telephone: utilisateur.telephone,
-      role: utilisateur.role
-    };
-
-    const token = creerToken(user);
-
-    res.json({
-      message: "Connexion réussie.",
-      token,
-      user
-    });
-
-  } catch (error) {
-    console.error("Erreur connexion :", error.message);
-
-    res.status(500).json({
-      error: "Erreur pendant la connexion."
-    });
-  }
-});
-
-// =====================================
-// 8. COMPTE CONNECTÉ
-// =====================================
-
-app.get("/api/auth/me", authentifier, (req, res) => {
-  res.json({
-    user: req.utilisateur
-  });
-});
-
-// =====================================
-// 9. SANTÉ DU SERVEUR
-// =====================================
-
-app.get("/api/health", async (req, res) => {
-  let database = "déconnecté";
-
-  try {
-    await pool.query("SELECT 1");
-    database = "connecté";
-  } catch (error) {
-    console.error("Erreur PostgreSQL :", error.message);
-  }
-
-  res.json({
-    service: "DIAAY-MA",
-    status: "en ligne",
-    database,
-    imageStorage: imageStorageConfigured ? "configuration présente" : "non configuré",
-    accounts: "activés",
-    maxPhotosParAnnonce: 3,
-    message: "Bienvenue sur la marketplace du Sénégal 🇸🇳"
-  });
-});
-
-// =====================================
-// 10. CATÉGORIES
-// =====================================
-
-app.get("/api/categories", async (req, res) => {
-  try {
-    const result = await pool.query(
-      `SELECT DISTINCT categorie
-       FROM produits
-       WHERE categorie IS NOT NULL
-       ORDER BY categorie`
-    );
-
-    res.json(result.rows.map(row => row.categorie));
-
-  } catch (error) {
-    console.error("Erreur catégories :", error.message);
-
-    res.status(500).json({
-      error: "Impossible de charger les catégories."
-    });
-  }
-});
-
-// =====================================
-// 11. LISTE DES ANNONCES
-// =====================================
-
-app.get("/api/products", async (req, res) => {
-  try {
-    const result = await pool.query(
-      `SELECT
-        id,
-        nom,
-        description,
-        prix,
-        categorie,
-        telephone_vendeur,
-        image_url,
-        image_urls,
-        utilisateur_id,
-        created_at
-       FROM produits
-       ORDER BY created_at DESC`
-    );
-
-    res.json(result.rows);
-
-  } catch (error) {
-    console.error("Erreur produits :", error.message);
-
-    res.status(500).json({
-      error: "Impossible de charger les annonces."
-    });
-  }
-});
-
-// =====================================
-// 12. ENVOI D'UNE PHOTO À CLOUDINARY
-// =====================================
-
-async function envoyerPhotoCloudinary(buffer, mimetype, nomFichier) {
-  const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
-
-  if (!cloudName) {
-    throw new Error("Nom du nuage Cloudinary manquant dans Render.");
-  }
-
-  const formulaire = new FormData();
-
-  const photo = new Blob([buffer], {
-    type: mimetype
+  document.querySelectorAll(".category").forEach(item=>{
+    item.classList.remove("active");
   });
 
-  formulaire.append(
-    "file",
-    photo,
-    nomFichier || "photo-produit"
-  );
-
-  formulaire.append(
-    "upload_preset",
-    CLOUDINARY_PRESET
-  );
-
-  const url =
-    `https://api.cloudinary.com/v1_1/${cloudName}/image/upload`;
-
-  const reponse = await fetch(url, {
-    method: "POST",
-    body: formulaire
-  });
-
-  const resultat = await reponse.json();
-
-  if (!reponse.ok) {
-    throw new Error(
-      resultat.error?.message ||
-      "Échec de l'envoi de la photo à Cloudinary."
-    );
-  }
-
-  if (!resultat.secure_url) {
-    throw new Error("Cloudinary n'a pas retourné de lien pour la photo.");
-  }
-
-  return resultat.secure_url;
+  if(button)button.classList.add("active");
+  displayProducts();
 }
 
 // =====================================
-// 13. PUBLICATION D'UNE ANNONCE
+// AFFICHAGE DES ANNONCES ET GALERIE
 // =====================================
 
-app.post(
-  "/api/products",
-  authentifier,
-  vendeurSeulement,
-  upload.fields([
-    { name: "photos", maxCount: 3 },
-    { name: "photo", maxCount: 1 }
-  ]),
-  async (req, res) => {
-    try {
-      const {
-        nom,
-        description,
-        prix,
-        categorie,
-        image_url
-      } = req.body;
+function displayProducts(){
+  const grid=document.getElementById("productsGrid");
+  const search=document.getElementById("searchInput").value.toLowerCase().trim();
 
-      if (!nom || !prix || !categorie) {
-        return res.status(400).json({
-          error: "Nom, prix et catégorie sont obligatoires."
-        });
-      }
+  const filtered=allProducts.filter(product=>{
+    const name=String(product.nom||"").toLowerCase();
+    const description=String(product.description||"").toLowerCase();
+    const category=String(product.categorie||"");
 
-      const prixNombre = Number(prix);
+    const searchMatch=
+      !search||
+      name.includes(search)||
+      description.includes(search)||
+      category.toLowerCase().includes(search);
 
-      if (!Number.isFinite(prixNombre) || prixNombre <= 0) {
-        return res.status(400).json({
-          error: "Le prix doit être un nombre supérieur à zéro."
-        });
-      }
+    const categoryMatch=
+      !activeCategory||
+      category.toLowerCase()===activeCategory.toLowerCase();
 
-      // Accepte le nouveau champ "photos" et l'ancien champ "photo".
-      const fichiers = [
-        ...(req.files?.photos || []),
-        ...(req.files?.photo || [])
-      ];
+    return searchMatch&&categoryMatch;
+  });
 
-      if (fichiers.length > 3) {
-        return res.status(400).json({
-          error: "Tu peux ajouter 3 photos maximum par annonce."
-        });
-      }
+  grid.innerHTML="";
 
-      let images = [];
+  if(filtered.length===0){
+    grid.innerHTML='<div class="empty-state">Aucune annonce trouvée pour le moment.</div>';
+    return;
+  }
 
-      if (fichiers.length > 0) {
-        if (!imageStorageConfigured) {
-          return res.status(500).json({
-            error: "Le stockage des photos n'est pas configuré."
-          });
+  filtered.forEach(product=>{
+    const card=document.createElement("article");
+    card.className="product-card";
+
+    const images=getProductImages(product);
+    const gallery=document.createElement("div");
+    gallery.className="product-gallery";
+
+    if(images.length===0){
+      const placeholder=document.createElement("div");
+      placeholder.className="no-photo";
+      placeholder.textContent="📦";
+      gallery.appendChild(placeholder);
+
+    }else{
+      let currentImage=0;
+
+      const image=document.createElement("img");
+      image.className="product-image";
+      image.alt=product.nom||"Produit";
+      image.loading="lazy";
+      image.src=images[0];
+
+      image.onerror=function(){
+        this.style.display="none";
+        const placeholder=document.createElement("div");
+        placeholder.className="no-photo";
+        placeholder.textContent="📦";
+        gallery.insertBefore(placeholder,gallery.firstChild);
+      };
+
+      gallery.appendChild(image);
+
+      if(images.length>1){
+        const previous=document.createElement("button");
+        previous.type="button";
+        previous.className="gallery-button gallery-prev";
+        previous.textContent="‹";
+        previous.setAttribute("aria-label","Photo précédente");
+
+        const next=document.createElement("button");
+        next.type="button";
+        next.className="gallery-button gallery-next";
+        next.textContent="›";
+        next.setAttribute("aria-label","Photo suivante");
+
+        const count=document.createElement("span");
+        count.className="gallery-count";
+        count.textContent="1 / "+images.length;
+
+        function changeImage(direction){
+          currentImage=(currentImage+direction+images.length)%images.length;
+          image.src=images[currentImage];
+          count.textContent=(currentImage+1)+" / "+images.length;
         }
 
-        // Envoi des photos à Cloudinary.
-        images = await Promise.all(
-          fichiers.map(fichier =>
-            envoyerPhotoCloudinary(
-              fichier.buffer,
-              fichier.mimetype,
-              fichier.originalname
-            )
-          )
-        );
+        previous.addEventListener("click",()=>changeImage(-1));
+        next.addEventListener("click",()=>changeImage(1));
 
-      } else if (image_url) {
-        images = [String(image_url)];
+        gallery.appendChild(previous);
+        gallery.appendChild(next);
+        gallery.appendChild(count);
       }
+    }
 
-      const imagePrincipale = images[0] || null;
+    const info=document.createElement("div");
+    info.className="product-info";
 
-      const result = await pool.query(
-        `INSERT INTO produits
-         (
-           nom,
-           description,
-           prix,
-           categorie,
-           telephone_vendeur,
-           image_url,
-           image_urls,
-           utilisateur_id
-         )
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-         RETURNING *`,
-        [
-          String(nom).trim(),
-          description || "",
-          prixNombre,
-          categorie,
-          req.utilisateur.telephone,
-          imagePrincipale,
-          images,
-          req.utilisateur.id
-        ]
+    const category=document.createElement("div");
+    category.className="product-category";
+    category.textContent=product.categorie||"Autres";
+
+    const name=document.createElement("h3");
+    name.textContent=product.nom||"Produit";
+
+    const description=document.createElement("p");
+    description.textContent=product.description||"Aucune description.";
+
+    const price=document.createElement("div");
+    price.className="product-price";
+    price.textContent=formatPrice(product.prix);
+
+    const actions=document.createElement("div");
+    actions.className="product-actions";
+
+    const contact=document.createElement("a");
+    contact.className="btn btn-blue";
+    contact.style.display="block";
+    contact.style.textAlign="center";
+    contact.style.textDecoration="none";
+    contact.style.color="white";
+    contact.textContent="Contacter";
+
+    const phone=normalizePhone(product.telephone_vendeur);
+
+    if(phone.length>=8){
+      const whatsappNumber=phone.startsWith("221")?phone:"221"+phone;
+      const message=encodeURIComponent(
+        "Bonjour, je suis intéressé par votre annonce : "+(product.nom||"")
       );
 
-      res.status(201).json({
-        message: "Annonce publiée avec succès.",
-        product: result.rows[0]
-      });
+      contact.href="https://wa.me/"+whatsappNumber+"?text="+message;
+      contact.target="_blank";
+      contact.rel="noopener noreferrer";
 
-    } catch (error) {
-      console.error("Erreur publication :", error.message);
-
-      res.status(500).json({
-        error: error.message || "Impossible de publier cette annonce."
+    }else{
+      contact.href="#";
+      contact.addEventListener("click",event=>{
+        event.preventDefault();
+        alert("Le vendeur n'a pas renseigné de numéro de contact.");
       });
     }
-  }
-);
+
+    actions.appendChild(contact);
+
+    info.appendChild(category);
+    info.appendChild(name);
+    info.appendChild(description);
+    info.appendChild(price);
+    info.appendChild(actions);
+
+    card.appendChild(gallery);
+    card.appendChild(info);
+    grid.appendChild(card);
+  });
+}
 
 // =====================================
-// 14. GESTION DES ERREURS
+// OUVERTURE DU FORMULAIRE VENDEUR
 // =====================================
 
-app.use((error, req, res, next) => {
-  console.error("Erreur serveur :", error.message);
+function openSellerForm(){
+  if(!currentAccount){
+    openAccountModal();
+    showAccountTab("login");
+    alert("Connecte-toi à ton compte vendeur pour publier une annonce.");
+    return;
+  }
 
-  if (error instanceof multer.MulterError) {
-    if (error.code === "LIMIT_FILE_SIZE") {
-      return res.status(400).json({
-        error: "Chaque photo ne doit pas dépasser 5 Mo."
-      });
+  if(currentAccount.role!=="vendeur"){
+    alert("La publication est réservée aux comptes vendeurs. Ton compte actuel est un compte acheteur.");
+    return;
+  }
+
+  document.getElementById("sellerModal").classList.add("open");
+  hideMessage("formError");
+  hideMessage("formSuccess");
+  document.getElementById("sellerPhone").value=currentAccount.telephone||"";
+}
+
+function closeSellerForm(){
+  document.getElementById("sellerModal").classList.remove("open");
+}
+
+// =====================================
+// SÉLECTION ET APERÇU DES 3 PHOTOS
+// =====================================
+
+document.getElementById("productPhotos").addEventListener("change",function(){
+  const files=Array.from(this.files||[]);
+  const preview=document.getElementById("photoPreviews");
+
+  preview.innerHTML="";
+
+  if(files.length>3){
+    alert("Tu peux sélectionner 3 photos maximum.");
+    this.value="";
+    return;
+  }
+
+  const allowed=["image/jpeg","image/png","image/webp"];
+
+  for(const file of files){
+    if(!allowed.includes(file.type)){
+      alert("Format non accepté. Choisis JPG, PNG ou WebP.");
+      this.value="";
+      preview.innerHTML="";
+      return;
     }
 
-    if (error.code === "LIMIT_FILE_COUNT" ||
-        error.code === "LIMIT_UNEXPECTED_FILE") {
-      return res.status(400).json({
-        error: "Tu peux ajouter 3 photos maximum par annonce."
-      });
+    if(file.size>5*1024*1024){
+      alert("Chaque photo ne doit pas dépasser 5 Mo.");
+      this.value="";
+      preview.innerHTML="";
+      return;
     }
   }
 
-  if (error.message && error.message.includes("Format accepté")) {
-    return res.status(400).json({
-      error: error.message
-    });
-  }
+  files.forEach((file,index)=>{
+    const item=document.createElement("div");
+    item.className="preview-item";
 
-  res.status(500).json({
-    error: error.message || "Une erreur est survenue sur le serveur."
+    const image=document.createElement("img");
+    image.alt="Aperçu photo "+(index+1);
+    image.src=URL.createObjectURL(file);
+
+    const number=document.createElement("span");
+    number.textContent="Photo "+(index+1);
+
+    item.appendChild(image);
+    item.appendChild(number);
+    preview.appendChild(item);
   });
 });
 
 // =====================================
-// 15. SITE WEB
+// PUBLICATION D'UNE ANNONCE
 // =====================================
 
-app.get("/", (req, res) => {
-  res.sendFile(path.join(__dirname, "index.html"));
+document.getElementById("productForm").addEventListener("submit",async function(event){
+  event.preventDefault();
+
+  hideMessage("formError");
+  hideMessage("formSuccess");
+
+  const button=document.getElementById("publishButton");
+  const token=localStorage.getItem(TOKEN_KEY);
+
+  if(!token||!currentAccount||currentAccount.role!=="vendeur"){
+    showMessage("formError","Connecte-toi avec un compte vendeur pour publier.");
+    return;
+  }
+
+  const name=document.getElementById("productName").value.trim();
+  const description=document.getElementById("productDescription").value.trim();
+  const price=document.getElementById("productPrice").value;
+  const category=document.getElementById("productCategory").value;
+  const phone=document.getElementById("sellerPhone").value.trim();
+  const photos=Array.from(document.getElementById("productPhotos").files||[]);
+  const imageUrl=document.getElementById("productImageUrl").value.trim();
+
+  if(!name||!price||!category||!phone){
+    showMessage("formError","Remplis les champs obligatoires.");
+    return;
+  }
+
+  if(photos.length>3){
+    showMessage("formError","Tu peux ajouter 3 photos maximum.");
+    return;
+  }
+
+  if(photos.length>0&&imageUrl){
+    showMessage("formError","Choisis soit des photos, soit un lien d'image, pas les deux.");
+    return;
+  }
+
+  for(const photo of photos){
+    if(photo.size>5*1024*1024){
+      showMessage("formError","Chaque photo ne doit pas dépasser 5 Mo.");
+      return;
+    }
+  }
+
+  if(imageUrl){
+    try{
+      const url=new URL(imageUrl);
+      if(!["http:","https:"].includes(url.protocol)){
+        throw new Error("Lien invalide");
+      }
+    }catch(error){
+      showMessage("formError","Le lien d'image doit être une adresse HTTP ou HTTPS valide.");
+      return;
+    }
+  }
+
+  const data=new FormData();
+
+  data.append("nom",name);
+  data.append("description",description);
+  data.append("prix",price);
+  data.append("categorie",category);
+  data.append("telephone_vendeur",phone);
+
+  photos.forEach(photo=>{
+    data.append("photos",photo);
+  });
+
+  if(photos.length===0&&imageUrl){
+    data.append("image_url",imageUrl);
+  }
+
+  button.disabled=true;
+  button.textContent="Publication en cours...";
+
+  try{
+    const response=await fetch(API_URL+"/api/products",{
+      method:"POST",
+      headers:{
+        "Authorization":"Bearer "+token
+      },
+      body:data
+    });
+
+    const result=await response.json();
+
+    if(!response.ok){
+      throw new Error(result.error||"La publication a échoué.");
+    }
+
+    showMessage("formSuccess","Ton annonce a été publiée avec succès !");
+
+    document.getElementById("productForm").reset();
+    document.getElementById("photoPreviews").innerHTML="";
+
+    await loadProducts();
+
+    setTimeout(closeSellerForm,1500);
+
+  }catch(error){
+    showMessage("formError",error.message||"Erreur lors de la publication.");
+
+  }finally{
+    button.disabled=false;
+    button.textContent="Publier mon annonce";
+  }
 });
 
 // =====================================
-// 16. DÉMARRAGE
+// GESTION DU COMPTE
 // =====================================
 
-async function demarrerServeur() {
-  try {
-    await initialiserBaseDeDonnees();
+function openAccountModal(){
+  document.getElementById("accountModal").classList.add("open");
+  hideMessage("accountError");
+  hideMessage("accountSuccess");
+  updateAccountDisplay();
+}
 
-    app.listen(PORT, "0.0.0.0", () => {
-      console.log("DIAAY-MA est démarré sur le port " + PORT);
-    });
+function closeAccountModal(){
+  document.getElementById("accountModal").classList.remove("open");
+}
 
-  } catch (error) {
-    console.error(
-      "Impossible de démarrer DIAAY-MA :",
-      error.message
-    );
+function showAccountTab(tab){
+  hideMessage("accountError");
+  hideMessage("accountSuccess");
 
-    process.exit(1);
+  const loginForm=document.getElementById("loginForm");
+  const registerForm=document.getElementById("registerForm");
+  const loginTab=document.getElementById("loginTab");
+  const registerTab=document.getElementById("registerTab");
+
+  if(tab==="register"){
+    loginForm.style.display="none";
+    registerForm.style.display="block";
+    loginTab.classList.remove("active");
+    registerTab.classList.add("active");
+  }else{
+    loginForm.style.display="block";
+    registerForm.style.display="none";
+    loginTab.classList.add("active");
+    registerTab.classList.remove("active");
   }
 }
 
-demarrerServeur();
+function saveAccount(data){
+  if(!data||!data.token||!data.user){
+    throw new Error("Réponse du serveur incomplète.");
+  }
+
+  localStorage.setItem(TOKEN_KEY,data.token);
+  localStorage.setItem(USER_KEY,JSON.stringify(data.user));
+  currentAccount=data.user;
+  updateAccountDisplay();
+}
+
+function updateAccountDisplay(){
+  const status=document.getElementById("accountStatus");
+  const tabs=document.getElementById("accountTabs");
+  const loginForm=document.getElementById("loginForm");
+  const registerForm=document.getElementById("registerForm");
+  const loggedAccount=document.getElementById("loggedAccount");
+
+  if(currentAccount){
+    status.style.display="block";
+    status.textContent="Connecté : "+(currentAccount.nom||"Utilisateur");
+    tabs.style.display="none";
+    loginForm.style.display="none";
+    registerForm.style.display="none";
+    loggedAccount.style.display="block";
+
+    document.getElementById("loggedName").textContent="Nom : "+(currentAccount.nom||"");
+    document.getElementById("loggedPhone").textContent="Téléphone : "+(currentAccount.telephone||"");
+    document.getElementById("loggedRole").textContent=
+      "Compte : "+(currentAccount.role==="vendeur"?"Vendeur":"Acheteur");
+
+  }else{
+    status.style.display="none";
+    tabs.style.display="flex";
+    loggedAccount.style.display="none";
+    showAccountTab("login");
+  }
+}
+
+// =====================================
+// INSCRIPTION
+// =====================================
+
+document.getElementById("registerForm").addEventListener("submit",async function(event){
+  event.preventDefault();
+
+  hideMessage("accountError");
+  hideMessage("accountSuccess");
+
+  const button=this.querySelector("button[type='submit']");
+  const originalText=button.textContent;
+
+  const payload={
+    nom:document.getElementById("registerName").value.trim(),
+    telephone:document.getElementById("registerPhone").value.trim(),
+    mot_de_passe:document.getElementById("registerPassword").value,
+    role:document.getElementById("registerRole").value
+  };
+
+  button.disabled=true;
+  button.textContent="Création en cours...";
+
+  try{
+    const response=await fetch(API_URL+"/api/auth/register",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify(payload)
+    });
+
+    const result=await response.json();
+
+    if(!response.ok){
+      throw new Error(result.error||"Impossible de créer le compte.");
+    }
+
+    saveAccount(result);
+    showMessage("accountSuccess","Ton compte a été créé avec succès !");
+
+  }catch(error){
+    showMessage("accountError",error.message);
+
+  }finally{
+    button.disabled=false;
+    button.textContent=originalText;
+  }
+});
+
+// =====================================
+// CONNEXION
+// =====================================
+
+document.getElementById("loginForm").addEventListener("submit",async function(event){
+  event.preventDefault();
+
+  hideMessage("accountError");
+  hideMessage("accountSuccess");
+
+  const button=this.querySelector("button[type='submit']");
+  const originalText=button.textContent;
+
+  const payload={
+    telephone:document.getElementById("loginPhone").value.trim(),
+    mot_de_passe:document.getElementById("loginPassword").value
+  };
+
+  button.disabled=true;
+  button.textContent="Connexion...";
+
+  try{
+    const response=await fetch(API_URL+"/api/auth/login",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify(payload)
+    });
+
+    const result=await response.json();
+
+    if(!response.ok){
+      throw new Error(result.error||"Téléphone ou mot de passe incorrect.");
+    }
+
+    saveAccount(result);
+    showMessage("accountSuccess","Connexion réussie !");
+
+  }catch(error){
+    showMessage("accountError",error.message);
+
+  }finally{
+    button.disabled=false;
+    button.textContent=originalText;
+  }
+});
+
+// =====================================
+// RESTAURER LA SESSION
+// =====================================
+
+async function restoreAccount(){
+  const token=localStorage.getItem(TOKEN_KEY);
+
+  if(!token){
+    currentAccount=null;
+    updateAccountDisplay();
+    return;
+  }
+
+  try{
+    const response=await fetch(API_URL+"/api/auth/me",{
+      headers:{"Authorization":"Bearer "+token}
+    });
+
+    if(!response.ok)throw new Error("Session expirée");
+
+    const result=await response.json();
+
+    if(result.user){
+      currentAccount=result.user;
+      localStorage.setItem(USER_KEY,JSON.stringify(result.user));
+    }
+
+  }catch(error){
+    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(USER_KEY);
+    currentAccount=null;
+  }
+
+  updateAccountDisplay();
+}
+
+// =====================================
+// DÉCONNEXION
+// =====================================
+
+function logout(){
+  localStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem(USER_KEY);
+
+  currentAccount=null;
+  updateAccountDisplay();
+  closeAccountModal();
+
+  alert("Tu es déconnecté de DIAAY-MA.");
+}
+
+// =====================================
+// ÉVÉNEMENTS
+// =====================================
+
+document.getElementById("searchInput").addEventListener("input",displayProducts);
+
+document.getElementById("sellerModal").addEventListener("click",function(event){
+  if(event.target===this)closeSellerForm();
+});
+
+document.getElementById("accountModal").addEventListener("click",function(event){
+  if(event.target===this)closeAccountModal();
+});
+
+// =====================================
+// DÉMARRAGE DE LA PAGE
+// =====================================
+
+document.addEventListener("DOMContentLoaded",async function(){
+  await restoreAccount();
+  await loadProducts();
+});
+</script>
+
+</body>
+</html>
