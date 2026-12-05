@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -7,499 +6,305 @@
 <meta name="theme-color" content="#1769c2">
 <meta name="description" content="DIAAY-MA, la marketplace sénégalaise pour acheter et vendre.">
 <title>DIAAY-MA | Acheter et vendre au Sénégal</title>
-
 <style>
-:root{
-  --blue:#1769c2;
-  --dark:#103d70;
-  --light:#eaf3ff;
-  --bg:#f5f8fc;
-  --white:#fff;
-  --text:#182b42;
-  --muted:#718096;
-  --border:#e3eaf2;
-}
+:root{--blue:#1769c2;--dark:#103d70;--light:#eaf3ff;--bg:#f5f8fc;--white:#fff;--text:#182b42;--muted:#718096;--border:#e3eaf2;--green:#13834b}
 *{box-sizing:border-box}
-body{
-  margin:0;
-  font-family:Arial,sans-serif;
-  background:var(--bg);
-  color:var(--text);
-}
-button,input{font:inherit}
-button{cursor:pointer}
-.topbar{
-  background:var(--dark);
-  color:white;
-  padding:9px 5%;
-  text-align:center;
-  font-size:12px;
-}
-header{
-  background:white;
-  position:sticky;
-  top:0;
-  z-index:10;
-  border-bottom:1px solid var(--border);
-}
-.header{
-  max-width:1200px;
-  margin:auto;
-  padding:15px 20px;
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:15px;
-}
-.logo{
-  font-size:27px;
-  font-weight:900;
-  color:var(--blue);
-  letter-spacing:-1px;
-}
-.logo span{color:var(--dark)}
-.search{
-  flex:1;
-  max-width:490px;
-  display:flex;
-  background:var(--bg);
-  border:1px solid var(--border);
-  border-radius:10px;
-  overflow:hidden;
-}
-.search input{
-  width:100%;
-  padding:13px;
-  border:0;
-  outline:0;
-  background:transparent;
-}
-.search button{
-  background:var(--blue);
-  color:white;
-  border:0;
-  padding:0 19px;
-}
+body{margin:0;font-family:Arial,sans-serif;background:var(--bg);color:var(--text)}
+button,input,textarea,select{font:inherit}button{cursor:pointer}
+.topbar{background:var(--dark);color:white;padding:9px 5%;text-align:center;font-size:12px}
+header{background:white;position:sticky;top:0;z-index:10;border-bottom:1px solid var(--border)}
+.header{max-width:1200px;margin:auto;padding:15px 20px;display:flex;align-items:center;justify-content:space-between;gap:15px}
+.logo{font-size:27px;font-weight:900;color:var(--blue);letter-spacing:-1px}.logo span{color:var(--dark)}
+.search{flex:1;max-width:490px;display:flex;background:var(--bg);border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.search input{width:100%;padding:13px;border:0;outline:0;background:transparent}
+.search button{background:var(--blue);color:white;border:0;padding:0 19px}
 .header-actions{display:flex;gap:9px}
-.btn{
-  padding:11px 16px;
-  border:0;
-  border-radius:9px;
-  font-weight:bold;
-}
-.btn-blue{background:var(--blue);color:white}
-.btn-light{background:var(--light);color:var(--blue)}
-nav{
-  background:white;
-  border-top:1px solid var(--border);
-}
-.nav{
-  max-width:1200px;
-  margin:auto;
-  padding:12px 20px;
-  display:flex;
-  gap:25px;
-  overflow-x:auto;
-  white-space:nowrap;
-}
-.nav a{
-  color:var(--text);
-  text-decoration:none;
-  font-size:13px;
-  font-weight:bold;
-}
-main{
-  max-width:1200px;
-  margin:25px auto;
-  padding:0 20px;
-}
-.hero{
-  background:linear-gradient(120deg,#10477f,#2186e5);
-  color:white;
-  padding:45px 35px;
-  border-radius:18px;
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:25px;
-  overflow:hidden;
-}
-.hero h1{
-  font-size:38px;
-  margin:0 0 13px;
-}
-.hero p{
-  line-height:1.6;
-  max-width:510px;
-  color:#e5f1ff;
-}
-.hero .btn{
-  background:white;
-  color:var(--blue);
-  margin-top:10px;
-}
-.hero-icon{font-size:100px}
-.section{margin-top:35px}
-.section-title{
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  gap:10px;
-  margin-bottom:18px;
-}
-.section-title h2{font-size:21px;margin:0}
-.section-title a{
-  color:var(--blue);
-  text-decoration:none;
-  font-size:13px;
-}
-.categories{
-  display:grid;
-  grid-template-columns:repeat(6,1fr);
-  gap:12px;
-}
-.category{
-  background:white;
-  padding:18px 8px;
-  text-align:center;
-  border:1px solid var(--border);
-  border-radius:12px;
-  cursor:pointer;
-  transition:.2s;
-}
-.category:hover{
-  border-color:var(--blue);
-  transform:translateY(-3px);
-}
-.category .emoji{font-size:30px}
-.category p{
-  margin:9px 0 0;
-  font-size:12px;
-  font-weight:bold;
-}
-.products{
-  display:grid;
-  grid-template-columns:repeat(4,1fr);
-  gap:16px;
-}
-.product{
-  background:white;
-  border:1px solid var(--border);
-  border-radius:13px;
-  overflow:hidden;
-}
-.product-picture{
-  height:155px;
-  background:var(--light);
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  font-size:65px;
-}
-.product-info{padding:13px}
-.product-info h3{
-  font-size:14px;
-  margin:0 0 8px;
-}
-.price{
-  font-weight:900;
-  color:var(--blue);
-  font-size:17px;
-}
-.product-info p{
-  font-size:11px;
-  color:var(--muted);
-}
-.product-info button{
-  width:100%;
-  margin-top:7px;
-}
-.notice{
-  background:#fff7df;
-  color:#805c08;
-  border-radius:10px;
-  padding:12px;
-  font-size:12px;
-  margin-top:15px;
-}
-.seller-banner{
-  background:var(--light);
-  border:1px solid #d5e7ff;
-  border-radius:15px;
-  padding:25px;
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:15px;
-}
-.seller-banner h2{color:var(--dark);margin-top:0}
-.seller-banner p{font-size:13px;color:#526b85}
-footer{
-  background:#103d70;
-  color:white;
-  margin-top:50px;
-  padding:35px 20px;
-}
-.footer-inner{
-  max-width:1200px;
-  margin:auto;
-  display:flex;
-  justify-content:space-between;
-  gap:20px;
-  flex-wrap:wrap;
-}
-footer p{font-size:12px;color:#d1e2f5}
-footer a{color:white;text-decoration:none;font-size:12px}
+.btn{padding:11px 16px;border:0;border-radius:9px;font-weight:bold}
+.btn-blue{background:var(--blue);color:white}.btn-light{background:var(--light);color:var(--blue)}
+.btn:disabled{opacity:.6;cursor:not-allowed}
+nav{background:white;border-top:1px solid var(--border)}
+.nav{max-width:1200px;margin:auto;padding:12px 20px;display:flex;gap:25px;overflow-x:auto;white-space:nowrap}
+.nav a{color:var(--text);text-decoration:none;font-size:13px;font-weight:bold}
+main{max-width:1200px;margin:25px auto;padding:0 20px}
+.hero{background:linear-gradient(120deg,#10477f,#2186e5);color:white;padding:45px 35px;border-radius:18px;display:flex;align-items:center;justify-content:space-between;gap:25px;overflow:hidden}
+.hero h1{font-size:38px;margin:0 0 13px}.hero p{line-height:1.6;max-width:510px;color:#e5f1ff}
+.hero .btn{background:white;color:var(--blue);margin-top:10px}.hero-icon{font-size:100px}
+.section{margin-top:35px}.section-title{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:18px}
+.section-title h2{font-size:21px;margin:0}.section-title a{color:var(--blue);text-decoration:none;font-size:13px}
+.categories{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
+.category{background:white;padding:18px 8px;text-align:center;border:1px solid var(--border);border-radius:12px;cursor:pointer;transition:.2s}
+.category:hover,.category.active{border-color:var(--blue);background:var(--light);transform:translateY(-2px)}
+.category .emoji{font-size:30px}.category p{margin:9px 0 0;font-size:12px;font-weight:bold}
+.products{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.product{background:white;border:1px solid var(--border);border-radius:13px;overflow:hidden;min-width:0}
+.product-picture{height:165px;background:var(--light);display:flex;align-items:center;justify-content:center;font-size:65px;overflow:hidden}
+.product-picture img{width:100%;height:100%;object-fit:cover}
+.product-info{padding:13px}.product-info h3{font-size:14px;margin:0 0 8px;overflow-wrap:anywhere}
+.price{font-weight:900;color:var(--blue);font-size:17px}.product-info p{font-size:12px;color:var(--muted);line-height:1.45;overflow-wrap:anywhere}
+.product-meta{font-size:11px;color:var(--muted);margin:8px 0}
+.product-info button{width:100%;margin-top:7px}
+.notice{background:#fff7df;color:#805c08;border-radius:10px;padding:12px;font-size:12px;margin-top:15px}
+.status-message{padding:13px;background:white;border:1px solid var(--border);border-radius:10px;color:var(--muted);font-size:13px}
+.seller-banner{background:var(--light);border:1px solid #d5e7ff;border-radius:15px;padding:25px;display:flex;align-items:center;justify-content:space-between;gap:15px}
+.seller-banner h2{color:var(--dark);margin-top:0}.seller-banner p{font-size:13px;color:#526b85}
+footer{background:#103d70;color:white;margin-top:50px;padding:35px 20px}
+.footer-inner{max-width:1200px;margin:auto;display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+footer p{font-size:12px;color:#d1e2f5}footer a{color:white;text-decoration:none;font-size:12px}
 .mobile-nav{display:none}
+.modal-backdrop{display:none;position:fixed;inset:0;background:#0b1c30aa;z-index:50;padding:18px;overflow-y:auto;align-items:center;justify-content:center}
+.modal-backdrop.open{display:flex}
+.modal{background:white;border-radius:16px;width:min(100%,520px);padding:22px;box-shadow:0 15px 50px #0003}
+.modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.modal-head h2{margin:0;color:var(--dark);font-size:21px}
+.close-btn{border:0;background:var(--light);color:var(--dark);border-radius:50%;width:36px;height:36px;font-size:22px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+.field.full{grid-column:1/-1}
+.field label{font-size:12px;font-weight:bold;color:#40556e}
+.field input,.field textarea,.field select{width:100%;border:1px solid var(--border);border-radius:9px;padding:12px;background:#fbfdff;color:var(--text);outline-color:var(--blue)}
+.field textarea{min-height:85px;resize:vertical}
+.form-help{font-size:11px;color:var(--muted);line-height:1.5}
+.form-error{display:none;background:#fff0f0;color:#a52323;padding:10px;border-radius:8px;font-size:12px;margin:10px 0}
+.form-success{display:none;background:#eaf8ef;color:#176b3e;padding:10px;border-radius:8px;font-size:12px;margin:10px 0}
 @media(max-width:750px){
-  .header{flex-wrap:wrap}
-  .logo{font-size:24px}
-  .search{order:3;max-width:none;flex-basis:100%}
-  .header-actions .btn{padding:9px;font-size:11px}
-  .nav{gap:18px}
-  main{padding:0 13px;margin-top:15px}
-  .hero{padding:27px 20px}
-  .hero h1{font-size:27px}
-  .hero-icon{font-size:60px}
-  .categories{grid-template-columns:repeat(3,1fr);gap:9px}
-  .category{padding:13px 5px}
-  .category p{font-size:10px}
-  .products{grid-template-columns:repeat(2,1fr);gap:10px}
-  .product-picture{height:125px}
-  .product-info{padding:10px}
-  .product-info h3{font-size:12px}
-  .price{font-size:15px}
-  .seller-banner{align-items:flex-start;flex-direction:column}
-  .mobile-nav{
-    display:flex;
-    position:sticky;
-    bottom:0;
-    background:white;
-    border-top:1px solid var(--border);
-    justify-content:space-around;
-    padding:11px 4px;
-    z-index:20;
-  }
-  .mobile-nav a{
-    text-decoration:none;
-    color:var(--dark);
-    font-size:11px;
-    text-align:center;
-  }
+.header{flex-wrap:wrap}.logo{font-size:24px}.search{order:3;max-width:none;flex-basis:100%}
+.header-actions .btn{padding:9px;font-size:11px}.nav{gap:18px}main{padding:0 13px;margin-top:15px}
+.hero{padding:27px 20px}.hero h1{font-size:27px}.hero-icon{font-size:60px}
+.categories{grid-template-columns:repeat(3,1fr);gap:9px}.category{padding:13px 5px}.category p{font-size:10px}
+.products{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.product-picture{height:125px}
+.product-info{padding:10px}.product-info h3{font-size:12px}.price{font-size:15px}
+.seller-banner{align-items:flex-start;flex-direction:column}
+.mobile-nav{display:flex;position:sticky;bottom:0;background:white;border-top:1px solid var(--border);justify-content:space-around;padding:11px 4px;z-index:20}
+.mobile-nav a{text-decoration:none;color:var(--dark);font-size:11px;text-align:center}
 }
+@media(max-width:420px){.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.hero-icon{display:none}}
 </style>
 </head>
-
 <body>
-
-<div class="topbar">
-  🇸🇳 DIAAY-MA — La marketplace du Sénégal
-</div>
-
+<div class="topbar">🇸🇳 DIAAY-MA — La marketplace du Sénégal</div>
 <header>
   <div class="header">
     <div class="logo">DIAAY<span>-MA</span></div>
-
-    <div class="search">
-      <input id="searchInput" placeholder="Que recherchez-vous ?">
-      <button onclick="searchProducts()">⌕</button>
-    </div>
-
+    <div class="search"><input id="searchInput" type="search" placeholder="Que recherchez-vous ?" aria-label="Rechercher un produit"><button id="searchButton" type="button">⌕</button></div>
     <div class="header-actions">
-      <button class="btn btn-light" onclick="alert('Espace acheteur bientôt disponible')">Connexion</button>
-      <button class="btn btn-blue" onclick="alert('Inscription vendeur bientôt disponible')">Vendre</button>
+      <button class="btn btn-light" type="button" onclick="openSellerForm()">Espace vendeur</button>
+      <button class="btn btn-blue" type="button" onclick="openSellerForm()">+ Vendre</button>
     </div>
   </div>
-
-  <nav>
-    <div class="nav">
-      <a href="#">Accueil</a>
-      <a href="#categories">Catégories</a>
-      <a href="#products">Produits</a>
-      <a href="#seller">Devenir vendeur</a>
-      <a href="#footer">Contact</a>
-    </div>
-  </nav>
+  <nav><div class="nav">
+    <a href="#">Accueil</a><a href="#categories">Catégories</a><a href="#products">Produits</a><a href="#seller">Devenir vendeur</a><a href="#footer">Contact</a>
+  </div></nav>
 </header>
-
 <main>
-
 <section class="hero">
-  <div>
-    <h1>Achetez et vendez<br>en toute simplicité !</h1>
-    <p>
-      Découvrez des milliers de possibilités.
-      Achetez auprès des commerçants et développez
-      votre activité partout au Sénégal.
-    </p>
-    <button class="btn" onclick="document.getElementById('products').scrollIntoView({behavior:'smooth'})">
-      Découvrir les produits →
-    </button>
-  </div>
-  <div class="hero-icon">🛍️</div>
+  <div><h1>Achetez et vendez<br>en toute simplicité !</h1>
+    <p>Découvrez des produits près de chez vous. Achetez auprès des commerçants et développez votre activité partout au Sénégal.</p>
+    <button class="btn" type="button" onclick="document.getElementById('products').scrollIntoView({behavior:'smooth'})">Découvrir les produits →</button>
+  </div><div class="hero-icon">🛍️</div>
 </section>
-
 <section class="section" id="categories">
-  <div class="section-title">
-    <h2>Explorer les catégories</h2>
-  </div>
-
+  <div class="section-title"><h2>Explorer les catégories</h2></div>
   <div class="categories">
-    <div class="category" onclick="filterCategory('Téléphones')"><div class="emoji">📱</div><p>Téléphones</p></div>
-    <div class="category" onclick="filterCategory('Mode')"><div class="emoji">👕</div><p>Mode</p></div>
-    <div class="category" onclick="filterCategory('Véhicules')"><div class="emoji">🚗</div><p>Véhicules</p></div>
-    <div class="category" onclick="filterCategory('Immobilier')"><div class="emoji">🏠</div><p>Immobilier</p></div>
-    <div class="category" onclick="filterCategory('Maison')"><div class="emoji">🛋️</div><p>Maison</p></div>
-    <div class="category" onclick="filterCategory('Beauté')"><div class="emoji">💄</div><p>Beauté</p></div>
-    <div class="category" onclick="filterCategory('Alimentation')"><div class="emoji">🥑</div><p>Alimentation</p></div>
-    <div class="category" onclick="filterCategory('Informatique')"><div class="emoji">💻</div><p>Informatique</p></div>
-    <div class="category" onclick="filterCategory('Agriculture')"><div class="emoji">🌾</div><p>Agriculture</p></div>
-    <div class="category" onclick="filterCategory('Services')"><div class="emoji">🛠️</div><p>Services</p></div>
-    <div class="category" onclick="filterCategory('Construction')"><div class="emoji">🧱</div><p>Construction</p></div>
-    <div class="category" onclick="filterCategory('Autres')"><div class="emoji">📦</div><p>Autres</p></div>
+    <div class="category" data-category="Téléphones et informatique" onclick="filterCategory('Téléphones et informatique')"><div class="emoji">📱</div><p>Téléphones & informatique</p></div>
+    <div class="category" data-category="Mode et chaussures" onclick="filterCategory('Mode et chaussures')"><div class="emoji">👕</div><p>Mode & chaussures</p></div>
+    <div class="category" data-category="Véhicules et motos" onclick="filterCategory('Véhicules et motos')"><div class="emoji">🚗</div><p>Véhicules & motos</p></div>
+    <div class="category" data-category="Immobilier" onclick="filterCategory('Immobilier')"><div class="emoji">🏠</div><p>Immobilier</p></div>
+    <div class="category" data-category="Maison et meubles" onclick="filterCategory('Maison et meubles')"><div class="emoji">🛋️</div><p>Maison & meubles</p></div>
+    <div class="category" data-category="Électroménager" onclick="filterCategory('Électroménager')"><div class="emoji">🧺</div><p>Électroménager</p></div>
+    <div class="category" data-category="Beauté et santé" onclick="filterCategory('Beauté et santé')"><div class="emoji">💄</div><p>Beauté & santé</p></div>
+    <div class="category" data-category="Alimentation" onclick="filterCategory('Alimentation')"><div class="emoji">🥑</div><p>Alimentation</p></div>
+    <div class="category" data-category="Agriculture" onclick="filterCategory('Agriculture')"><div class="emoji">🌾</div><p>Agriculture</p></div>
+    <div class="category" data-category="Services" onclick="filterCategory('Services')"><div class="emoji">🛠️</div><p>Services</p></div>
+    <div class="category" data-category="Matériaux de construction" onclick="filterCategory('Matériaux de construction')"><div class="emoji">🧱</div><p>Construction</p></div>
+    <div class="category" data-category="Autres produits" onclick="filterCategory('Autres produits')"><div class="emoji">📦</div><p>Autres</p></div>
   </div>
 </section>
-
 <section class="section" id="products">
-  <div class="section-title">
-    <h2>Découvrir les produits</h2>
-    <a href="#products" onclick="showAllProducts()">Voir tout</a>
-  </div>
-
-  <div class="products" id="productList">
-    <article class="product" data-category="Téléphones">
-      <div class="product-picture">📱</div>
-      <div class="product-info">
-        <h3>Exemple de téléphone</h3>
-        <div class="price">Prix à définir</div>
-        <p>Exemple de présentation</p>
-        <button class="btn btn-blue" onclick="demoMessage()">Voir le produit</button>
-      </div>
-    </article>
-
-    <article class="product" data-category="Mode">
-      <div class="product-picture">👟</div>
-      <div class="product-info">
-        <h3>Exemple de chaussures</h3>
-        <div class="price">Prix à définir</div>
-        <p>Exemple de présentation</p>
-        <button class="btn btn-blue" onclick="demoMessage()">Voir le produit</button>
-      </div>
-    </article>
-
-    <article class="product" data-category="Maison">
-      <div class="product-picture">🛋️</div>
-      <div class="product-info">
-        <h3>Exemple de meuble</h3>
-        <div class="price">Prix à définir</div>
-        <p>Exemple de présentation</p>
-        <button class="btn btn-blue" onclick="demoMessage()">Voir le produit</button>
-      </div>
-    </article>
-
-    <article class="product" data-category="Informatique">
-      <div class="product-picture">💻</div>
-      <div class="product-info">
-        <h3>Exemple d'ordinateur</h3>
-        <div class="price">Prix à définir</div>
-        <p>Exemple de présentation</p>
-        <button class="btn btn-blue" onclick="demoMessage()">Voir le produit</button>
-      </div>
-    </article>
-  </div>
-
-  <div class="notice">
-    ℹ️ Les articles affichés ici sont des exemples de présentation.
-    Les véritables annonces apparaîtront après la mise en place
-    des comptes vendeurs et de la base de données.
-  </div>
+  <div class="section-title"><h2 id="productsTitle">Les dernières annonces</h2><a href="#products" id="showAllLink">Voir tout</a></div>
+  <div id="productStatus" class="status-message">Chargement des annonces...</div>
+  <div class="products" id="productList"></div>
 </section>
-
 <section class="section" id="seller">
   <div class="seller-banner">
-    <div>
-      <h2>Vous êtes commerçant ?</h2>
-      <p>Créez votre boutique et publiez gratuitement autant de produits que vous souhaitez.</p>
-    </div>
-    <button class="btn btn-blue" onclick="alert('Espace vendeur bientôt disponible')">
-      Ouvrir ma boutique →
-    </button>
+    <div><h2>Vous êtes commerçant ?</h2><p>Publiez votre première annonce et présentez vos produits aux acheteurs partout au Sénégal.</p></div>
+    <button class="btn btn-blue" type="button" onclick="openSellerForm()">Publier un produit →</button>
   </div>
 </section>
-
 </main>
-
 <footer id="footer">
   <div class="footer-inner">
-    <div>
-      <h2>DIAAY-MA 🇸🇳</h2>
-      <p>Acheter • Vendre • Prospérer</p>
-      <p>La marketplace du Sénégal.</p>
-    </div>
-    <div>
-      <h3>Informations</h3>
-      <p><a href="#categories">Catégories</a></p>
-      <p><a href="#seller">Devenir vendeur</a></p>
-      <p><a href="#products">Produits</a></p>
-    </div>
+    <div><h2>DIAAY-MA 🇸🇳</h2><p>Acheter • Vendre • Prospérer</p><p>La marketplace du Sénégal.</p></div>
+    <div><h3>Informations</h3><p><a href="#categories">Catégories</a></p><p><a href="#seller">Devenir vendeur</a></p><p><a href="#products">Produits</a></p></div>
   </div>
-  <p style="text-align:center;margin-top:25px">
-    © 2026 DIAAY-MA — Tous droits réservés.
-  </p>
+  <p style="text-align:center;margin-top:25px">© 2026 DIAAY-MA — Tous droits réservés.</p>
 </footer>
-
 <div class="mobile-nav">
-  <a href="#">🏠<br>Accueil</a>
-  <a href="#categories">📂<br>Catégories</a>
-  <a href="#products">🛍️<br>Produits</a>
-  <a href="#seller">🏪<br>Vendre</a>
-  <a href="#footer">👤<br>Compte</a>
+  <a href="#">🏠<br>Accueil</a><a href="#categories">📂<br>Catégories</a><a href="#products">🛍️<br>Produits</a><a href="#seller" onclick="openSellerForm()">🏪<br>Vendre</a><a href="#footer">ℹ️<br>Infos</a>
+</div>
+
+<div class="modal-backdrop" id="sellerModal" role="dialog" aria-modal="true" aria-labelledby="sellerModalTitle">
+  <div class="modal">
+    <div class="modal-head"><h2 id="sellerModalTitle">Publier une annonce</h2><button class="close-btn" type="button" onclick="closeSellerForm()" aria-label="Fermer">×</button></div>
+    <p class="form-help">Remplis les informations de ton produit. Ton numéro permettra aux acheteurs de te contacter directement.</p>
+    <form id="productForm">
+      <div class="form-grid">
+        <div class="field full"><label for="productName">Nom du produit *</label><input id="productName" name="nom" maxlength="200" required placeholder="Ex. Téléphone Samsung"></div>
+        <div class="field"><label for="productPrice">Prix en FCFA *</label><input id="productPrice" name="prix" type="number" min="1" step="1" required placeholder="Ex. 75000"></div>
+        <div class="field"><label for="productCategory">Catégorie *</label><select id="productCategory" name="categorie" required>
+          <option value="">Choisir une catégorie</option>
+          <option>Téléphones et informatique</option><option>Mode et chaussures</option><option>Véhicules et motos</option><option>Immobilier</option><option>Maison et meubles</option><option>Électroménager</option><option>Beauté et santé</option><option>Alimentation</option><option>Agriculture</option><option>Services</option><option>Matériaux de construction</option><option>Autres produits</option>
+        </select></div>
+        <div class="field full"><label for="sellerPhone">Téléphone / WhatsApp *</label><input id="sellerPhone" name="telephone_vendeur" type="tel" maxlength="30" required placeholder="Ex. 77 123 45 67"></div>
+        <div class="field full"><label for="productDescription">Description</label><textarea id="productDescription" name="description" maxlength="3000" placeholder="Décris l'état, la taille, la marque ou les détails utiles..."></textarea></div>
+        <div class="field full"><label for="productImage">Lien de la photo (facultatif)</label><input id="productImage" name="image_url" type="url" maxlength="1500" placeholder="https://..."><span class="form-help">Ajoute un lien public commençant par https://. L'ajout direct de photos sera intégré dans une prochaine étape.</span></div>
+      </div>
+      <div id="formError" class="form-error" role="alert"></div><div id="formSuccess" class="form-success" role="status"></div>
+      <button class="btn btn-blue" id="submitProductButton" type="submit" style="width:100%">Publier le produit</button>
+    </form>
+  </div>
 </div>
 
 <script>
-function demoMessage(){
-  alert("Cette fonctionnalité sera activée lors de la prochaine étape.");
-}
+const API_URL = "";
+let allProducts = [];
+let activeCategory = "";
 
-function searchProducts(){
-  const query=document.getElementById("searchInput").value.toLowerCase().trim();
-  const products=document.querySelectorAll(".product");
-  let count=0;
+const formatPrice = value => new Intl.NumberFormat("fr-FR").format(Number(value) || 0) + " FCFA";
+const safeImageUrl = value => {
+  if (!value) return "";
+  try { const url = new URL(value); return ["https:", "http:"].includes(url.protocol) ? url.href : ""; }
+  catch { return ""; }
+};
 
-  products.forEach(product=>{
-    const match=product.innerText.toLowerCase().includes(query);
-    product.style.display=match?"block":"none";
-    if(match) count++;
-  });
-
-  if(count===0){
-    alert("Aucun produit correspondant dans les exemples.");
+async function loadProducts() {
+  const status = document.getElementById("productStatus");
+  status.style.display = "block";
+  status.textContent = "Chargement des annonces...";
+  try {
+    const response = await fetch(API_URL + "/api/products");
+    if (!response.ok) throw new Error("Le serveur n'a pas pu charger les annonces.");
+    allProducts = await response.json();
+    if (!Array.isArray(allProducts)) throw new Error("Réponse inattendue du serveur.");
+    renderProducts();
+  } catch (error) {
+    status.textContent = "Impossible de charger les annonces pour le moment. Vérifie ta connexion puis actualise la page.";
+    document.getElementById("productList").replaceChildren();
   }
 }
 
-function filterCategory(category){
-  const products=document.querySelectorAll(".product");
-  let count=0;
-
-  products.forEach(product=>{
-    const match=product.dataset.category===category;
-    product.style.display=match?"block":"none";
-    if(match) count++;
+function renderProducts() {
+  const list = document.getElementById("productList");
+  const status = document.getElementById("productStatus");
+  const query = document.getElementById("searchInput").value.trim().toLocaleLowerCase("fr");
+  const filtered = allProducts.filter(product => {
+    const categoryMatch = !activeCategory || product.categorie === activeCategory;
+    const text = [product.nom, product.description, product.categorie].join(" ").toLocaleLowerCase("fr");
+    return categoryMatch && (!query || text.includes(query));
   });
+  list.replaceChildren();
+  status.style.display = filtered.length ? "none" : "block";
+  if (!filtered.length) {
+    status.textContent = allProducts.length ? "Aucune annonce ne correspond à ta recherche." : "Aucune annonce pour le moment. Sois le premier à publier un produit !";
+  }
+  document.getElementById("productsTitle").textContent = activeCategory ? activeCategory : "Les dernières annonces";
+  filtered.forEach(product => {
+    const card = document.createElement("article"); card.className = "product";
+    const picture = document.createElement("div"); picture.className = "product-picture";
+    const imageUrl = safeImageUrl(product.image_url);
+    if (imageUrl) {
+      const img = document.createElement("img"); img.src = imageUrl; img.alt = product.nom || "Produit";
+      img.loading = "lazy"; img.onerror = () => { picture.replaceChildren(document.createTextNode("📦")); };
+      picture.appendChild(img);
+    } else picture.textContent = "📦";
+    const info = document.createElement("div"); info.className = "product-info";
+    const name = document.createElement("h3"); name.textContent = product.nom || "Produit";
+    const price = document.createElement("div"); price.className = "price"; price.textContent = formatPrice(product.prix);
+    const description = document.createElement("p"); description.textContent = product.description || "Contacte le vendeur pour plus d'informations.";
+    const meta = document.createElement("div"); meta.className = "product-meta"; meta.textContent = (product.categorie || "Autre") + " • " + (product.telephone_vendeur || "");
+    const contact = document.createElement("button"); contact.className = "btn btn-blue"; contact.type = "button"; contact.textContent = "Contacter le vendeur";
+    contact.addEventListener("click", () => contactSeller(product.telephone_vendeur, product.nom));
+    info.append(name, price, description, meta, contact); card.append(picture, info); list.appendChild(card);
+  });
+}
 
+function contactSeller(phone, productName) {
+  const digits = String(phone || "").replace(/\D/g, "");
+  if (!digits) { alert("Le numéro du vendeur n'est pas disponible."); return; }
+  const international = digits.startsWith("221") ? digits : "221" + digits.replace(/^0+/, "");
+  const message = "Bonjour, je suis intéressé(e) par votre annonce : " + (productName || "votre produit") + " sur DIAAY-MA.";
+  window.open("https://wa.me/" + international + "?text=" + encodeURIComponent(message), "_blank", "noopener");
+}
+
+function filterCategory(category) {
+  activeCategory = activeCategory === category ? "" : category;
+  document.querySelectorAll(".category").forEach(item => item.classList.toggle("active", item.dataset.category === activeCategory));
+  renderProducts();
   document.getElementById("products").scrollIntoView({behavior:"smooth"});
+}
+document.getElementById("searchButton").addEventListener("click", renderProducts);
+document.getElementById("searchInput").addEventListener("input", renderProducts);
+document.getElementById("showAllLink").addEventListener("click", event => {
+  event.preventDefault(); activeCategory = ""; document.getElementById("searchInput").value = "";
+  document.querySelectorAll(".category").forEach(item => item.classList.remove("active")); renderProducts();
+});
 
-  if(count===0){
-    alert("Aucun exemple dans cette catégorie pour le moment.");
+function openSellerForm() {
+  document.getElementById("sellerModal").classList.add("open");
+  document.getElementById("formError").style.display = "none";
+  document.getElementById("formSuccess").style.display = "none";
+}
+function closeSellerForm() { document.getElementById("sellerModal").classList.remove("open"); }
+document.getElementById("sellerModal").addEventListener("click", event => {
+  if (event.target.id === "sellerModal") closeSellerForm();
+});
+document.addEventListener("keydown", event => { if (event.key === "Escape") closeSellerForm(); });
+
+document.getElementById("productForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const button = document.getElementById("submitProductButton");
+  const errorBox = document.getElementById("formError");
+  const successBox = document.getElementById("formSuccess");
+  errorBox.style.display = "none"; successBox.style.display = "none";
+  const data = new FormData(form);
+  const payload = {
+    nom: String(data.get("nom") || "").trim(),
+    description: String(data.get("description") || "").trim(),
+    prix: Number(data.get("prix")),
+    categorie: String(data.get("categorie") || "").trim(),
+    telephone_vendeur: String(data.get("telephone_vendeur") || "").trim(),
+    image_url: String(data.get("image_url") || "").trim()
+  };
+  if (!payload.nom || !payload.categorie || !payload.telephone_vendeur || !Number.isFinite(payload.prix) || payload.prix <= 0) {
+    errorBox.textContent = "Vérifie le nom, la catégorie, le téléphone et le prix.";
+    errorBox.style.display = "block"; return;
   }
-}
+  if (payload.image_url && !safeImageUrl(payload.image_url)) {
+    errorBox.textContent = "Le lien de la photo doit commencer par http:// ou https://.";
+    errorBox.style.display = "block"; return;
+  }
+  button.disabled = true; button.textContent = "Publication en cours...";
+  try {
+    const response = await fetch(API_URL + "/api/products", {
+      method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(payload)
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error || "La publication a échoué. Réessaie.");
+    successBox.textContent = "Annonce publiée et enregistrée ! Elle apparaît maintenant dans les produits.";
+    successBox.style.display = "block";
+    form.reset();
+    await loadProducts();
+    setTimeout(closeSellerForm, 1400);
+    document.getElementById("products").scrollIntoView({behavior:"smooth"});
+  } catch (error) {
+    errorBox.textContent = error.message || "Impossible de publier l'annonce.";
+    errorBox.style.display = "block";
+  } finally {
+    button.disabled = false; button.textContent = "Publier le produit";
+  }
+});
 
-function showAllProducts(){
-  document.querySelectorAll(".product").forEach(product=>{
-    product.style.display="block";
-  });
-}
+loadProducts();
 </script>
-
 </body>
 </html>
