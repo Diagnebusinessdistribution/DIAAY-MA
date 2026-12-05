@@ -1,3 +1,4 @@
+
 const express = require("express");
 const path = require("path");
 const { Pool } = require("pg");
@@ -9,11 +10,15 @@ const cloudinary = require("cloudinary").v2;
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+// =====================================
+// 1. CONFIGURATION GÉNÉRALE
+// =====================================
+
 app.use(express.json({ limit: "2mb" }));
 app.use(express.urlencoded({ extended: true }));
 
 // =====================================
-// 1. CONNEXION À POSTGRESQL
+// 2. CONNEXION POSTGRESQL
 // =====================================
 
 const pool = new Pool({
@@ -22,23 +27,49 @@ const pool = new Pool({
 });
 
 // =====================================
-// 2. CONFIGURATION CLOUDINARY
+// 3. CONFIGURATION CLOUDINARY CORRIGÉE
 // =====================================
 
+// Nettoyage des espaces accidentels dans Render
+const CLOUDINARY_CLOUD_NAME =
+  (process.env.CLOUDINARY_CLOUD_NAME || "").trim();
+
+const CLOUDINARY_API_KEY =
+  (process.env.CLOUDINARY_API_KEY || "").trim();
+
+const CLOUDINARY_API_SECRET =
+  (process.env.CLOUDINARY_API_SECRET || "").trim();
+
+// Configuration Cloudinary
 cloudinary.config({
-  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
-  api_key: process.env.CLOUDINARY_API_KEY,
-  api_secret: process.env.CLOUDINARY_API_SECRET
+  cloud_name: CLOUDINARY_CLOUD_NAME,
+  api_key: CLOUDINARY_API_KEY,
+  api_secret: CLOUDINARY_API_SECRET,
+  secure: true
 });
 
 const imageStorageConfigured = Boolean(
-  process.env.CLOUDINARY_CLOUD_NAME &&
-  process.env.CLOUDINARY_API_KEY &&
-  process.env.CLOUDINARY_API_SECRET
+  CLOUDINARY_CLOUD_NAME &&
+  CLOUDINARY_API_KEY &&
+  CLOUDINARY_API_SECRET
 );
 
+// Vérification sans afficher le secret
+console.log(
+  "Cloudinary :",
+  imageStorageConfigured ? "configuration présente" : "configuration incomplète"
+);
+
+if (imageStorageConfigured) {
+  console.log("Cloudinary Cloud Name :", CLOUDINARY_CLOUD_NAME);
+  console.log(
+    "Cloudinary API Key terminée par :",
+    CLOUDINARY_API_KEY.slice(-4)
+  );
+}
+
 // =====================================
-// 3. CONFIGURATION DES PHOTOS
+// 4. CONFIGURATION DES PHOTOS
 // =====================================
 
 const upload = multer({
@@ -64,11 +95,10 @@ const upload = multer({
 });
 
 // =====================================
-// 4. CRÉATION DES TABLES
+// 5. CRÉATION DES TABLES
 // =====================================
 
 async function initialiserBaseDeDonnees() {
-  // Table des utilisateurs
   await pool.query(`
     CREATE TABLE IF NOT EXISTS utilisateurs (
       id SERIAL PRIMARY KEY,
@@ -81,7 +111,6 @@ async function initialiserBaseDeDonnees() {
     )
   `);
 
-  // Table des produits
   await pool.query(`
     CREATE TABLE IF NOT EXISTS produits (
       id SERIAL PRIMARY KEY,
@@ -97,7 +126,6 @@ async function initialiserBaseDeDonnees() {
     )
   `);
 
-  // Ajouter la colonne si la table existait déjà
   await pool.query(`
     ALTER TABLE produits
     ADD COLUMN IF NOT EXISTS utilisateur_id
@@ -108,7 +136,7 @@ async function initialiserBaseDeDonnees() {
 }
 
 // =====================================
-// 5. AUTHENTIFICATION
+// 6. AUTHENTIFICATION
 // =====================================
 
 function creerToken(utilisateur) {
@@ -123,7 +151,6 @@ function creerToken(utilisateur) {
   );
 }
 
-// Vérifier que l'utilisateur est connecté
 async function authentifier(req, res, next) {
   try {
     const authorization = req.headers.authorization || "";
@@ -142,7 +169,10 @@ async function authentifier(req, res, next) {
       });
     }
 
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const decoded = jwt.verify(
+      token,
+      process.env.JWT_SECRET
+    );
 
     const result = await pool.query(
       `SELECT id, nom, telephone, role
@@ -158,7 +188,6 @@ async function authentifier(req, res, next) {
     }
 
     req.utilisateur = result.rows[0];
-
     next();
 
   } catch (error) {
@@ -168,7 +197,6 @@ async function authentifier(req, res, next) {
   }
 }
 
-// Réserver une action aux vendeurs
 function vendeurSeulement(req, res, next) {
   if (!req.utilisateur || req.utilisateur.role !== "vendeur") {
     return res.status(403).json({
@@ -180,7 +208,7 @@ function vendeurSeulement(req, res, next) {
 }
 
 // =====================================
-// 6. ENREGISTREMENT DES UTILISATEURS
+// 7. INSCRIPTION
 // =====================================
 
 app.post("/api/auth/register", async (req, res) => {
@@ -214,14 +242,22 @@ app.post("/api/auth/register", async (req, res) => {
       });
     }
 
-    const motDePasseHash = await bcrypt.hash(mot_de_passe, 12);
+    const motDePasseHash = await bcrypt.hash(
+      mot_de_passe,
+      12
+    );
 
     const result = await pool.query(
       `INSERT INTO utilisateurs
        (nom, telephone, mot_de_passe, role)
        VALUES ($1, $2, $3, $4)
        RETURNING id, nom, telephone, role`,
-      [nomPropre, telephonePropre, motDePasseHash, role]
+      [
+        nomPropre,
+        telephonePropre,
+        motDePasseHash,
+        role
+      ]
     );
 
     const utilisateur = result.rows[0];
@@ -249,7 +285,7 @@ app.post("/api/auth/register", async (req, res) => {
 });
 
 // =====================================
-// 7. CONNEXION
+// 8. CONNEXION
 // =====================================
 
 app.post("/api/auth/login", async (req, res) => {
@@ -313,7 +349,7 @@ app.post("/api/auth/login", async (req, res) => {
 });
 
 // =====================================
-// 8. INFORMATIONS DU COMPTE CONNECTÉ
+// 9. COMPTE CONNECTÉ
 // =====================================
 
 app.get("/api/auth/me", authentifier, (req, res) => {
@@ -323,7 +359,7 @@ app.get("/api/auth/me", authentifier, (req, res) => {
 });
 
 // =====================================
-// 9. ÉTAT DU SERVEUR
+// 10. ÉTAT DU SERVEUR
 // =====================================
 
 app.get("/api/health", async (req, res) => {
@@ -340,14 +376,16 @@ app.get("/api/health", async (req, res) => {
     service: "DIAAY-MA",
     status: "en ligne",
     database,
-    imageStorage: imageStorageConfigured ? "configuré" : "non configuré",
+    imageStorage: imageStorageConfigured
+      ? "configuré"
+      : "non configuré",
     accounts: "activés",
     message: "Bienvenue sur la marketplace du Sénégal 🇸🇳"
   });
 });
 
 // =====================================
-// 10. CATÉGORIES
+// 11. CATÉGORIES
 // =====================================
 
 app.get("/api/categories", async (req, res) => {
@@ -371,7 +409,7 @@ app.get("/api/categories", async (req, res) => {
 });
 
 // =====================================
-// 11. AFFICHER LES PRODUITS
+// 12. AFFICHER LES PRODUITS
 // =====================================
 
 app.get("/api/products", async (req, res) => {
@@ -403,32 +441,45 @@ app.get("/api/products", async (req, res) => {
 });
 
 // =====================================
-// 12. ENVOYER UNE PHOTO À CLOUDINARY
+// 13. ENVOYER UNE PHOTO À CLOUDINARY
 // =====================================
 
 function envoyerPhotoCloudinary(buffer) {
   return new Promise((resolve, reject) => {
+    if (!imageStorageConfigured) {
+      return reject(
+        new Error("Configuration Cloudinary incomplète.")
+      );
+    }
+
     const stream = cloudinary.uploader.upload_stream(
       {
         folder: "diaay-ma/produits",
-        resource_type: "image"
+        resource_type: "image",
+        timeout: 120000
       },
       (error, result) => {
         if (error) {
           return reject(error);
         }
 
+        if (!result || !result.secure_url) {
+          return reject(
+            new Error("Cloudinary n'a pas retourné de lien photo.")
+          );
+        }
+
         resolve(result.secure_url);
       }
     );
 
+    stream.on("error", reject);
     stream.end(buffer);
   });
 }
 
 // =====================================
-// 13. PUBLIER UN PRODUIT
-// VENDEUR CONNECTÉ OBLIGATOIRE
+// 14. PUBLIER UN PRODUIT
 // =====================================
 
 app.post(
@@ -462,15 +513,10 @@ app.post(
 
       let imageFinale = image_url || null;
 
-      // Si une photo est envoyée, elle est stockée sur Cloudinary
       if (req.file) {
-        if (!imageStorageConfigured) {
-          return res.status(500).json({
-            error: "Le stockage des photos n'est pas configuré."
-          });
-        }
-
-        imageFinale = await envoyerPhotoCloudinary(req.file.buffer);
+        imageFinale = await envoyerPhotoCloudinary(
+          req.file.buffer
+        );
       }
 
       if (!imageFinale) {
@@ -479,8 +525,6 @@ app.post(
         });
       }
 
-      // Le numéro et l'identifiant viennent du compte connecté.
-      // Le client ne peut pas choisir le propriétaire de l'annonce.
       const telephoneVendeur = req.utilisateur.telephone;
       const utilisateurId = req.utilisateur.id;
 
@@ -514,17 +558,23 @@ app.post(
       });
 
     } catch (error) {
-      console.error("Erreur publication :", error.message);
+      // On conserve le message technique dans les Logs,
+      // sans exposer les secrets au visiteur.
+      console.error(
+        "Erreur publication :",
+        error.message
+      );
 
       res.status(500).json({
-        error: "Impossible de publier cette annonce."
+        error: "Impossible de publier cette annonce.",
+        details: error.message
       });
     }
   }
 );
 
 // =====================================
-// 14. GESTION DES ERREURS DE PHOTO
+// 15. GESTION DES ERREURS
 // =====================================
 
 app.use((error, req, res, next) => {
@@ -538,7 +588,10 @@ app.use((error, req, res, next) => {
     }
   }
 
-  if (error.message && error.message.includes("Format accepté")) {
+  if (
+    error.message &&
+    error.message.includes("Format accepté")
+  ) {
     return res.status(400).json({
       error: error.message
     });
@@ -550,15 +603,17 @@ app.use((error, req, res, next) => {
 });
 
 // =====================================
-// 15. AFFICHER LE SITE
+// 16. AFFICHER LE SITE
 // =====================================
 
 app.get("/", (req, res) => {
-  res.sendFile(path.join(__dirname, "index.html"));
+  res.sendFile(
+    path.join(__dirname, "index.html")
+  );
 });
 
 // =====================================
-// 16. DÉMARRAGE DU SERVEUR
+// 17. DÉMARRAGE DU SERVEUR
 // =====================================
 
 async function demarrerServeur() {
@@ -566,7 +621,9 @@ async function demarrerServeur() {
     await initialiserBaseDeDonnees();
 
     app.listen(PORT, "0.0.0.0", () => {
-      console.log("DIAAY-MA est démarré sur le port " + PORT);
+      console.log(
+        "DIAAY-MA est démarré sur le port " + PORT
+      );
     });
 
   } catch (error) {
