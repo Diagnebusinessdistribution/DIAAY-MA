@@ -156,7 +156,8 @@ footer p{font-size:12px;color:#d1e2f5}footer a{color:white;text-decoration:none;
         </select></div>
         <div class="field full"><label for="sellerPhone">Téléphone / WhatsApp *</label><input id="sellerPhone" name="telephone_vendeur" type="tel" maxlength="30" required placeholder="Ex. 77 123 45 67"></div>
         <div class="field full"><label for="productDescription">Description</label><textarea id="productDescription" name="description" maxlength="3000" placeholder="Décris l'état, la taille, la marque ou les détails utiles..."></textarea></div>
-        <div class="field full"><label for="productImage">Lien de la photo (facultatif)</label><input id="productImage" name="image_url" type="url" maxlength="1500" placeholder="https://..."><span class="form-help">Ajoute un lien public commençant par https://. L'ajout direct de photos sera intégré dans une prochaine étape.</span></div>
+        <div class="field full"><label for="productImage">Photo du produit (facultatif)</label><input id="productImage" name="photo" type="file" accept="image/jpeg,image/png,image/webp"><span class="form-help">Choisis une photo depuis ta galerie. Formats acceptés : JPG, PNG ou WebP. Taille maximale : 5 Mo.</span><img id="productImagePreview" alt="Aperçu de la photo sélectionnée" style="display:none;max-width:100%;max-height:190px;object-fit:contain;border-radius:10px;margin-top:8px"></div>
+        <div class="field full"><label for="productImageUrl">Ou lien de photo déjà hébergée (facultatif)</label><input id="productImageUrl" name="image_url" type="url" maxlength="1500" placeholder="https://..."></div>
       </div>
       <div id="formError" class="form-error" role="alert"></div><div id="formSuccess" class="form-success" role="status"></div>
       <button class="btn btn-blue" id="submitProductButton" type="submit" style="width:100%">Publier le produit</button>
@@ -259,6 +260,20 @@ document.getElementById("sellerModal").addEventListener("click", event => {
 });
 document.addEventListener("keydown", event => { if (event.key === "Escape") closeSellerForm(); });
 
+const photoInput = document.getElementById("productImage");
+const photoPreview = document.getElementById("productImagePreview");
+photoInput.addEventListener("change", () => {
+  const file = photoInput.files && photoInput.files[0];
+  if (!file) { photoPreview.style.display = "none"; photoPreview.removeAttribute("src"); return; }
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+    alert("Choisis une image JPG, PNG ou WebP."); photoInput.value = ""; photoPreview.style.display = "none"; return;
+  }
+  if (file.size > 5 * 1024 * 1024) {
+    alert("La photo ne doit pas dépasser 5 Mo."); photoInput.value = ""; photoPreview.style.display = "none"; return;
+  }
+  photoPreview.src = URL.createObjectURL(file); photoPreview.style.display = "block";
+});
+
 document.getElementById("productForm").addEventListener("submit", async event => {
   event.preventDefault();
   const form = event.currentTarget;
@@ -275,6 +290,7 @@ document.getElementById("productForm").addEventListener("submit", async event =>
     telephone_vendeur: String(data.get("telephone_vendeur") || "").trim(),
     image_url: String(data.get("image_url") || "").trim()
   };
+  const photo = photoInput.files && photoInput.files[0];
   if (!payload.nom || !payload.categorie || !payload.telephone_vendeur || !Number.isFinite(payload.prix) || payload.prix <= 0) {
     errorBox.textContent = "Vérifie le nom, la catégorie, le téléphone et le prix.";
     errorBox.style.display = "block"; return;
@@ -283,16 +299,18 @@ document.getElementById("productForm").addEventListener("submit", async event =>
     errorBox.textContent = "Le lien de la photo doit commencer par http:// ou https://.";
     errorBox.style.display = "block"; return;
   }
+  if (photo && (!['image/jpeg', 'image/png', 'image/webp'].includes(photo.type) || photo.size > 5 * 1024 * 1024)) {
+    errorBox.textContent = "Choisis une photo JPG, PNG ou WebP de 5 Mo maximum.";
+    errorBox.style.display = "block"; return;
+  }
   button.disabled = true; button.textContent = "Publication en cours...";
   try {
-    const response = await fetch(API_URL + "/api/products", {
-      method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(payload)
-    });
+    const response = await fetch(API_URL + "/api/products", { method: "POST", body: data });
     const result = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(result.error || "La publication a échoué. Réessaie.");
     successBox.textContent = "Annonce publiée et enregistrée ! Elle apparaît maintenant dans les produits.";
     successBox.style.display = "block";
-    form.reset();
+    form.reset(); photoPreview.style.display = "none"; photoPreview.removeAttribute("src");
     await loadProducts();
     setTimeout(closeSellerForm, 1400);
     document.getElementById("products").scrollIntoView({behavior:"smooth"});
