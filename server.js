@@ -27,10 +27,9 @@ const pool = new Pool({
 });
 
 // =====================================
-// 3. CONFIGURATION CLOUDINARY CORRIGÉE
+// 3. CONFIGURATION CLOUDINARY
 // =====================================
 
-// Nettoyage des espaces accidentels dans Render
 const CLOUDINARY_CLOUD_NAME =
   (process.env.CLOUDINARY_CLOUD_NAME || "").trim();
 
@@ -40,32 +39,28 @@ const CLOUDINARY_API_KEY =
 const CLOUDINARY_API_SECRET =
   (process.env.CLOUDINARY_API_SECRET || "").trim();
 
-// Configuration Cloudinary
-cloudinary.config({
-  cloud_name: CLOUDINARY_CLOUD_NAME,
-  api_key: CLOUDINARY_API_KEY,
-  api_secret: CLOUDINARY_API_SECRET,
-  secure: true
-});
-
 const imageStorageConfigured = Boolean(
   CLOUDINARY_CLOUD_NAME &&
   CLOUDINARY_API_KEY &&
   CLOUDINARY_API_SECRET
 );
 
-// Vérification sans afficher le secret
-console.log(
-  "Cloudinary :",
-  imageStorageConfigured ? "configuration présente" : "configuration incomplète"
-);
-
 if (imageStorageConfigured) {
+  cloudinary.config({
+    cloud_name: CLOUDINARY_CLOUD_NAME,
+    api_key: CLOUDINARY_API_KEY,
+    api_secret: CLOUDINARY_API_SECRET,
+    secure: true
+  });
+
+  console.log("Cloudinary : configuration présente");
   console.log("Cloudinary Cloud Name :", CLOUDINARY_CLOUD_NAME);
   console.log(
     "Cloudinary API Key terminée par :",
     CLOUDINARY_API_KEY.slice(-4)
   );
+} else {
+  console.log("Cloudinary : configuration incomplète");
 }
 
 // =====================================
@@ -78,13 +73,13 @@ const upload = multer({
     fileSize: 5 * 1024 * 1024
   },
   fileFilter: (req, file, callback) => {
-    const allowed = [
+    const formatsAutorises = [
       "image/jpeg",
       "image/png",
       "image/webp"
     ];
 
-    if (!allowed.includes(file.mimetype)) {
+    if (!formatsAutorises.includes(file.mimetype)) {
       return callback(
         new Error("Format accepté : JPG, PNG ou WebP.")
       );
@@ -95,7 +90,7 @@ const upload = multer({
 });
 
 // =====================================
-// 5. CRÉATION DES TABLES
+// 5. BASE DE DONNÉES
 // =====================================
 
 async function initialiserBaseDeDonnees() {
@@ -136,17 +131,19 @@ async function initialiserBaseDeDonnees() {
 }
 
 // =====================================
-// 6. AUTHENTIFICATION
+// 6. TOKENS ET AUTHENTIFICATION
 // =====================================
 
 function creerToken(utilisateur) {
-  if (!process.env.JWT_SECRET) {
-    throw new Error("La variable JWT_SECRET manque dans Render.");
+  const secret = process.env.JWT_SECRET;
+
+  if (!secret) {
+    throw new Error("JWT_SECRET manque dans Render.");
   }
 
   return jwt.sign(
     { id: utilisateur.id },
-    process.env.JWT_SECRET,
+    secret,
     { expiresIn: "7d" }
   );
 }
@@ -157,22 +154,20 @@ async function authentifier(req, res, next) {
 
     if (!authorization.startsWith("Bearer ")) {
       return res.status(401).json({
-        error: "Connexion nécessaire pour effectuer cette action."
+        error: "Connexion nécessaire."
       });
     }
 
-    const token = authorization.slice(7);
+    const secret = process.env.JWT_SECRET;
 
-    if (!process.env.JWT_SECRET) {
+    if (!secret) {
       return res.status(500).json({
         error: "Configuration de sécurité manquante."
       });
     }
 
-    const decoded = jwt.verify(
-      token,
-      process.env.JWT_SECRET
-    );
+    const token = authorization.slice(7);
+    const decoded = jwt.verify(token, secret);
 
     const result = await pool.query(
       `SELECT id, nom, telephone, role
@@ -198,9 +193,12 @@ async function authentifier(req, res, next) {
 }
 
 function vendeurSeulement(req, res, next) {
-  if (!req.utilisateur || req.utilisateur.role !== "vendeur") {
+  if (
+    !req.utilisateur ||
+    req.utilisateur.role !== "vendeur"
+  ) {
     return res.status(403).json({
-      error: "Seuls les vendeurs peuvent publier une annonce."
+      error: "Seuls les vendeurs peuvent publier."
     });
   }
 
@@ -213,7 +211,12 @@ function vendeurSeulement(req, res, next) {
 
 app.post("/api/auth/register", async (req, res) => {
   try {
-    const { nom, telephone, mot_de_passe, role } = req.body;
+    const {
+      nom,
+      telephone,
+      mot_de_passe,
+      role
+    } = req.body;
 
     if (!nom || !telephone || !mot_de_passe || !role) {
       return res.status(400).json({
@@ -242,7 +245,7 @@ app.post("/api/auth/register", async (req, res) => {
       });
     }
 
-    const motDePasseHash = await bcrypt.hash(
+    const hash = await bcrypt.hash(
       mot_de_passe,
       12
     );
@@ -252,12 +255,7 @@ app.post("/api/auth/register", async (req, res) => {
        (nom, telephone, mot_de_passe, role)
        VALUES ($1, $2, $3, $4)
        RETURNING id, nom, telephone, role`,
-      [
-        nomPropre,
-        telephonePropre,
-        motDePasseHash,
-        role
-      ]
+      [nomPropre, telephonePropre, hash, role]
     );
 
     const utilisateur = result.rows[0];
@@ -274,7 +272,7 @@ app.post("/api/auth/register", async (req, res) => {
 
     if (error.code === "23505") {
       return res.status(409).json({
-        error: "Ce numéro de téléphone possède déjà un compte."
+        error: "Ce numéro possède déjà un compte."
       });
     }
 
@@ -313,12 +311,12 @@ app.post("/api/auth/login", async (req, res) => {
 
     const utilisateur = result.rows[0];
 
-    const motDePasseValide = await bcrypt.compare(
+    const valide = await bcrypt.compare(
       mot_de_passe,
       utilisateur.mot_de_passe
     );
 
-    if (!motDePasseValide) {
+    if (!valide) {
       return res.status(401).json({
         error: "Téléphone ou mot de passe incorrect."
       });
@@ -397,7 +395,9 @@ app.get("/api/categories", async (req, res) => {
        ORDER BY categorie`
     );
 
-    res.json(result.rows.map(row => row.categorie));
+    res.json(
+      result.rows.map(row => row.categorie)
+    );
 
   } catch (error) {
     console.error("Erreur catégories :", error.message);
@@ -409,7 +409,7 @@ app.get("/api/categories", async (req, res) => {
 });
 
 // =====================================
-// 12. AFFICHER LES PRODUITS
+// 12. LISTE DES PRODUITS
 // =====================================
 
 app.get("/api/products", async (req, res) => {
@@ -441,7 +441,7 @@ app.get("/api/products", async (req, res) => {
 });
 
 // =====================================
-// 13. ENVOYER UNE PHOTO À CLOUDINARY
+// 13. ENVOI PHOTO CLOUDINARY
 // =====================================
 
 function envoyerPhotoCloudinary(buffer) {
@@ -479,7 +479,7 @@ function envoyerPhotoCloudinary(buffer) {
 }
 
 // =====================================
-// 14. PUBLIER UN PRODUIT
+// 14. PUBLICATION D'UN PRODUIT
 // =====================================
 
 app.post(
@@ -507,26 +507,29 @@ app.post(
 
       if (!Number.isFinite(prixNombre) || prixNombre <= 0) {
         return res.status(400).json({
-          error: "Le prix doit être un nombre supérieur à zéro."
+          error: "Le prix doit être supérieur à zéro."
         });
       }
 
-      let imageFinale = image_url || null;
+      // La photo est facultative.
+      // Sans photo, imageFinale reste NULL.
 
+      let imageFinale = image_url
+        ? String(image_url).trim()
+        : null;
+
+      // Si une photo est envoyée, on tente son transfert.
       if (req.file) {
         imageFinale = await envoyerPhotoCloudinary(
           req.file.buffer
         );
       }
 
-      if (!imageFinale) {
-        return res.status(400).json({
-          error: "Ajoute une photo ou un lien d'image."
-        });
-      }
+      const telephoneVendeur =
+        req.utilisateur.telephone;
 
-      const telephoneVendeur = req.utilisateur.telephone;
-      const utilisateurId = req.utilisateur.id;
+      const utilisateurId =
+        req.utilisateur.id;
 
       const result = await pool.query(
         `INSERT INTO produits
@@ -545,7 +548,7 @@ app.post(
           String(nom).trim(),
           description || "",
           prixNombre,
-          categorie,
+          String(categorie).trim(),
           telephoneVendeur,
           imageFinale,
           utilisateurId
@@ -558,16 +561,13 @@ app.post(
       });
 
     } catch (error) {
-      // On conserve le message technique dans les Logs,
-      // sans exposer les secrets au visiteur.
       console.error(
         "Erreur publication :",
         error.message
       );
 
       res.status(500).json({
-        error: "Impossible de publier cette annonce.",
-        details: error.message
+        error: "Impossible de publier cette annonce."
       });
     }
   }
@@ -613,7 +613,7 @@ app.get("/", (req, res) => {
 });
 
 // =====================================
-// 17. DÉMARRAGE DU SERVEUR
+// 17. DÉMARRAGE
 // =====================================
 
 async function demarrerServeur() {
