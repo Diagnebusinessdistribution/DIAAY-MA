@@ -87,7 +87,7 @@ footer p{font-size:12px;color:#d1e2f5}footer a{color:white;text-decoration:none;
     <div class="logo">DIAAY<span>-MA</span></div>
     <div class="search"><input id="searchInput" type="search" placeholder="Que recherchez-vous ?" aria-label="Rechercher un produit"><button id="searchButton" type="button">⌕</button></div>
     <div class="header-actions">
-      <button class="btn btn-light" type="button" onclick="openSellerForm()">Espace vendeur</button>
+      <button class="btn btn-light" id="accountButton" type="button" onclick="openAccountModal()">Mon compte</button>
       <button class="btn btn-blue" type="button" onclick="openSellerForm()">+ Vendre</button>
     </div>
   </div>
@@ -162,6 +162,40 @@ footer p{font-size:12px;color:#d1e2f5}footer a{color:white;text-decoration:none;
       <div id="formError" class="form-error" role="alert"></div><div id="formSuccess" class="form-success" role="status"></div>
       <button class="btn btn-blue" id="submitProductButton" type="submit" style="width:100%">Publier le produit</button>
     </form>
+  </div>
+</div>
+
+<!-- Fenêtre Mon compte -->
+<div class="modal-backdrop" id="accountModal" role="dialog" aria-modal="true" aria-labelledby="accountTitle">
+  <div class="modal">
+    <div class="modal-head"><h2 id="accountTitle">Mon compte DIAAY-MA</h2><button class="close-btn" type="button" onclick="closeAccountModal()" aria-label="Fermer">×</button></div>
+    <div id="accountLoggedOut">
+      <div style="display:flex;gap:8px;margin-bottom:16px">
+        <button class="btn btn-blue" id="loginTab" type="button" onclick="showAccountTab('login')">Se connecter</button>
+        <button class="btn btn-light" id="registerTab" type="button" onclick="showAccountTab('register')">Créer un compte</button>
+      </div>
+      <form id="loginForm">
+        <div class="field"><label for="loginPhone">Téléphone</label><input id="loginPhone" type="tel" autocomplete="tel" placeholder="Ex. 77 123 45 67" required></div>
+        <div class="field"><label for="loginPassword">Mot de passe</label><input id="loginPassword" type="password" autocomplete="current-password" required></div>
+        <div id="loginMessage" class="form-error" role="alert"></div>
+        <button class="btn btn-blue" id="loginSubmit" type="submit" style="width:100%">Se connecter</button>
+      </form>
+      <form id="registerForm" style="display:none">
+        <div class="field"><label for="registerName">Nom complet</label><input id="registerName" type="text" maxlength="100" autocomplete="name" required></div>
+        <div class="field"><label for="registerPhone">Téléphone</label><input id="registerPhone" type="tel" autocomplete="tel" placeholder="Ex. 77 123 45 67" required></div>
+        <div class="field"><label for="registerPassword">Mot de passe (8 caractères minimum)</label><input id="registerPassword" type="password" minlength="8" autocomplete="new-password" required></div>
+        <div class="field"><label for="registerRole">Je souhaite être</label><select id="registerRole" required><option value="acheteur">Acheteur</option><option value="vendeur">Vendeur</option></select></div>
+        <div id="registerMessage" class="form-error" role="alert"></div>
+        <button class="btn btn-blue" id="registerSubmit" type="submit" style="width:100%">Créer mon compte</button>
+      </form>
+      <p class="form-help">Tes informations servent à créer ton compte sur DIAAY-MA. Ne partage jamais ton mot de passe.</p>
+    </div>
+    <div id="accountLoggedIn" style="display:none">
+      <p style="font-size:13px;color:var(--muted)">Tu es connecté(e) à DIAAY-MA.</p>
+      <h3 id="accountUserName" style="margin-bottom:5px"></h3>
+      <p id="accountUserDetails" style="font-size:13px;color:var(--muted)"></p>
+      <button class="btn btn-light" type="button" onclick="logoutAccount()" style="width:100%">Se déconnecter</button>
+    </div>
   </div>
 </div>
 
@@ -321,6 +355,107 @@ document.getElementById("productForm").addEventListener("submit", async event =>
     button.disabled = false; button.textContent = "Publier le produit";
   }
 });
+
+// Gestion du compte utilisateur DIAAY-MA
+const TOKEN_KEY = "diaay_ma_token";
+const USER_KEY = "diaay_ma_user";
+let currentAccount = null;
+
+function openAccountModal() {
+  document.getElementById("accountModal").classList.add("open");
+  updateAccountDisplay();
+}
+function closeAccountModal() { document.getElementById("accountModal").classList.remove("open"); }
+function showAccountTab(tab) {
+  const login = tab === "login";
+  document.getElementById("loginForm").style.display = login ? "block" : "none";
+  document.getElementById("registerForm").style.display = login ? "none" : "block";
+  document.getElementById("loginTab").className = login ? "btn btn-blue" : "btn btn-light";
+  document.getElementById("registerTab").className = login ? "btn btn-light" : "btn btn-blue";
+  document.getElementById("loginMessage").style.display = "none";
+  document.getElementById("registerMessage").style.display = "none";
+}
+function updateAccountDisplay() {
+  const loggedIn = !!currentAccount;
+  document.getElementById("accountLoggedOut").style.display = loggedIn ? "none" : "block";
+  document.getElementById("accountLoggedIn").style.display = loggedIn ? "block" : "none";
+  document.getElementById("accountButton").textContent = loggedIn ? "Mon profil" : "Mon compte";
+  if (loggedIn) {
+    document.getElementById("accountUserName").textContent = currentAccount.nom || "Membre DIAAY-MA";
+    const role = currentAccount.role === "vendeur" ? "Vendeur" : "Acheteur";
+    document.getElementById("accountUserDetails").textContent = role + " • " + (currentAccount.telephone || "");
+  }
+}
+function saveAccount(data) {
+  if (!data || !data.token || !data.user) throw new Error("Réponse du serveur incomplète. Réessaie.");
+  localStorage.setItem(TOKEN_KEY, data.token);
+  localStorage.setItem(USER_KEY, JSON.stringify(data.user));
+  currentAccount = data.user;
+  updateAccountDisplay();
+}
+function logoutAccount() {
+  localStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem(USER_KEY);
+  currentAccount = null;
+  updateAccountDisplay();
+  showAccountTab("login");
+}
+async function accountRequest(path, payload) {
+  const response = await fetch(API_URL + path, {
+    method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(payload)
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(result.error || "Impossible de traiter la demande. Vérifie les informations.");
+  return result;
+}
+document.getElementById("loginForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  const button = document.getElementById("loginSubmit");
+  const message = document.getElementById("loginMessage");
+  message.style.display = "none"; button.disabled = true; button.textContent = "Connexion...";
+  try {
+    const result = await accountRequest("/api/auth/login", {
+      telephone: document.getElementById("loginPhone").value.trim(),
+      mot_de_passe: document.getElementById("loginPassword").value
+    });
+    saveAccount(result); event.currentTarget.reset();
+  } catch (error) { message.textContent = error.message; message.style.display = "block"; }
+  finally { button.disabled = false; button.textContent = "Se connecter"; }
+});
+document.getElementById("registerForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  const button = document.getElementById("registerSubmit");
+  const message = document.getElementById("registerMessage");
+  message.style.display = "none"; button.disabled = true; button.textContent = "Création...";
+  try {
+    const result = await accountRequest("/api/auth/register", {
+      nom: document.getElementById("registerName").value.trim(),
+      telephone: document.getElementById("registerPhone").value.trim(),
+      mot_de_passe: document.getElementById("registerPassword").value,
+      role: document.getElementById("registerRole").value
+    });
+    saveAccount(result); event.currentTarget.reset();
+  } catch (error) { message.textContent = error.message; message.style.display = "block"; }
+  finally { button.disabled = false; button.textContent = "Créer mon compte"; }
+});
+document.getElementById("accountModal").addEventListener("click", event => {
+  if (event.target.id === "accountModal") closeAccountModal();
+});
+async function restoreAccount() {
+  const token = localStorage.getItem(TOKEN_KEY);
+  if (!token) { updateAccountDisplay(); return; }
+  try {
+    const response = await fetch(API_URL + "/api/auth/me", {headers:{"Authorization":"Bearer " + token}});
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || !result.user) throw new Error("Session expirée");
+    currentAccount = result.user;
+    localStorage.setItem(USER_KEY, JSON.stringify(result.user));
+  } catch (error) {
+    localStorage.removeItem(TOKEN_KEY); localStorage.removeItem(USER_KEY); currentAccount = null;
+  }
+  updateAccountDisplay();
+}
+restoreAccount();
 
 loadProducts();
 </script>
