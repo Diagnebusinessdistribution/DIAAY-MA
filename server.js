@@ -39,7 +39,8 @@ const upload = multer({
     if (types.includes(file.mimetype)) {
       cb(null, true);
     } else {
-      cb(new Error("Format accepté : JPG, PNG ou WebP."));
+      cb(null, false);
+      return cb(new Error("Format accepté : JPG, PNG ou WebP."));
     }
   }
 });
@@ -215,7 +216,7 @@ app.post("/api/auth/register", async (req, res) => {
     res.status(201).json({
       message: "Compte créé avec succès !",
       token,
-      utilisateur
+      user: utilisateur
     });
 
   } catch (error) {
@@ -258,6 +259,12 @@ app.post("/api/auth/login", async (req, res) => {
       numero = "+221" + numero;
     }
 
+    if (!/^\+221\d{9}$/.test(numero)) {
+      return res.status(400).json({
+        error: "Entre un numéro sénégalais valide."
+      });
+    }
+
     const resultat = await pool.query(
       "SELECT * FROM utilisateurs WHERE telephone = $1",
       [numero]
@@ -295,7 +302,7 @@ app.post("/api/auth/login", async (req, res) => {
     res.json({
       message: "Connexion réussie !",
       token,
-      utilisateur: {
+      user: {
         id: utilisateur.id,
         nom: utilisateur.nom,
         telephone: utilisateur.telephone,
@@ -326,7 +333,7 @@ app.get("/api/auth/me", authentifier, async (req, res) => {
       });
     }
 
-    res.json({ utilisateur: resultat.rows[0] });
+    res.json({ user: resultat.rows[0] });
 
   } catch (error) {
     console.error(error);
