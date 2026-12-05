@@ -23,7 +23,7 @@ const pool = new Pool({
 });
 
 // =====================================
-// 2. CLOUDINARY - PRESET NON SIGNÉ
+// 2. CLOUDINARY
 // =====================================
 
 const CLOUDINARY_PRESET = "diaay_ma_images";
@@ -33,7 +33,7 @@ const imageStorageConfigured = Boolean(
 );
 
 // =====================================
-// 3. PHOTOS : 3 MAXIMUM, 5 MO MAX CHACUNE
+// 3. PHOTOS : 3 MAXIMUM, 5 MO CHACUNE
 // =====================================
 
 const upload = multer({
@@ -97,13 +97,28 @@ async function initialiserBaseDeDonnees() {
     INTEGER REFERENCES utilisateurs(id) ON DELETE SET NULL
   `);
 
-  // Nouvelle colonne pour conserver jusqu'à 3 photos.
   await pool.query(`
     ALTER TABLE produits
     ADD COLUMN IF NOT EXISTS image_urls TEXT[] DEFAULT '{}'
   `);
 
-  // Les anciennes annonces conservent leur image_url.
+  // Table des signalements.
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS signalements (
+      id SERIAL PRIMARY KEY,
+      produit_id INTEGER NOT NULL
+        REFERENCES produits(id) ON DELETE CASCADE,
+      utilisateur_id INTEGER NOT NULL
+        REFERENCES utilisateurs(id) ON DELETE CASCADE,
+      motif VARCHAR(60) NOT NULL,
+      details TEXT DEFAULT '',
+      statut VARCHAR(20) NOT NULL DEFAULT 'en_attente'
+        CHECK (statut IN ('en_attente', 'examine', 'rejete')),
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE (produit_id, utilisateur_id)
+    )
+  `);
+
   console.log("Base de données DIAAY-MA initialisée.");
 }
 
@@ -337,9 +352,12 @@ app.get("/api/health", async (req, res) => {
     service: "DIAAY-MA",
     status: "en ligne",
     database,
-    imageStorage: imageStorageConfigured ? "configuration présente" : "non configuré",
+    imageStorage: imageStorageConfigured
+      ? "configuration présente"
+      : "non configuré",
     accounts: "activés",
     maxPhotosParAnnonce: 3,
+    reports: "activés",
     message: "Bienvenue sur la marketplace du Sénégal 🇸🇳"
   });
 });
@@ -424,10 +442,7 @@ async function envoyerPhotoCloudinary(buffer, mimetype, nomFichier) {
     nomFichier || "photo-produit"
   );
 
-  formulaire.append(
-    "upload_preset",
-    CLOUDINARY_PRESET
-  );
+  formulaire.append("upload_preset", CLOUDINARY_PRESET);
 
   const url =
     `https://api.cloudinary.com/v1_1/${cloudName}/image/upload`;
@@ -489,7 +504,6 @@ app.post(
         });
       }
 
-      // Accepte le nouveau champ "photos" et l'ancien champ "photo".
       const fichiers = [
         ...(req.files?.photos || []),
         ...(req.files?.photo || [])
@@ -510,7 +524,6 @@ app.post(
           });
         }
 
-        // Envoi des photos à Cloudinary.
         images = await Promise.all(
           fichiers.map(fichier =>
             envoyerPhotoCloudinary(
@@ -569,7 +582,103 @@ app.post(
 );
 
 // =====================================
-// 14. GESTION DES ERREURS
+// 14. SIGNALER UNE ANNONCE
+// =====================================
+
+app.post(
+  "/api/products/:id/report",
+  authentifier,
+  async (req, res) => {
+    try {
+      const productId = Number(req.params.id);
+
+      const motifsAutorises = [
+        "Contenu interdit ou illégal",
+        "Annonce frauduleuse ou arnaque",
+        "Fausse information",
+        "Produit contrefait",
+        "Annonce en double",
+        "Autre"
+      ];
+
+      const motif = String(req.body.motif || "").trim();
+      const details = String(req.body.details || "").trim();
+
+      if (!Number.isInteger(productId) || productId <= 0) {
+        return res.status(400).json({
+          error: "Identifiant d'annonce invalide."
+        });
+      }
+
+      if (!motifsAutorises.includes(motif)) {
+        return res.status(400).json({
+          error: "Choisis un motif de signalement valide."
+        });
+      }
+
+      if (details.length > 1000) {
+        return res.status(400).json({
+          error: "Les détails ne doivent pas dépasser 1 000 caractères."
+        });
+      }
+
+      const produit = await pool.query(
+        `SELECT id, utilisateur_id
+         FROM produits
+         WHERE id = $1`,
+        [productId]
+      );
+
+      if (produit.rows.length === 0) {
+        return res.status(404).json({
+          error: "Cette annonce n'existe plus."
+        });
+      }
+
+      if (
+        produit.rows[0].utilisateur_id &&
+        Number(produit.rows[0].utilisateur_id) ===
+          Number(req.utilisateur.id)
+      ) {
+        return res.status(403).json({
+          error: "Tu ne peux pas signaler ta propre annonce."
+        });
+      }
+
+      await pool.query(
+        `INSERT INTO signalements
+         (produit_id, utilisateur_id, motif, details)
+         VALUES ($1, $2, $3, $4)`,
+        [
+          productId,
+          req.utilisateur.id,
+          motif,
+          details
+        ]
+      );
+
+      res.status(201).json({
+        message: "Merci. Ton signalement a été envoyé à l'équipe DIAAY-MA."
+      });
+
+    } catch (error) {
+      if (error.code === "23505") {
+        return res.status(409).json({
+          error: "Tu as déjà signalé cette annonce."
+        });
+      }
+
+      console.error("Erreur signalement :", error.message);
+
+      res.status(500).json({
+        error: "Impossible d'enregistrer le signalement."
+      });
+    }
+  }
+);
+
+// =====================================
+// 15. GESTION DES ERREURS
 // =====================================
 
 app.use((error, req, res, next) => {
@@ -582,8 +691,10 @@ app.use((error, req, res, next) => {
       });
     }
 
-    if (error.code === "LIMIT_FILE_COUNT" ||
-        error.code === "LIMIT_UNEXPECTED_FILE") {
+    if (
+      error.code === "LIMIT_FILE_COUNT" ||
+      error.code === "LIMIT_UNEXPECTED_FILE"
+    ) {
       return res.status(400).json({
         error: "Tu peux ajouter 3 photos maximum par annonce."
       });
@@ -602,7 +713,7 @@ app.use((error, req, res, next) => {
 });
 
 // =====================================
-// 15. SITE WEB
+// 16. SITE WEB
 // =====================================
 
 app.get("/", (req, res) => {
@@ -610,7 +721,7 @@ app.get("/", (req, res) => {
 });
 
 // =====================================
-// 16. DÉMARRAGE
+// 17. DÉMARRAGE
 // =====================================
 
 async function demarrerServeur() {
