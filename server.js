@@ -1,125 +1,73 @@
 
 const express = require("express");
+const path = require("path");
 const { Pool } = require("pg");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const multer = require("multer");
-const cloudinary = require("cloudinary").v2;
-const path = require("path");
+const { Blob } = require("buffer");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
 app.use(express.json({ limit: "2mb" }));
-app.use(express.urlencoded({ extended: true, limit: "2mb" }));
+app.use(express.urlencoded({ extended: true }));
+
+// =====================================
+// 1. CONNEXION À POSTGRESQL
+// =====================================
 
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
   ssl: false
 });
 
-pool.on("error", (err) => {
-  console.error("Erreur PostgreSQL :", err.message);
-});
+// =====================================
+// 2. CONFIGURATION CLOUDINARY
+// =====================================
 
-cloudinary.config({
-  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
-  api_key: process.env.CLOUDINARY_API_KEY,
-  api_secret: process.env.CLOUDINARY_API_SECRET
-});
+const CLOUDINARY_PRESET = "diaay_ma_images";
 
-const cloudinaryDisponible = Boolean(
+const imageStorageConfigured = Boolean(
   process.env.CLOUDINARY_CLOUD_NAME &&
-  process.env.CLOUDINARY_API_KEY &&
-  process.env.CLOUDINARY_API_SECRET
+  CLOUDINARY_PRESET
 );
+
+// =====================================
+// 3. CONFIGURATION DES PHOTOS
+// =====================================
 
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 5 * 1024 * 1024 },
-  fileFilter: (req, file, cb) => {
-    if (!file.mimetype || !file.mimetype.startsWith("image/")) {
-      return cb(new Error("Le fichier doit être une image."));
+  limits: {
+    fileSize: 5 * 1024 * 1024
+  },
+  fileFilter: (req, file, callback) => {
+    const allowed = [
+      "image/jpeg",
+      "image/png",
+      "image/webp"
+    ];
+
+    if (!allowed.includes(file.mimetype)) {
+      return callback(
+        new Error("Format accepté : JPG, PNG ou WebP.")
+      );
     }
-    cb(null, true);
+
+    callback(null, true);
   }
 });
 
-function envoyerPhotoCloudinary(buffer) {
-  return new Promise((resolve, reject) => {
-    const stream = cloudinary.uploader.upload_stream(
-      {
-        folder: "diaay-ma/produits",
-        resource_type: "image"
-      },
-      (error, result) => {
-        if (error) return reject(error);
-        if (!result || !result.secure_url) {
-          return reject(new Error("Aucun lien image retourné."));
-        }
-        resolve(result.secure_url);
-      }
-    );
-
-    stream.end(buffer);
-  });
-}
-
-function texte(valeur) {
-  return typeof valeur === "string" ? valeur.trim() : "";
-}
-
-function authentifier(req, res, next) {
-  const authorization = req.headers.authorization || "";
-
-  if (!authorization.startsWith("Bearer ")) {
-    return res.status(401).json({
-      error: "Connecte-toi pour continuer."
-    });
-  }
-
-  try {
-    const token = authorization.slice(7);
-    req.utilisateur = jwt.verify(token, process.env.JWT_SECRET);
-    next();
-  } catch (error) {
-    return res.status(401).json({
-      error: "Session expirée. Reconnecte-toi."
-    });
-  }
-}
-
-function vendeurSeulement(req, res, next) {
-  if (!req.utilisateur || req.utilisateur.role !== "vendeur") {
-    return res.status(403).json({
-      error: "Seuls les comptes vendeurs peuvent publier une annonce."
-    });
-  }
-
-  next();
-}
-
-function urlImageValide(valeur) {
-  if (!valeur) return null;
-
-  try {
-    const url = new URL(valeur);
-
-    if (url.protocol !== "https:" && url.protocol !== "http:") {
-      return null;
-    }
-
-    return url.toString();
-  } catch {
-    return null;
-  }
-}
+// =====================================
+// 4. CRÉATION DES TABLES
+// =====================================
 
 async function initialiserBaseDeDonnees() {
   await pool.query(`
     CREATE TABLE IF NOT EXISTS utilisateurs (
       id SERIAL PRIMARY KEY,
-      nom VARCHAR(120) NOT NULL,
+      nom VARCHAR(100) NOT NULL,
       telephone VARCHAR(30) UNIQUE NOT NULL,
       mot_de_passe TEXT NOT NULL,
       role VARCHAR(20) NOT NULL
@@ -131,105 +79,374 @@ async function initialiserBaseDeDonnees() {
   await pool.query(`
     CREATE TABLE IF NOT EXISTS produits (
       id SERIAL PRIMARY KEY,
-      nom VARCHAR(180) NOT NULL,
+      nom VARCHAR(120) NOT NULL,
       description TEXT,
-      prix NUMERIC(14, 2) NOT NULL,
-      categorie VARCHAR(100) NOT NULL,
-      telephone_vendeur VARCHAR(30) NOT NULL,
+      prix NUMERIC NOT NULL,
+      categorie VARCHAR(100),
+      telephone_vendeur VARCHAR(30),
       image_url TEXT,
-      utilisateur_id INTEGER
-        REFERENCES utilisateurs(id) ON DELETE SET NULL,
+      utilisateur_id INTEGER REFERENCES utilisateurs(id)
+        ON DELETE SET NULL,
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     )
   `);
 
   await pool.query(`
     ALTER TABLE produits
-    ADD COLUMN IF NOT EXISTS utilisateur_id INTEGER
-    REFERENCES utilisateurs(id) ON DELETE SET NULL
+    ADD COLUMN IF NOT EXISTS utilisateur_id
+    INTEGER REFERENCES utilisateurs(id) ON DELETE SET NULL
   `);
 
-  await pool.query(`
-    ALTER TABLE produits
-    ADD COLUMN IF NOT EXISTS image_url TEXT
-  `);
+  console.log("Base de données DIAAY-MA initialisée.");
 }
 
+// =====================================
+// 5. AUTHENTIFICATION
+// =====================================
+
+function creerToken(utilisateur) {
+  if (!process.env.JWT_SECRET) {
+    throw new Error("La variable JWT_SECRET manque dans Render.");
+  }
+
+  return jwt.sign(
+    { id: utilisateur.id },
+    process.env.JWT_SECRET,
+    { expiresIn: "7d" }
+  );
+}
+
+async function authentifier(req, res, next) {
+  try {
+    const authorization = req.headers.authorization || "";
+
+    if (!authorization.startsWith("Bearer ")) {
+      return res.status(401).json({
+        error: "Connexion nécessaire pour effectuer cette action."
+      });
+    }
+
+    const token = authorization.slice(7);
+
+    if (!process.env.JWT_SECRET) {
+      return res.status(500).json({
+        error: "Configuration de sécurité manquante."
+      });
+    }
+
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+
+    const result = await pool.query(
+      `SELECT id, nom, telephone, role
+       FROM utilisateurs
+       WHERE id = $1`,
+      [decoded.id]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(401).json({
+        error: "Compte introuvable. Reconnecte-toi."
+      });
+    }
+
+    req.utilisateur = result.rows[0];
+    next();
+
+  } catch (error) {
+    return res.status(401).json({
+      error: "Session invalide ou expirée. Reconnecte-toi."
+    });
+  }
+}
+
+function vendeurSeulement(req, res, next) {
+  if (!req.utilisateur || req.utilisateur.role !== "vendeur") {
+    return res.status(403).json({
+      error: "Seuls les vendeurs peuvent publier une annonce."
+    });
+  }
+
+  next();
+}
+
+// =====================================
+// 6. ENREGISTREMENT DES UTILISATEURS
+// =====================================
+
+app.post("/api/auth/register", async (req, res) => {
+  try {
+    const { nom, telephone, mot_de_passe, role } = req.body;
+
+    if (!nom || !telephone || !mot_de_passe || !role) {
+      return res.status(400).json({
+        error: "Tous les champs sont obligatoires."
+      });
+    }
+
+    if (String(mot_de_passe).length < 8) {
+      return res.status(400).json({
+        error: "Le mot de passe doit contenir au moins 8 caractères."
+      });
+    }
+
+    if (!["acheteur", "vendeur"].includes(role)) {
+      return res.status(400).json({
+        error: "Type de compte invalide."
+      });
+    }
+
+    const nomPropre = String(nom).trim();
+    const telephonePropre = String(telephone).trim();
+
+    if (!nomPropre || !telephonePropre) {
+      return res.status(400).json({
+        error: "Nom ou téléphone invalide."
+      });
+    }
+
+    const motDePasseHash = await bcrypt.hash(mot_de_passe, 12);
+
+    const result = await pool.query(
+      `INSERT INTO utilisateurs
+       (nom, telephone, mot_de_passe, role)
+       VALUES ($1, $2, $3, $4)
+       RETURNING id, nom, telephone, role`,
+      [nomPropre, telephonePropre, motDePasseHash, role]
+    );
+
+    const utilisateur = result.rows[0];
+    const token = creerToken(utilisateur);
+
+    res.status(201).json({
+      message: "Compte créé avec succès.",
+      token,
+      user: utilisateur
+    });
+
+  } catch (error) {
+    console.error("Erreur inscription :", error.message);
+
+    if (error.code === "23505") {
+      return res.status(409).json({
+        error: "Ce numéro de téléphone possède déjà un compte."
+      });
+    }
+
+    res.status(500).json({
+      error: "Impossible de créer le compte."
+    });
+  }
+});
+
+// =====================================
+// 7. CONNEXION
+// =====================================
+
+app.post("/api/auth/login", async (req, res) => {
+  try {
+    const { telephone, mot_de_passe } = req.body;
+
+    if (!telephone || !mot_de_passe) {
+      return res.status(400).json({
+        error: "Téléphone et mot de passe obligatoires."
+      });
+    }
+
+    const result = await pool.query(
+      `SELECT id, nom, telephone, mot_de_passe, role
+       FROM utilisateurs
+       WHERE telephone = $1`,
+      [String(telephone).trim()]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(401).json({
+        error: "Téléphone ou mot de passe incorrect."
+      });
+    }
+
+    const utilisateur = result.rows[0];
+
+    const motDePasseValide = await bcrypt.compare(
+      mot_de_passe,
+      utilisateur.mot_de_passe
+    );
+
+    if (!motDePasseValide) {
+      return res.status(401).json({
+        error: "Téléphone ou mot de passe incorrect."
+      });
+    }
+
+    const user = {
+      id: utilisateur.id,
+      nom: utilisateur.nom,
+      telephone: utilisateur.telephone,
+      role: utilisateur.role
+    };
+
+    const token = creerToken(user);
+
+    res.json({
+      message: "Connexion réussie.",
+      token,
+      user
+    });
+
+  } catch (error) {
+    console.error("Erreur connexion :", error.message);
+
+    res.status(500).json({
+      error: "Erreur pendant la connexion."
+    });
+  }
+});
+
+// =====================================
+// 8. INFORMATIONS DU COMPTE CONNECTÉ
+// =====================================
+
+app.get("/api/auth/me", authentifier, (req, res) => {
+  res.json({
+    user: req.utilisateur
+  });
+});
+
+// =====================================
+// 9. ÉTAT DU SERVEUR
+// =====================================
+
 app.get("/api/health", async (req, res) => {
-  let database = "indisponible";
+  let database = "déconnecté";
 
   try {
     await pool.query("SELECT 1");
     database = "connecté";
   } catch (error) {
-    console.error("Vérification PostgreSQL :", error.message);
+    console.error("Erreur PostgreSQL :", error.message);
   }
 
-  res.status(database === "connecté" ? 200 : 503).json({
+  res.json({
     service: "DIAAY-MA",
-    status: database === "connecté" ? "en ligne" : "attention",
+    status: "en ligne",
     database,
-    imageStorage: cloudinaryDisponible
-      ? "configuration présente"
-      : "non configuré",
+    imageStorage: imageStorageConfigured ? "configuré" : "non configuré",
     accounts: "activés",
     message: "Bienvenue sur la marketplace du Sénégal 🇸🇳"
   });
 });
 
-app.get("/api/categories", (req, res) => {
-  res.json([
-    "Téléphones et tablettes",
-    "Informatique",
-    "Électronique",
-    "Maison et meubles",
-    "Vêtements et chaussures",
-    "Véhicules",
-    "Immobilier",
-    "Électroménager",
-    "Beauté et santé",
-    "Sports et loisirs",
-    "Autres"
-  ]);
-});
+// =====================================
+// 10. CATÉGORIES
+// =====================================
 
-app.get("/api/products", async (req, res) => {
+app.get("/api/categories", async (req, res) => {
   try {
-    const recherche = texte(req.query.search);
-    const categorie = texte(req.query.categorie);
+    const result = await pool.query(
+      `SELECT DISTINCT categorie
+       FROM produits
+       WHERE categorie IS NOT NULL
+       ORDER BY categorie`
+    );
 
-    let sql = "SELECT * FROM produits";
-    const conditions = [];
-    const valeurs = [];
+    res.json(result.rows.map(row => row.categorie));
 
-    if (recherche) {
-      valeurs.push("%" + recherche + "%");
-      conditions.push(
-        "(nom ILIKE $" + valeurs.length +
-        " OR description ILIKE $" + valeurs.length + ")"
-      );
-    }
-
-    if (categorie && categorie !== "Toutes") {
-      valeurs.push(categorie);
-      conditions.push("categorie = $" + valeurs.length);
-    }
-
-    if (conditions.length) {
-      sql += " WHERE " + conditions.join(" AND ");
-    }
-
-    sql += " ORDER BY created_at DESC";
-
-    const resultat = await pool.query(sql, valeurs);
-    res.json(resultat.rows);
   } catch (error) {
-    console.error("Chargement des annonces :", error.message);
+    console.error("Erreur catégories :", error.message);
+
     res.status(500).json({
-      error: "Impossible de charger les annonces pour le moment."
+      error: "Impossible de charger les catégories."
     });
   }
 });
+
+// =====================================
+// 11. AFFICHER LES PRODUITS
+// =====================================
+
+app.get("/api/products", async (req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT
+        id,
+        nom,
+        description,
+        prix,
+        categorie,
+        telephone_vendeur,
+        image_url,
+        utilisateur_id,
+        created_at
+       FROM produits
+       ORDER BY created_at DESC`
+    );
+
+    res.json(result.rows);
+
+  } catch (error) {
+    console.error("Erreur produits :", error.message);
+
+    res.status(500).json({
+      error: "Impossible de charger les annonces."
+    });
+  }
+});
+
+// =====================================
+// 12. ENVOYER UNE PHOTO À CLOUDINARY
+// MODE NON SIGNÉ
+// =====================================
+
+async function envoyerPhotoCloudinary(buffer, mimetype, nomFichier) {
+  const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
+
+  if (!cloudName) {
+    throw new Error("Nom du nuage Cloudinary manquant dans Render.");
+  }
+
+  const formulaire = new FormData();
+
+  const photo = new Blob([buffer], {
+    type: mimetype
+  });
+
+  formulaire.append(
+    "file",
+    photo,
+    nomFichier || "photo-produit"
+  );
+
+  formulaire.append(
+    "upload_preset",
+    CLOUDINARY_PRESET
+  );
+
+  const url = `https://api.cloudinary.com/v1_1/${cloudName}/image/upload`;
+
+  const reponse = await fetch(url, {
+    method: "POST",
+    body: formulaire
+  });
+
+  const resultat = await reponse.json();
+
+  if (!reponse.ok) {
+    throw new Error(
+      resultat.error?.message || "Échec de l'envoi de la photo à Cloudinary."
+    );
+  }
+
+  if (!resultat.secure_url) {
+    throw new Error("Cloudinary n'a pas retourné de lien pour la photo.");
+  }
+
+  return resultat.secure_url;
+}
+
+// =====================================
+// 13. PUBLIER UN PRODUIT
+// VENDEUR CONNECTÉ OBLIGATOIRE
+// =====================================
 
 app.post(
   "/api/products",
@@ -237,266 +454,145 @@ app.post(
   vendeurSeulement,
   upload.single("photo"),
   async (req, res) => {
-    const nom = texte(req.body.nom);
-    const description = texte(req.body.description);
-    const categorie = texte(req.body.categorie);
-    const prix = Number(
-      String(req.body.prix || "").replace(",", ".")
-    );
-
-    const telephoneVendeur = req.utilisateur.telephone;
-    let imageFinale = urlImageValide(texte(req.body.image_url));
-    let avertissement = null;
-
-    if (!nom || !categorie || !Number.isFinite(prix) || prix <= 0) {
-      return res.status(400).json({
-        error: "Remplis le nom, le prix et la catégorie correctement."
-      });
-    }
-
-    if (
-      nom.length > 180 ||
-      categorie.length > 100 ||
-      description.length > 10000
-    ) {
-      return res.status(400).json({
-        error: "Un des champs est trop long."
-      });
-    }
-
-    // Si Cloudinary échoue, on continue sans photo.
-    if (req.file) {
-      if (!cloudinaryDisponible) {
-        avertissement =
-          "Annonce publiée sans photo : le service photo n'est pas configuré.";
-      } else {
-        try {
-          imageFinale = await envoyerPhotoCloudinary(req.file.buffer);
-        } catch (error) {
-          console.error("Échec Cloudinary :", error.message);
-          avertissement =
-            "Annonce publiée, mais la photo n'a pas pu être envoyée. Tu pourras la rajouter plus tard.";
-        }
-      }
-    }
-
     try {
-      const resultat = await pool.query(
+      const {
+        nom,
+        description,
+        prix,
+        categorie,
+        image_url
+      } = req.body;
+
+      if (!nom || !prix || !categorie) {
+        return res.status(400).json({
+          error: "Nom, prix et catégorie sont obligatoires."
+        });
+      }
+
+      const prixNombre = Number(prix);
+
+      if (!Number.isFinite(prixNombre) || prixNombre <= 0) {
+        return res.status(400).json({
+          error: "Le prix doit être un nombre supérieur à zéro."
+        });
+      }
+
+      let imageFinale = image_url || null;
+
+      if (req.file) {
+        if (!imageStorageConfigured) {
+          return res.status(500).json({
+            error: "Le stockage des photos n'est pas configuré."
+          });
+        }
+
+        imageFinale = await envoyerPhotoCloudinary(
+          req.file.buffer,
+          req.file.mimetype,
+          req.file.originalname
+        );
+      }
+
+      if (!imageFinale) {
+        return res.status(400).json({
+          error: "Ajoute une photo ou un lien d'image."
+        });
+      }
+
+      const telephoneVendeur = req.utilisateur.telephone;
+      const utilisateurId = req.utilisateur.id;
+
+      const result = await pool.query(
         `INSERT INTO produits
-        (nom, description, prix, categorie, telephone_vendeur,
-         image_url, utilisateur_id)
-        VALUES ($1, $2, $3, $4, $5, $6, $7)
-        RETURNING *`,
+         (
+           nom,
+           description,
+           prix,
+           categorie,
+           telephone_vendeur,
+           image_url,
+           utilisateur_id
+         )
+         VALUES ($1, $2, $3, $4, $5, $6, $7)
+         RETURNING *`,
         [
-          nom,
-          description,
-          prix,
+          String(nom).trim(),
+          description || "",
+          prixNombre,
           categorie,
           telephoneVendeur,
           imageFinale,
-          req.utilisateur.id
+          utilisateurId
         ]
       );
 
-      return res.status(201).json({
-        message: avertissement || "Annonce publiée avec succès.",
-        warning: avertissement,
-        product: resultat.rows[0]
+      res.status(201).json({
+        message: "Annonce publiée avec succès.",
+        product: result.rows[0]
       });
-    } catch (error) {
-      console.error("Enregistrement de l'annonce :", error.message);
 
-      return res.status(500).json({
-        error: "Le serveur n'a pas pu enregistrer cette annonce. Réessaie dans un instant."
+    } catch (error) {
+      console.error("Erreur publication :", error.message);
+
+      res.status(500).json({
+        error: "Impossible de publier cette annonce."
       });
     }
   }
 );
 
-app.post("/api/auth/register", async (req, res) => {
-  try {
-    const nom = texte(req.body.nom);
-    const telephone = texte(req.body.telephone);
-    const motDePasse =
-      typeof req.body.mot_de_passe === "string"
-        ? req.body.mot_de_passe
-        : "";
-    const role = texte(req.body.role).toLowerCase();
+// =====================================
+// 14. GESTION DES ERREURS DE PHOTO
+// =====================================
 
-    if (
-      !nom ||
-      !telephone ||
-      motDePasse.length < 6 ||
-      !["acheteur", "vendeur"].includes(role)
-    ) {
+app.use((error, req, res, next) => {
+  console.error("Erreur serveur :", error.message);
+
+  if (error instanceof multer.MulterError) {
+    if (error.code === "LIMIT_FILE_SIZE") {
       return res.status(400).json({
-        error: "Vérifie ton nom, ton téléphone, ton mot de passe et ton type de compte."
+        error: "La photo ne doit pas dépasser 5 Mo."
       });
     }
+  }
 
-    const hash = await bcrypt.hash(motDePasse, 12);
-
-    const resultat = await pool.query(
-      `INSERT INTO utilisateurs
-       (nom, telephone, mot_de_passe, role)
-       VALUES ($1, $2, $3, $4)
-       RETURNING id, nom, telephone, role`,
-      [nom, telephone, hash, role]
-    );
-
-    const utilisateur = resultat.rows[0];
-
-    const token = jwt.sign(
-      {
-        id: utilisateur.id,
-        nom: utilisateur.nom,
-        telephone: utilisateur.telephone,
-        role: utilisateur.role
-      },
-      process.env.JWT_SECRET,
-      { expiresIn: "30d" }
-    );
-
-    res.status(201).json({
-      message: "Compte créé avec succès.",
-      token,
-      user: utilisateur
-    });
-  } catch (error) {
-    if (error.code === "23505") {
-      return res.status(409).json({
-        error: "Ce numéro de téléphone possède déjà un compte."
-      });
-    }
-
-    console.error("Création du compte :", error.message);
-    res.status(500).json({
-      error: "Impossible de créer le compte pour le moment."
+  if (error.message && error.message.includes("Format accepté")) {
+    return res.status(400).json({
+      error: error.message
     });
   }
+
+  res.status(500).json({
+    error: "Une erreur est survenue sur le serveur."
+  });
 });
 
-app.post("/api/auth/login", async (req, res) => {
-  try {
-    const telephone = texte(req.body.telephone);
-    const motDePasse =
-      typeof req.body.mot_de_passe === "string"
-        ? req.body.mot_de_passe
-        : "";
-
-    const resultat = await pool.query(
-      "SELECT * FROM utilisateurs WHERE telephone = $1",
-      [telephone]
-    );
-
-    if (!resultat.rows.length) {
-      return res.status(401).json({
-        error: "Téléphone ou mot de passe incorrect."
-      });
-    }
-
-    const compte = resultat.rows[0];
-    const valide = await bcrypt.compare(
-      motDePasse,
-      compte.mot_de_passe
-    );
-
-    if (!valide) {
-      return res.status(401).json({
-        error: "Téléphone ou mot de passe incorrect."
-      });
-    }
-
-    const utilisateur = {
-      id: compte.id,
-      nom: compte.nom,
-      telephone: compte.telephone,
-      role: compte.role
-    };
-
-    const token = jwt.sign(
-      utilisateur,
-      process.env.JWT_SECRET,
-      { expiresIn: "30d" }
-    );
-
-    res.json({
-      message: "Connexion réussie.",
-      token,
-      user: utilisateur
-    });
-  } catch (error) {
-    console.error("Connexion :", error.message);
-    res.status(500).json({
-      error: "Impossible de se connecter pour le moment."
-    });
-  }
-});
-
-app.get("/api/auth/me", authentifier, async (req, res) => {
-  try {
-    const resultat = await pool.query(
-      "SELECT id, nom, telephone, role FROM utilisateurs WHERE id = $1",
-      [req.utilisateur.id]
-    );
-
-    if (!resultat.rows.length) {
-      return res.status(404).json({
-        error: "Compte introuvable."
-      });
-    }
-
-    res.json({ user: resultat.rows[0] });
-  } catch (error) {
-    console.error("Lecture du compte :", error.message);
-    res.status(500).json({
-      error: "Impossible de charger le compte."
-    });
-  }
-});
+// =====================================
+// 15. AFFICHER LE SITE
+// =====================================
 
 app.get("/", (req, res) => {
   res.sendFile(path.join(__dirname, "index.html"));
 });
 
-app.use((error, req, res, next) => {
-  console.error("Erreur serveur :", error.message);
-
-  if (
-    error instanceof multer.MulterError &&
-    error.code === "LIMIT_FILE_SIZE"
-  ) {
-    return res.status(400).json({
-      error: "La photo est trop lourde. Choisis une image de 5 Mo maximum."
-    });
-  }
-
-  if (error.message === "Le fichier doit être une image.") {
-    return res.status(400).json({ error: error.message });
-  }
-
-  res.status(500).json({
-    error: "Une erreur est survenue. Réessaie dans un instant."
-  });
-});
+// =====================================
+// 16. DÉMARRAGE DU SERVEUR
+// =====================================
 
 async function demarrerServeur() {
   try {
-    if (!process.env.DATABASE_URL) {
-      throw new Error("DATABASE_URL est absente.");
-    }
-
-    if (!process.env.JWT_SECRET) {
-      throw new Error("JWT_SECRET est absente.");
-    }
-
     await initialiserBaseDeDonnees();
 
-    app.listen(PORT, () => {
-      console.log("DIAAY-MA API démarrée sur le port " + PORT);
+    app.listen(PORT, "0.0.0.0", () => {
+      console.log("DIAAY-MA est démarré sur le port " + PORT);
     });
+
   } catch (error) {
-    console.error("Démarrage impossible :", error.message);
+    console.error(
+      "Impossible de démarrer DIAAY-MA :",
+      error.message
+    );
+
     process.exit(1);
   }
 }
