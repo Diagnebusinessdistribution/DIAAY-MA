@@ -24,11 +24,13 @@ header{background:white;box-shadow:var(--shadow);position:sticky;top:0;z-index:2
 .topbar{max-width:1200px;margin:auto;padding:15px 20px;display:flex;align-items:center;justify-content:space-between;gap:15px}
 .logo{font-size:25px;font-weight:900;color:var(--blue);text-decoration:none}
 .logo span{color:#f0a500}
-.header-actions{display:flex;align-items:center;gap:10px}
+.header-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .btn{border:0;border-radius:9px;padding:11px 16px;font-weight:700}
 .btn-blue{background:var(--blue);color:white}
 .btn-blue:hover{background:var(--dark-blue)}
 .btn-light{background:var(--light-blue);color:var(--blue)}
+.btn-red{background:#fff0f0;color:#b42318;border:1px solid #f3cccc}
+.btn-green{background:#eaf8ef;color:#16834a;border:1px solid #c6e9d1}
 .hero{background:linear-gradient(120deg,#1769c2,#0d4383);color:white;padding:55px 20px}
 .hero-inner{max-width:1000px;margin:auto;text-align:center}
 .hero h1{font-size:clamp(28px,5vw,46px);margin:0 0 15px}
@@ -85,6 +87,30 @@ header{background:white;box-shadow:var(--shadow);position:sticky;top:0;z-index:2
 .preview-item span{position:absolute;top:5px;left:5px;background:rgba(0,0,0,.65);color:white;padding:3px 6px;border-radius:5px;font-size:11px}
 footer{background:#10243e;color:white;padding:30px 20px;text-align:center;margin-top:35px}
 footer p{color:#d5dfed;line-height:1.6}
+
+/* ESPACE ADMINISTRATEUR */
+.admin-modal-content{max-width:900px}
+.admin-intro{color:var(--muted);font-size:14px;line-height:1.5}
+.admin-toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:18px 0}
+.admin-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:15px 0}
+.admin-stat{background:#f1f6fd;border:1px solid #dce9f8;padding:15px;border-radius:10px}
+.admin-stat strong{display:block;font-size:25px;color:var(--blue);margin-bottom:4px}
+.admin-stat span{font-size:12px;color:var(--muted)}
+.report-card{border:1px solid var(--border);border-radius:12px;padding:16px;margin:12px 0;background:white}
+.report-card h3{margin:0 0 9px;font-size:17px}
+.report-meta{font-size:13px;color:var(--muted);line-height:1.7;overflow-wrap:anywhere}
+.report-reason{font-weight:700;color:#b42318;margin:10px 0}
+.report-details{background:#f5f7fb;border-radius:8px;padding:10px;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+.report-status{display:inline-block;border-radius:20px;padding:5px 9px;font-size:12px;font-weight:700;margin:8px 0}
+.status-pending{background:#fff4d6;color:#8a5a00}
+.status-examined{background:#eaf3ff;color:#104b91}
+.status-rejected{background:#fff0f0;color:#b42318}
+.admin-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.admin-actions button{padding:9px 12px;font-size:13px}
+.admin-empty{text-align:center;background:#f5f7fb;padding:25px;border-radius:10px;color:var(--muted)}
+.admin-error{color:#b42318;background:#fff0f0;padding:12px;border-radius:8px;margin:12px 0;display:none}
+.admin-success{color:#16834a;background:#eaf8ef;padding:12px;border-radius:8px;margin:12px 0;display:none}
+
 @media(max-width:600px){
 .topbar{padding:12px;flex-wrap:wrap}
 .logo{font-size:22px}
@@ -99,6 +125,9 @@ footer p{color:#d5dfed;line-height:1.6}
 .product-info h3{font-size:14px}
 .product-price{font-size:16px}
 .preview-item img{height:75px}
+.admin-stats{grid-template-columns:1fr}
+.admin-modal-content{padding:17px}
+.admin-actions button{flex:1}
 }
 </style>
 </head>
@@ -108,6 +137,7 @@ footer p{color:#d5dfed;line-height:1.6}
 <div class="topbar">
 <a class="logo" href="#">DIAAY<span>-</span>MA 🇸🇳</a>
 <div class="header-actions">
+<button class="btn btn-light" id="adminHeaderButton" style="display:none" onclick="openAdminPanel()">⚙ Administration</button>
 <button class="btn btn-light" onclick="openAccountModal()">Mon compte</button>
 <button class="btn btn-blue" onclick="openSellerForm()">+ Vendre</button>
 </div>
@@ -269,12 +299,9 @@ footer p{color:#d5dfed;line-height:1.6}
 <div class="modal-content">
 <button class="close-modal" onclick="closeReportModal()">×</button>
 <h2>Signaler cette annonce</h2>
-<p style="color:#687386;font-size:14px;line-height:1.5">
-Aide-nous à garder DIAAY-MA fiable. Choisis le motif correspondant à ton signalement.
-</p>
+<p style="color:#687386;font-size:14px;line-height:1.5">Aide-nous à garder DIAAY-MA fiable. Choisis le motif correspondant à ton signalement.</p>
 <div id="reportError" class="message error-message"></div>
 <div id="reportSuccess" class="message success-message"></div>
-
 <form id="reportForm">
 <div class="form-group">
 <label for="reportReason">Motif du signalement *</label>
@@ -288,15 +315,36 @@ Aide-nous à garder DIAAY-MA fiable. Choisis le motif correspondant à ton signa
 <option value="Autre">Autre</option>
 </select>
 </div>
-
 <div class="form-group">
 <label for="reportDetails">Explication complémentaire (facultatif)</label>
 <textarea id="reportDetails" maxlength="1000" placeholder="Explique brièvement le problème..."></textarea>
 <p class="photo-help">Maximum 1000 caractères.</p>
 </div>
-
 <button class="btn btn-blue full-width" id="reportSubmitButton" type="submit">Envoyer le signalement</button>
 </form>
+</div>
+</div>
+
+<!-- ESPACE ADMINISTRATEUR -->
+<div class="modal" id="adminModal">
+<div class="modal-content admin-modal-content">
+<button class="close-modal" onclick="closeAdminPanel()">×</button>
+<h2>⚙ Administration DIAAY-MA</h2>
+<p class="admin-intro">Gestion des signalements et modération des annonces de la marketplace.</p>
+<div id="adminError" class="admin-error"></div>
+<div id="adminSuccess" class="admin-success"></div>
+<div class="admin-stats">
+<div class="admin-stat"><strong id="adminTotal">0</strong><span>Signalements affichés</span></div>
+<div class="admin-stat"><strong id="adminPending">0</strong><span>En attente</span></div>
+<div class="admin-stat"><strong id="adminProcessed">0</strong><span>Traités</span></div>
+</div>
+<div class="admin-toolbar">
+<strong>Liste des signalements</strong>
+<button class="btn btn-light" onclick="loadAdminReports()">↻ Actualiser</button>
+</div>
+<div id="adminReportsList">
+<div class="admin-empty">Chargement des signalements...</div>
+</div>
 </div>
 </div>
 
@@ -309,6 +357,7 @@ let allProducts=[];
 let activeCategory="";
 let currentAccount=null;
 let reportingProductId=null;
+let adminReports=[];
 
 function showMessage(id,message){
 const element=document.getElementById(id);
@@ -335,6 +384,15 @@ images=product.image_urls.filter(url=>typeof url==="string"&&url.trim());
 }
 if(images.length===0&&product.image_url)images=[product.image_url];
 return [...new Set(images)].slice(0,3);
+}
+function getToken(){
+return localStorage.getItem(TOKEN_KEY);
+}
+function adminHeaders(){
+return {
+"Content-Type":"application/json",
+"Authorization":"Bearer "+getToken()
+};
 }
 
 // =====================================
@@ -388,7 +446,6 @@ return;
 filtered.forEach(product=>{
 const card=document.createElement("article");
 card.className="product-card";
-
 const images=getProductImages(product);
 const gallery=document.createElement("div");
 gallery.className="product-gallery";
@@ -407,10 +464,12 @@ image.loading="lazy";
 image.src=images[0];
 image.onerror=function(){
 this.style.display="none";
+if(!gallery.querySelector(".no-photo")){
 const placeholder=document.createElement("div");
 placeholder.className="no-photo";
 placeholder.textContent="📦";
 gallery.insertBefore(placeholder,gallery.firstChild);
+}
 };
 gallery.appendChild(image);
 
@@ -420,17 +479,14 @@ previous.type="button";
 previous.className="gallery-button gallery-prev";
 previous.textContent="‹";
 previous.setAttribute("aria-label","Photo précédente");
-
 const next=document.createElement("button");
 next.type="button";
 next.className="gallery-button gallery-next";
 next.textContent="›";
 next.setAttribute("aria-label","Photo suivante");
-
 const count=document.createElement("span");
 count.className="gallery-count";
 count.textContent="1 / "+images.length;
-
 function changeImage(direction){
 currentImage=(currentImage+direction+images.length)%images.length;
 image.src=images[currentImage];
@@ -446,24 +502,18 @@ gallery.appendChild(count);
 
 const info=document.createElement("div");
 info.className="product-info";
-
 const category=document.createElement("div");
 category.className="product-category";
 category.textContent=product.categorie||"Autres";
-
 const name=document.createElement("h3");
 name.textContent=product.nom||"Produit";
-
 const description=document.createElement("p");
 description.textContent=product.description||"Aucune description.";
-
 const price=document.createElement("div");
 price.className="product-price";
 price.textContent=formatPrice(product.prix);
-
 const actions=document.createElement("div");
 actions.className="product-actions";
-
 const contact=document.createElement("a");
 contact.className="btn btn-blue";
 contact.style.display="block";
@@ -471,8 +521,8 @@ contact.style.textAlign="center";
 contact.style.textDecoration="none";
 contact.style.color="white";
 contact.textContent="Contacter";
-
 const phone=normalizePhone(product.telephone_vendeur);
+
 if(phone.length>=8){
 const whatsappNumber=phone.startsWith("221")?phone:"221"+phone;
 const message=encodeURIComponent("Bonjour, je suis intéressé par votre annonce : "+(product.nom||""));
@@ -493,13 +543,13 @@ reportButton.type="button";
 reportButton.className="report-button";
 reportButton.textContent="⚑ Signaler cette annonce";
 reportButton.addEventListener("click",()=>openReportModal(product.id,product));
+
 info.appendChild(category);
 info.appendChild(name);
 info.appendChild(description);
 info.appendChild(price);
 info.appendChild(actions);
 info.appendChild(reportButton);
-
 card.appendChild(gallery);
 card.appendChild(info);
 grid.appendChild(card);
@@ -511,26 +561,24 @@ grid.appendChild(card);
 // =====================================
 
 function openReportModal(productId,product){
-if(!currentAccount||!localStorage.getItem(TOKEN_KEY)){
+if(!currentAccount||!getToken()){
 openAccountModal();
 showAccountTab("login");
 showMessage("accountError","Connecte-toi pour pouvoir signaler une annonce.");
 return;
 }
-
-if(product&&product.utilisateur_id!=null&&currentAccount.id!=null&&
-String(product.utilisateur_id)===String(currentAccount.id)){
+if(product&&product.utilisateur_id!=null&&currentAccount.id!=null&&String(product.utilisateur_id)===String(currentAccount.id)){
 alert("Tu ne peux pas signaler ta propre annonce.");
 return;
 }
-
 reportingProductId=productId;
 document.getElementById("reportForm").reset();
 hideMessage("reportError");
 hideMessage("reportSuccess");
+document.getElementById("reportSubmitButton").disabled=false;
+document.getElementById("reportSubmitButton").textContent="Envoyer le signalement";
 document.getElementById("reportModal").classList.add("open");
 }
-
 function closeReportModal(){
 document.getElementById("reportModal").classList.remove("open");
 reportingProductId=null;
@@ -540,12 +588,10 @@ document.getElementById("reportForm").addEventListener("submit",async function(e
 event.preventDefault();
 hideMessage("reportError");
 hideMessage("reportSuccess");
-
-const token=localStorage.getItem(TOKEN_KEY);
+const token=getToken();
 const motif=document.getElementById("reportReason").value;
 const details=document.getElementById("reportDetails").value.trim();
 const button=document.getElementById("reportSubmitButton");
-
 if(!token||!currentAccount){
 showMessage("reportError","Connecte-toi avant d'envoyer un signalement.");
 return;
@@ -558,34 +604,20 @@ if(!motif){
 showMessage("reportError","Choisis un motif de signalement.");
 return;
 }
-
 button.disabled=true;
 button.textContent="Envoi en cours...";
-
 try{
-const response=await fetch(
-API_URL+"/api/products/"+encodeURIComponent(reportingProductId)+"/report",
-{
+const response=await fetch(API_URL+"/api/products/"+encodeURIComponent(reportingProductId)+"/report",{
 method:"POST",
-headers:{
-"Content-Type":"application/json",
-"Authorization":"Bearer "+token
-},
+headers:adminHeaders(),
 body:JSON.stringify({motif:motif,details:details})
-}
-);
-
+});
 const result=await response.json().catch(()=>({}));
-
-if(!response.ok){
-throw new Error(result.error||"Impossible d'envoyer le signalement.");
-}
-
+if(!response.ok)throw new Error(result.error||"Impossible d'envoyer le signalement.");
 showMessage("reportSuccess",result.message||"Merci. Ton signalement a été envoyé.");
 document.getElementById("reportForm").reset();
 button.textContent="Signalement envoyé";
 setTimeout(closeReportModal,1800);
-
 }catch(error){
 showMessage("reportError",error.message||"Une erreur est survenue.");
 button.disabled=false;
@@ -625,7 +657,6 @@ document.getElementById("productPhotos").addEventListener("change",function(){
 const files=Array.from(this.files||[]);
 const preview=document.getElementById("photoPreviews");
 preview.innerHTML="";
-
 if(files.length>3){
 alert("Tu peux sélectionner 3 photos maximum.");
 this.value="";
@@ -668,15 +699,12 @@ document.getElementById("productForm").addEventListener("submit",async function(
 event.preventDefault();
 hideMessage("formError");
 hideMessage("formSuccess");
-
 const button=document.getElementById("publishButton");
-const token=localStorage.getItem(TOKEN_KEY);
-
+const token=getToken();
 if(!token||!currentAccount||currentAccount.role!=="vendeur"){
 showMessage("formError","Connecte-toi avec un compte vendeur pour publier.");
 return;
 }
-
 const name=document.getElementById("productName").value.trim();
 const description=document.getElementById("productDescription").value.trim();
 const price=document.getElementById("productPrice").value;
@@ -712,7 +740,6 @@ showMessage("formError","Le lien d'image doit être une adresse HTTP ou HTTPS va
 return;
 }
 }
-
 const data=new FormData();
 data.append("nom",name);
 data.append("description",description);
@@ -721,10 +748,8 @@ data.append("categorie",category);
 data.append("telephone_vendeur",phone);
 photos.forEach(photo=>data.append("photos",photo));
 if(photos.length===0&&imageUrl)data.append("image_url",imageUrl);
-
 button.disabled=true;
 button.textContent="Publication en cours...";
-
 try{
 const response=await fetch(API_URL+"/api/products",{
 method:"POST",
@@ -733,7 +758,6 @@ body:data
 });
 const result=await response.json();
 if(!response.ok)throw new Error(result.error||"La publication a échoué.");
-
 showMessage("formSuccess","Ton annonce a été publiée avec succès !");
 document.getElementById("productForm").reset();
 document.getElementById("photoPreviews").innerHTML="";
@@ -786,6 +810,7 @@ localStorage.setItem(TOKEN_KEY,data.token);
 localStorage.setItem(USER_KEY,JSON.stringify(data.user));
 currentAccount=data.user;
 updateAccountDisplay();
+checkAdminAccess();
 }
 
 function updateAccountDisplay(){
@@ -810,6 +835,229 @@ status.style.display="none";
 tabs.style.display="flex";
 loggedAccount.style.display="none";
 showAccountTab("login");
+document.getElementById("adminHeaderButton").style.display="none";
+}
+}
+
+// =====================================
+// VÉRIFICATION ADMINISTRATEUR
+// =====================================
+
+async function checkAdminAccess(){
+const button=document.getElementById("adminHeaderButton");
+button.style.display="none";
+const token=getToken();
+if(!token||!currentAccount)return false;
+
+try{
+const response=await fetch(API_URL+"/api/admin/me",{
+method:"GET",
+headers:{"Authorization":"Bearer "+token}
+});
+if(!response.ok)return false;
+button.style.display="inline-block";
+return true;
+}catch(error){
+button.style.display="none";
+return false;
+}
+}
+
+// =====================================
+// TABLEAU DE BORD ADMINISTRATEUR
+// =====================================
+
+function openAdminPanel(){
+if(!getToken()){
+alert("Connecte-toi pour accéder à l'administration.");
+return;
+}
+document.getElementById("adminModal").classList.add("open");
+hideAdminMessages();
+loadAdminReports();
+}
+function closeAdminPanel(){
+document.getElementById("adminModal").classList.remove("open");
+}
+function showAdminError(message){
+const element=document.getElementById("adminError");
+element.textContent=message;
+element.style.display="block";
+}
+function showAdminSuccess(message){
+const element=document.getElementById("adminSuccess");
+element.textContent=message;
+element.style.display="block";
+}
+function hideAdminMessages(){
+document.getElementById("adminError").style.display="none";
+document.getElementById("adminSuccess").style.display="none";
+}
+function safeText(value){
+return value===null||value===undefined||value===""?"Non renseigné":String(value);
+}
+function getReportProductName(report){
+return report.produit_nom||report.nom_produit||report.product_name||
+(report.produit&&report.produit.nom)||"Annonce";
+}
+function getReportUserName(report){
+return report.utilisateur_nom||report.reporter_nom||report.nom_utilisateur||
+(report.utilisateur&&report.utilisateur.nom)||"Utilisateur";
+}
+function getReportDate(report){
+if(!report.created_at)return "Date non disponible";
+const date=new Date(report.created_at);
+return Number.isNaN(date.getTime())?"Date non disponible":date.toLocaleString("fr-FR");
+}
+function statusLabel(status){
+if(status==="examine")return "Examiné";
+if(status==="rejete")return "Rejeté";
+return "En attente";
+}
+function statusClass(status){
+if(status==="examine")return "status-examined";
+if(status==="rejete")return "status-rejected";
+return "status-pending";
+}
+
+async function loadAdminReports(){
+const list=document.getElementById("adminReportsList");
+list.innerHTML='<div class="admin-empty">Chargement des signalements...</div>';
+hideAdminMessages();
+try{
+const response=await fetch(API_URL+"/api/admin/reports",{
+method:"GET",
+headers:{"Authorization":"Bearer "+getToken()}
+});
+const result=await response.json().catch(()=>({}));
+if(!response.ok){
+if(response.status===401||response.status===403){
+document.getElementById("adminHeaderButton").style.display="none";
+throw new Error(result.error||"Accès administrateur refusé. Vérifie ton compte.");
+}
+throw new Error(result.error||"Impossible de charger les signalements.");
+}
+adminReports=Array.isArray(result)?result:
+Array.isArray(result.signalements)?result.signalements:
+Array.isArray(result.reports)?result.reports:
+Array.isArray(result.items)?result.items:[];
+renderAdminReports();
+}catch(error){
+list.innerHTML='<div class="admin-empty">Impossible de charger les signalements.</div>';
+showAdminError(error.message||"Une erreur est survenue.");
+}
+}
+
+function renderAdminReports(){
+const list=document.getElementById("adminReportsList");
+const pending=adminReports.filter(item=>(item.statut||"en_attente")==="en_attente").length;
+document.getElementById("adminTotal").textContent=adminReports.length;
+document.getElementById("adminPending").textContent=pending;
+document.getElementById("adminProcessed").textContent=adminReports.length-pending;
+
+list.innerHTML="";
+if(adminReports.length===0){
+list.innerHTML='<div class="admin-empty">Aucun signalement pour le moment. Les nouveaux signalements apparaîtront ici.</div>';
+return;
+}
+
+adminReports.forEach(report=>{
+const card=document.createElement("article");
+card.className="report-card";
+
+const title=document.createElement("h3");
+title.textContent=getReportProductName(report);
+card.appendChild(title);
+
+const meta=document.createElement("div");
+meta.className="report-meta";
+meta.textContent="Signalé par : "+getReportUserName(report)+
+" • Date : "+getReportDate(report)+
+" • Annonce n° "+safeText(report.produit_id);
+card.appendChild(meta);
+
+const reason=document.createElement("div");
+reason.className="report-reason";
+reason.textContent="Motif : "+safeText(report.motif);
+card.appendChild(reason);
+
+const details=document.createElement("div");
+details.className="report-details";
+details.textContent="Détails : "+safeText(report.details);
+card.appendChild(details);
+
+const status=document.createElement("span");
+status.className="report-status "+statusClass(report.statut||"en_attente");
+status.textContent=statusLabel(report.statut||"en_attente");
+card.appendChild(status);
+
+const actions=document.createElement("div");
+actions.className="admin-actions";
+
+if((report.statut||"en_attente")==="en_attente"){
+const examine=document.createElement("button");
+examine.type="button";
+examine.className="btn btn-green";
+examine.textContent="✓ Marquer examiné";
+examine.addEventListener("click",()=>updateReportStatus(report.id,"examine"));
+
+const reject=document.createElement("button");
+reject.type="button";
+reject.className="btn btn-light";
+reject.textContent="Rejeter le signalement";
+reject.addEventListener("click",()=>updateReportStatus(report.id,"rejete"));
+actions.appendChild(examine);
+actions.appendChild(reject);
+}
+
+const deleteButton=document.createElement("button");
+deleteButton.type="button";
+deleteButton.className="btn btn-red";
+deleteButton.textContent="Supprimer l'annonce";
+deleteButton.addEventListener("click",()=>deleteReportedProduct(report.produit_id,getReportProductName(report)));
+actions.appendChild(deleteButton);
+
+card.appendChild(actions);
+list.appendChild(card);
+});
+}
+
+async function updateReportStatus(reportId,status){
+if(!reportId)return;
+const label=status==="examine"?"examiner":"rejeter";
+if(!confirm("Confirmer que tu souhaites "+label+" ce signalement ?"))return;
+hideAdminMessages();
+try{
+const response=await fetch(API_URL+"/api/admin/reports/"+encodeURIComponent(reportId),{
+method:"PATCH",
+headers:adminHeaders(),
+body:JSON.stringify({statut:status})
+});
+const result=await response.json().catch(()=>({}));
+if(!response.ok)throw new Error(result.error||"La modification a échoué.");
+showAdminSuccess("Le statut du signalement a été mis à jour.");
+await loadAdminReports();
+}catch(error){
+showAdminError(error.message||"Impossible de modifier le signalement.");
+}
+}
+
+async function deleteReportedProduct(productId,productName){
+if(!productId)return;
+if(!confirm("Attention : supprimer définitivement l'annonce « "+productName+" » ? Les signalements associés seront également supprimés."))return;
+hideAdminMessages();
+try{
+const response=await fetch(API_URL+"/api/admin/products/"+encodeURIComponent(productId),{
+method:"DELETE",
+headers:{"Authorization":"Bearer "+getToken()}
+});
+const result=await response.json().catch(()=>({}));
+if(!response.ok)throw new Error(result.error||"La suppression a échoué.");
+showAdminSuccess("L'annonce a été supprimée.");
+await loadAdminReports();
+await loadProducts();
+}catch(error){
+showAdminError(error.message||"Impossible de supprimer cette annonce.");
 }
 }
 
@@ -821,7 +1069,6 @@ document.getElementById("registerForm").addEventListener("submit",async function
 event.preventDefault();
 hideMessage("accountError");
 hideMessage("accountSuccess");
-
 const button=this.querySelector("button[type='submit']");
 const originalText=button.textContent;
 const payload={
@@ -830,7 +1077,6 @@ telephone:document.getElementById("registerPhone").value.trim(),
 mot_de_passe:document.getElementById("registerPassword").value,
 role:document.getElementById("registerRole").value
 };
-
 button.disabled=true;
 button.textContent="Création en cours...";
 try{
@@ -859,14 +1105,12 @@ document.getElementById("loginForm").addEventListener("submit",async function(ev
 event.preventDefault();
 hideMessage("accountError");
 hideMessage("accountSuccess");
-
 const button=this.querySelector("button[type='submit']");
 const originalText=button.textContent;
 const payload={
 telephone:document.getElementById("loginPhone").value.trim(),
 mot_de_passe:document.getElementById("loginPassword").value
 };
-
 button.disabled=true;
 button.textContent="Connexion...";
 try{
@@ -892,7 +1136,7 @@ button.textContent=originalText;
 // =====================================
 
 async function restoreAccount(){
-const token=localStorage.getItem(TOKEN_KEY);
+const token=getToken();
 if(!token){
 currentAccount=null;
 updateAccountDisplay();
@@ -916,6 +1160,7 @@ localStorage.removeItem(USER_KEY);
 currentAccount=null;
 }
 updateAccountDisplay();
+if(currentAccount)await checkAdminAccess();
 }
 
 // =====================================
@@ -926,8 +1171,10 @@ function logout(){
 localStorage.removeItem(TOKEN_KEY);
 localStorage.removeItem(USER_KEY);
 currentAccount=null;
+adminReports=[];
 updateAccountDisplay();
 closeAccountModal();
+closeAdminPanel();
 alert("Tu es déconnecté de DIAAY-MA.");
 }
 
@@ -945,6 +1192,9 @@ if(event.target===this)closeAccountModal();
 });
 document.getElementById("reportModal").addEventListener("click",function(event){
 if(event.target===this)closeReportModal();
+});
+document.getElementById("adminModal").addEventListener("click",function(event){
+if(event.target===this)closeAdminPanel();
 });
 
 document.addEventListener("DOMContentLoaded",async function(){
