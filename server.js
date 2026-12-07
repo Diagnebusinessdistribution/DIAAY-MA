@@ -102,7 +102,6 @@ async function initialiserBaseDeDonnees() {
     ADD COLUMN IF NOT EXISTS image_urls TEXT[] DEFAULT '{}'
   `);
 
-  // Table des signalements.
   await pool.query(`
     CREATE TABLE IF NOT EXISTS signalements (
       id SERIAL PRIMARY KEY,
@@ -156,7 +155,10 @@ async function authentifier(req, res, next) {
       });
     }
 
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const decoded = jwt.verify(
+      token,
+      process.env.JWT_SECRET
+    );
 
     const result = await pool.query(
       `SELECT id, nom, telephone, role
@@ -192,12 +194,44 @@ function vendeurSeulement(req, res, next) {
 }
 
 // =====================================
-// 6. INSCRIPTION
+// 6. SÉCURITÉ ADMINISTRATEUR
+// =====================================
+
+function administrateurSeulement(req, res, next) {
+  const telephoneAdmin = String(
+    process.env.ADMIN_TELEPHONE || ""
+  ).trim();
+
+  if (!telephoneAdmin) {
+    return res.status(503).json({
+      error: "Administration non configurée dans Render."
+    });
+  }
+
+  if (
+    !req.utilisateur ||
+    String(req.utilisateur.telephone).trim() !== telephoneAdmin
+  ) {
+    return res.status(403).json({
+      error: "Accès réservé à l'administrateur."
+    });
+  }
+
+  next();
+}
+
+// =====================================
+// 7. INSCRIPTION
 // =====================================
 
 app.post("/api/auth/register", async (req, res) => {
   try {
-    const { nom, telephone, mot_de_passe, role } = req.body;
+    const {
+      nom,
+      telephone,
+      mot_de_passe,
+      role
+    } = req.body;
 
     if (!nom || !telephone || !mot_de_passe || !role) {
       return res.status(400).json({
@@ -226,14 +260,22 @@ app.post("/api/auth/register", async (req, res) => {
       });
     }
 
-    const motDePasseHash = await bcrypt.hash(mot_de_passe, 12);
+    const motDePasseHash = await bcrypt.hash(
+      mot_de_passe,
+      12
+    );
 
     const result = await pool.query(
       `INSERT INTO utilisateurs
        (nom, telephone, mot_de_passe, role)
        VALUES ($1, $2, $3, $4)
        RETURNING id, nom, telephone, role`,
-      [nomPropre, telephonePropre, motDePasseHash, role]
+      [
+        nomPropre,
+        telephonePropre,
+        motDePasseHash,
+        role
+      ]
     );
 
     const utilisateur = result.rows[0];
@@ -261,12 +303,15 @@ app.post("/api/auth/register", async (req, res) => {
 });
 
 // =====================================
-// 7. CONNEXION
+// 8. CONNEXION
 // =====================================
 
 app.post("/api/auth/login", async (req, res) => {
   try {
-    const { telephone, mot_de_passe } = req.body;
+    const {
+      telephone,
+      mot_de_passe
+    } = req.body;
 
     if (!telephone || !mot_de_passe) {
       return res.status(400).json({
@@ -325,7 +370,7 @@ app.post("/api/auth/login", async (req, res) => {
 });
 
 // =====================================
-// 8. COMPTE CONNECTÉ
+// 9. COMPTE CONNECTÉ
 // =====================================
 
 app.get("/api/auth/me", authentifier, (req, res) => {
@@ -335,7 +380,7 @@ app.get("/api/auth/me", authentifier, (req, res) => {
 });
 
 // =====================================
-// 9. SANTÉ DU SERVEUR
+// 10. SANTÉ DU SERVEUR
 // =====================================
 
 app.get("/api/health", async (req, res) => {
@@ -358,12 +403,15 @@ app.get("/api/health", async (req, res) => {
     accounts: "activés",
     maxPhotosParAnnonce: 3,
     reports: "activés",
+    administration: process.env.ADMIN_TELEPHONE
+      ? "configurée"
+      : "non configurée",
     message: "Bienvenue sur la marketplace du Sénégal 🇸🇳"
   });
 });
 
 // =====================================
-// 10. CATÉGORIES
+// 11. CATÉGORIES
 // =====================================
 
 app.get("/api/categories", async (req, res) => {
@@ -375,7 +423,9 @@ app.get("/api/categories", async (req, res) => {
        ORDER BY categorie`
     );
 
-    res.json(result.rows.map(row => row.categorie));
+    res.json(
+      result.rows.map(row => row.categorie)
+    );
 
   } catch (error) {
     console.error("Erreur catégories :", error.message);
@@ -387,7 +437,7 @@ app.get("/api/categories", async (req, res) => {
 });
 
 // =====================================
-// 11. LISTE DES ANNONCES
+// 12. LISTE DES ANNONCES
 // =====================================
 
 app.get("/api/products", async (req, res) => {
@@ -420,14 +470,20 @@ app.get("/api/products", async (req, res) => {
 });
 
 // =====================================
-// 12. ENVOI D'UNE PHOTO À CLOUDINARY
+// 13. ENVOI PHOTO CLOUDINARY
 // =====================================
 
-async function envoyerPhotoCloudinary(buffer, mimetype, nomFichier) {
+async function envoyerPhotoCloudinary(
+  buffer,
+  mimetype,
+  nomFichier
+) {
   const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
 
   if (!cloudName) {
-    throw new Error("Nom du nuage Cloudinary manquant dans Render.");
+    throw new Error(
+      "Nom du nuage Cloudinary manquant dans Render."
+    );
   }
 
   const formulaire = new FormData();
@@ -442,7 +498,10 @@ async function envoyerPhotoCloudinary(buffer, mimetype, nomFichier) {
     nomFichier || "photo-produit"
   );
 
-  formulaire.append("upload_preset", CLOUDINARY_PRESET);
+  formulaire.append(
+    "upload_preset",
+    CLOUDINARY_PRESET
+  );
 
   const url =
     `https://api.cloudinary.com/v1_1/${cloudName}/image/upload`;
@@ -462,14 +521,16 @@ async function envoyerPhotoCloudinary(buffer, mimetype, nomFichier) {
   }
 
   if (!resultat.secure_url) {
-    throw new Error("Cloudinary n'a pas retourné de lien pour la photo.");
+    throw new Error(
+      "Cloudinary n'a pas retourné de lien pour la photo."
+    );
   }
 
   return resultat.secure_url;
 }
 
 // =====================================
-// 13. PUBLICATION D'UNE ANNONCE
+// 14. PUBLICATION D'UNE ANNONCE
 // =====================================
 
 app.post(
@@ -498,7 +559,10 @@ app.post(
 
       const prixNombre = Number(prix);
 
-      if (!Number.isFinite(prixNombre) || prixNombre <= 0) {
+      if (
+        !Number.isFinite(prixNombre) ||
+        prixNombre <= 0
+      ) {
         return res.status(400).json({
           error: "Le prix doit être un nombre supérieur à zéro."
         });
@@ -575,14 +639,15 @@ app.post(
       console.error("Erreur publication :", error.message);
 
       res.status(500).json({
-        error: error.message || "Impossible de publier cette annonce."
+        error: error.message ||
+          "Impossible de publier cette annonce."
       });
     }
   }
 );
 
 // =====================================
-// 14. SIGNALER UNE ANNONCE
+// 15. SIGNALER UNE ANNONCE
 // =====================================
 
 app.post(
@@ -601,10 +666,18 @@ app.post(
         "Autre"
       ];
 
-      const motif = String(req.body.motif || "").trim();
-      const details = String(req.body.details || "").trim();
+      const motif = String(
+        req.body.motif || ""
+      ).trim();
 
-      if (!Number.isInteger(productId) || productId <= 0) {
+      const details = String(
+        req.body.details || ""
+      ).trim();
+
+      if (
+        !Number.isInteger(productId) ||
+        productId <= 0
+      ) {
         return res.status(400).json({
           error: "Identifiant d'annonce invalide."
         });
@@ -678,7 +751,190 @@ app.post(
 );
 
 // =====================================
-// 15. GESTION DES ERREURS
+// 16. ESPACE ADMINISTRATEUR
+// =====================================
+
+// Vérifier l'accès administrateur
+app.get(
+  "/api/admin/me",
+  authentifier,
+  administrateurSeulement,
+  (req, res) => {
+    res.json({
+      message: "Bienvenue dans l'administration DIAAY-MA.",
+      admin: req.utilisateur
+    });
+  }
+);
+
+// Consulter tous les signalements
+app.get(
+  "/api/admin/reports",
+  authentifier,
+  administrateurSeulement,
+  async (req, res) => {
+    try {
+      const result = await pool.query(`
+        SELECT
+          s.id AS signalement_id,
+          s.produit_id,
+          s.utilisateur_id AS signaleur_id,
+          s.motif,
+          s.details,
+          s.statut,
+          s.created_at AS date_signalement,
+
+          p.nom AS produit_nom,
+          p.description AS produit_description,
+          p.prix AS produit_prix,
+          p.categorie AS produit_categorie,
+          p.image_url,
+          p.image_urls,
+          p.telephone_vendeur,
+          p.utilisateur_id AS vendeur_id,
+
+          u.nom AS nom_signaleur,
+          u.telephone AS telephone_signaleur
+
+        FROM signalements s
+
+        LEFT JOIN produits p
+          ON p.id = s.produit_id
+
+        LEFT JOIN utilisateurs u
+          ON u.id = s.utilisateur_id
+
+        ORDER BY
+          CASE
+            WHEN s.statut = 'en_attente' THEN 0
+            ELSE 1
+          END,
+          s.created_at DESC
+      `);
+
+      res.json({
+        total: result.rows.length,
+        signalements: result.rows
+      });
+
+    } catch (error) {
+      console.error(
+        "Erreur administration :",
+        error.message
+      );
+
+      res.status(500).json({
+        error: "Impossible de charger les signalements."
+      });
+    }
+  }
+);
+
+// Examiner ou rejeter un signalement
+app.patch(
+  "/api/admin/reports/:id",
+  authentifier,
+  administrateurSeulement,
+  async (req, res) => {
+    try {
+      const id = Number(req.params.id);
+
+      const statut = String(
+        req.body.statut || ""
+      ).trim();
+
+      if (!Number.isInteger(id) || id <= 0) {
+        return res.status(400).json({
+          error: "Identifiant de signalement invalide."
+        });
+      }
+
+      if (!["examine", "rejete"].includes(statut)) {
+        return res.status(400).json({
+          error: "Statut invalide."
+        });
+      }
+
+      const result = await pool.query(
+        `UPDATE signalements
+         SET statut = $1
+         WHERE id = $2
+         RETURNING id, statut`,
+        [statut, id]
+      );
+
+      if (result.rows.length === 0) {
+        return res.status(404).json({
+          error: "Signalement introuvable."
+        });
+      }
+
+      res.json({
+        message: "Signalement mis à jour.",
+        signalement: result.rows[0]
+      });
+
+    } catch (error) {
+      console.error(
+        "Erreur mise à jour :",
+        error.message
+      );
+
+      res.status(500).json({
+        error: "Impossible de modifier ce signalement."
+      });
+    }
+  }
+);
+
+// Supprimer une annonce
+app.delete(
+  "/api/admin/products/:id",
+  authentifier,
+  administrateurSeulement,
+  async (req, res) => {
+    try {
+      const id = Number(req.params.id);
+
+      if (!Number.isInteger(id) || id <= 0) {
+        return res.status(400).json({
+          error: "Identifiant d'annonce invalide."
+        });
+      }
+
+      const result = await pool.query(
+        `DELETE FROM produits
+         WHERE id = $1
+         RETURNING id, nom`,
+        [id]
+      );
+
+      if (result.rows.length === 0) {
+        return res.status(404).json({
+          error: "Annonce introuvable."
+        });
+      }
+
+      res.json({
+        message: "Annonce supprimée avec succès.",
+        produit: result.rows[0]
+      });
+
+    } catch (error) {
+      console.error(
+        "Erreur suppression :",
+        error.message
+      );
+
+      res.status(500).json({
+        error: "Impossible de supprimer cette annonce."
+      });
+    }
+  }
+);
+
+// =====================================
+// 17. GESTION DES ERREURS
 // =====================================
 
 app.use((error, req, res, next) => {
@@ -701,27 +957,33 @@ app.use((error, req, res, next) => {
     }
   }
 
-  if (error.message && error.message.includes("Format accepté")) {
+  if (
+    error.message &&
+    error.message.includes("Format accepté")
+  ) {
     return res.status(400).json({
       error: error.message
     });
   }
 
   res.status(500).json({
-    error: error.message || "Une erreur est survenue sur le serveur."
+    error: error.message ||
+      "Une erreur est survenue sur le serveur."
   });
 });
 
 // =====================================
-// 16. SITE WEB
+// 18. SITE WEB
 // =====================================
 
 app.get("/", (req, res) => {
-  res.sendFile(path.join(__dirname, "index.html"));
+  res.sendFile(
+    path.join(__dirname, "index.html")
+  );
 });
 
 // =====================================
-// 17. DÉMARRAGE
+// 19. DÉMARRAGE
 // =====================================
 
 async function demarrerServeur() {
@@ -729,7 +991,9 @@ async function demarrerServeur() {
     await initialiserBaseDeDonnees();
 
     app.listen(PORT, "0.0.0.0", () => {
-      console.log("DIAAY-MA est démarré sur le port " + PORT);
+      console.log(
+        "DIAAY-MA est démarré sur le port " + PORT
+      );
     });
 
   } catch (error) {
