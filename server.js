@@ -19,7 +19,9 @@ app.use(express.urlencoded({ extended: true }));
 
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
-  ssl: false
+  ssl: process.env.DATABASE_URL
+    ? { rejectUnauthorized: false }
+    : false
 });
 
 // =====================================
@@ -102,7 +104,6 @@ async function initialiserBaseDeDonnees() {
     ADD COLUMN IF NOT EXISTS image_urls TEXT[] DEFAULT '{}'
   `);
 
-  // TABLE DES SIGNALEMENTS
   await pool.query(`
     CREATE TABLE IF NOT EXISTS signalements (
       id SERIAL PRIMARY KEY,
@@ -119,7 +120,6 @@ async function initialiserBaseDeDonnees() {
     )
   `);
 
-  // TABLE DES FAVORIS
   await pool.query(`
     CREATE TABLE IF NOT EXISTS favoris (
       utilisateur_id INTEGER NOT NULL
@@ -168,10 +168,7 @@ async function authentifier(req, res, next) {
       });
     }
 
-    const decoded = jwt.verify(
-      token,
-      process.env.JWT_SECRET
-    );
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
     const result = await pool.query(
       `SELECT id, nom, telephone, role
@@ -437,9 +434,7 @@ app.get("/api/categories", async (req, res) => {
        ORDER BY categorie`
     );
 
-    res.json(
-      result.rows.map(row => row.categorie)
-    );
+    res.json(result.rows.map(row => row.categorie));
 
   } catch (error) {
     console.error("Erreur catégories :", error.message);
@@ -487,7 +482,6 @@ app.get("/api/products", async (req, res) => {
 // 13. FAVORIS
 // =====================================
 
-// Consulter mes favoris
 app.get(
   "/api/favorites",
   authentifier,
@@ -520,7 +514,6 @@ app.get(
   }
 );
 
-// Ajouter une annonce aux favoris
 app.post(
   "/api/products/:id/favorite",
   authentifier,
@@ -535,9 +528,7 @@ app.post(
       }
 
       const produit = await pool.query(
-        `SELECT id
-         FROM produits
-         WHERE id = $1`,
+        `SELECT id FROM produits WHERE id = $1`,
         [productId]
       );
 
@@ -548,8 +539,7 @@ app.post(
       }
 
       const result = await pool.query(
-        `INSERT INTO favoris
-         (utilisateur_id, produit_id)
+        `INSERT INTO favoris (utilisateur_id, produit_id)
          VALUES ($1, $2)
          ON CONFLICT (utilisateur_id, produit_id)
          DO NOTHING
@@ -574,7 +564,6 @@ app.post(
   }
 );
 
-// Retirer une annonce des favoris
 app.delete(
   "/api/products/:id/favorite",
   authentifier,
@@ -700,10 +689,7 @@ app.post(
 
       const prixNombre = Number(prix);
 
-      if (
-        !Number.isFinite(prixNombre) ||
-        prixNombre <= 0
-      ) {
+      if (!Number.isFinite(prixNombre) || prixNombre <= 0) {
         return res.status(400).json({
           error: "Le prix doit être un nombre supérieur à zéro."
         });
@@ -807,18 +793,10 @@ app.post(
         "Autre"
       ];
 
-      const motif = String(
-        req.body.motif || ""
-      ).trim();
+      const motif = String(req.body.motif || "").trim();
+      const details = String(req.body.details || "").trim();
 
-      const details = String(
-        req.body.details || ""
-      ).trim();
-
-      if (
-        !Number.isInteger(productId) ||
-        productId <= 0
-      ) {
+      if (!Number.isInteger(productId) || productId <= 0) {
         return res.status(400).json({
           error: "Identifiant d'annonce invalide."
         });
@@ -918,14 +896,23 @@ app.get(
       const result = await pool.query(`
         SELECT
           s.id AS signalement_id,
+          s.id AS id,
           s.produit_id,
           s.utilisateur_id AS signaleur_id,
           s.motif,
           s.details,
           s.statut,
+
+          -- Plusieurs noms de champs pour compatibilité avec index.html
           s.created_at AS date_signalement,
+          s.created_at AS created_at,
+          s.created_at AS date_creation,
+          s.created_at AS createdAt,
+          s.created_at AS date,
 
           p.nom AS produit_nom,
+          p.nom AS nom_produit,
+          p.nom AS product_name,
           p.description AS produit_description,
           p.prix AS produit_prix,
           p.categorie AS produit_categorie,
@@ -935,7 +922,13 @@ app.get(
           p.utilisateur_id AS vendeur_id,
 
           u.nom AS nom_signaleur,
-          u.telephone AS telephone_signaleur
+          u.nom AS utilisateur_nom,
+          u.nom AS reporter_nom,
+          u.nom AS nom_utilisateur,
+          u.nom AS signaleur_nom,
+
+          u.telephone AS telephone_signaleur,
+          u.telephone AS reporter_telephone
 
         FROM signalements s
 
@@ -979,10 +972,7 @@ app.patch(
   async (req, res) => {
     try {
       const id = Number(req.params.id);
-
-      const statut = String(
-        req.body.statut || ""
-      ).trim();
+      const statut = String(req.body.statut || "").trim();
 
       if (!Number.isInteger(id) || id <= 0) {
         return res.status(400).json({
@@ -1016,10 +1006,7 @@ app.patch(
       });
 
     } catch (error) {
-      console.error(
-        "Erreur mise à jour :",
-        error.message
-      );
+      console.error("Erreur mise à jour :", error.message);
 
       res.status(500).json({
         error: "Impossible de modifier ce signalement."
@@ -1062,10 +1049,7 @@ app.delete(
       });
 
     } catch (error) {
-      console.error(
-        "Erreur suppression :",
-        error.message
-      );
+      console.error("Erreur suppression :", error.message);
 
       res.status(500).json({
         error: "Impossible de supprimer cette annonce."
