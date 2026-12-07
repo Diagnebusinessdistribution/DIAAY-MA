@@ -10,9 +10,15 @@
 
 <style>
 :root{
---blue:#1769c2;--dark:#104b91;--light:#eaf3ff;
---text:#172033;--muted:#687386;--border:#e2e8f0;
---red:#e53935;--green:#16834a;--bg:#f5f7fb;
+--blue:#1769c2;
+--dark:#104b91;
+--light:#eaf3ff;
+--text:#172033;
+--muted:#687386;
+--border:#e2e8f0;
+--red:#e53935;
+--green:#16834a;
+--bg:#f5f7fb;
 --shadow:0 8px 25px rgba(20,50,90,.08)
 }
 *{box-sizing:border-box}
@@ -51,7 +57,8 @@ header{background:#fff;box-shadow:var(--shadow);position:sticky;top:0;z-index:20
 .product-image,.no-photo{width:100%;height:185px;object-fit:cover;display:block}
 .no-photo{display:flex;align-items:center;justify-content:center;font-size:55px}
 .gallery-button{position:absolute;top:50%;transform:translateY(-50%);border:0;background:rgba(0,0,0,.6);color:white;border-radius:50%;width:32px;height:32px;font-size:20px}
-.gallery-prev{left:8px}.gallery-next{right:8px}
+.gallery-prev{left:8px}
+.gallery-next{right:8px}
 .gallery-count{position:absolute;bottom:8px;right:8px;background:rgba(0,0,0,.65);color:white;padding:4px 8px;border-radius:20px;font-size:12px}
 .product-info{padding:13px}
 .product-info h3{margin:0 0 8px;font-size:16px}
@@ -97,6 +104,9 @@ footer p{color:#d5dfed;line-height:1.6}
 .admin-stat{background:#f1f6fd;border:1px solid #dce9f8;padding:14px;border-radius:10px}
 .admin-stat strong{display:block;font-size:25px;color:var(--blue);margin-bottom:4px}
 .admin-stat span{font-size:12px;color:var(--muted)}
+.admin-filters{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 18px}
+.admin-filter{border:1px solid var(--border);background:#fff;color:var(--text);padding:9px 13px;border-radius:20px;font-size:13px;font-weight:700}
+.admin-filter.active{background:var(--blue);border-color:var(--blue);color:#fff}
 .report-card{border:1px solid var(--border);border-radius:12px;padding:15px;margin:12px 0;background:white}
 .report-card h3{margin:0 0 9px;font-size:17px}
 .report-meta{font-size:13px;color:var(--muted);line-height:1.7;overflow-wrap:anywhere}
@@ -113,13 +123,18 @@ footer p{color:#d5dfed;line-height:1.6}
 .admin-error{color:#b42318;background:#fff0f0}
 .admin-success{color:#16834a;background:#eaf8ef}
 @media(max-width:600px){
-.topbar{padding:11px;flex-wrap:wrap}.logo{font-size:22px}
-.header-actions{gap:6px}.header-actions .btn{padding:9px;font-size:12px}
-.hero{padding:38px 14px}.container{padding:22px 12px}
+.topbar{padding:11px;flex-wrap:wrap}
+.logo{font-size:22px}
+.header-actions{gap:6px}
+.header-actions .btn{padding:9px;font-size:12px}
+.hero{padding:38px 14px}
+.container{padding:22px 12px}
 .search-box button{padding:0 12px}
 .products-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.product-image,.no-photo{height:140px}.product-info{padding:10px}
-.product-info h3{font-size:14px}.product-price{font-size:16px}
+.product-image,.no-photo{height:140px}
+.product-info{padding:10px}
+.product-info h3{font-size:14px}
+.product-price{font-size:16px}
 .admin-stats{grid-template-columns:1fr}
 .admin-modal-content{padding:16px}
 .admin-actions button{flex:1}
@@ -271,12 +286,25 @@ footer p{color:#d5dfed;line-height:1.6}
 <p class="admin-intro">Gestion des signalements et modération des annonces.</p>
 <div id="adminError" class="admin-error"></div>
 <div id="adminSuccess" class="admin-success"></div>
+
 <div class="admin-stats">
 <div class="admin-stat"><strong id="adminTotal">0</strong><span>Signalements</span></div>
 <div class="admin-stat"><strong id="adminPending">0</strong><span>En attente</span></div>
 <div class="admin-stat"><strong id="adminProcessed">0</strong><span>Traités</span></div>
 </div>
-<div class="admin-toolbar"><strong>Liste des signalements</strong><button class="btn btn-light" onclick="loadAdminReports()">↻ Actualiser</button></div>
+
+<div class="admin-toolbar">
+<strong>Liste des signalements</strong>
+<button class="btn btn-light" onclick="loadAdminReports()">↻ Actualiser</button>
+</div>
+
+<div class="admin-filters">
+<button class="admin-filter active" data-report-filter="all" onclick="filterAdminReports('all',this)">Tous</button>
+<button class="admin-filter" data-report-filter="en_attente" onclick="filterAdminReports('en_attente',this)">En attente</button>
+<button class="admin-filter" data-report-filter="examine" onclick="filterAdminReports('examine',this)">Examinés</button>
+<button class="admin-filter" data-report-filter="rejete" onclick="filterAdminReports('rejete',this)">Rejetés</button>
+</div>
+
 <div id="adminReportsList"><div class="admin-empty">Chargement...</div></div>
 </div>
 </div>
@@ -293,54 +321,75 @@ let activeCategory="";
 let currentAccount=null;
 let reportingProductId=null;
 let adminReports=[];
+let currentReportFilter="all";
 let favoriteIds=new Set();
 let favoritesOnly=false;
 
 function byId(id){return document.getElementById(id)}
 function getToken(){return localStorage.getItem(TOKEN_KEY)}
+
 function authHeaders(json=true){
 const headers={};
 if(json)headers["Content-Type"]="application/json";
 if(getToken())headers.Authorization="Bearer "+getToken();
 return headers;
 }
+
 async function readResponse(response){
 const result=await response.json().catch(()=>({}));
 if(!response.ok)throw new Error(result.error||result.message||"Une erreur est survenue.");
 return result;
 }
+
 function showMessage(id,message){
-const el=byId(id);el.textContent=message;el.style.display="block";
+const el=byId(id);
+el.textContent=message;
+el.style.display="block";
 }
+
 function hideMessage(id){
-const el=byId(id);el.textContent="";el.style.display="none";
+const el=byId(id);
+el.textContent="";
+el.style.display="none";
 }
+
 function formatPrice(price){
 const n=Number(price);
 return Number.isFinite(n)?n.toLocaleString("fr-FR")+" FCFA":"Prix à négocier";
 }
-function normalizePhone(phone){return String(phone||"").replace(/\D/g,"")}
+
+function normalizePhone(phone){
+return String(phone||"").replace(/\D/g,"");
+}
+
 function productImages(product){
-let images=Array.isArray(product.image_urls)?product.image_urls.filter(x=>typeof x==="string"&&x.trim()):[];
+let images=Array.isArray(product.image_urls)
+?product.image_urls.filter(x=>typeof x==="string"&&x.trim())
+:[];
 if(!images.length&&product.image_url)images=[product.image_url];
 return [...new Set(images)].slice(0,3);
 }
+
 function productId(product){return String(product.id)}
 function closeModal(id){byId(id).classList.remove("open")}
 
 /* ANNONCES */
+
 async function loadProducts(){
 const grid=byId("productsGrid");
 grid.innerHTML='<div class="empty-state">Chargement des annonces...</div>';
+
 try{
 const response=await fetch(API_URL+"/api/products");
 const result=await readResponse(response);
-allProducts=Array.isArray(result)?result:(Array.isArray(result.produits)?result.produits:[]);
+allProducts=Array.isArray(result)?result:
+(Array.isArray(result.produits)?result.produits:[]);
 displayProducts();
 }catch(error){
 grid.innerHTML='<div class="empty-state">Impossible de charger les annonces. Réessaie dans quelques instants.</div>';
 }
 }
+
 function filterCategory(category,button){
 activeCategory=category;
 document.querySelectorAll(".category").forEach(x=>x.classList.remove("active"));
@@ -349,72 +398,172 @@ favoritesOnly=false;
 byId("productsHeading").textContent="Dernières annonces";
 displayProducts();
 }
+
 function displayProducts(){
 const grid=byId("productsGrid");
 const search=byId("searchInput").value.toLowerCase().trim();
+
 const filtered=allProducts.filter(p=>{
 const name=String(p.nom||"").toLowerCase();
 const description=String(p.description||"").toLowerCase();
 const category=String(p.categorie||"");
-const matchesSearch=!search||name.includes(search)||description.includes(search)||category.toLowerCase().includes(search);
-const matchesCategory=!activeCategory||category.toLowerCase()===activeCategory.toLowerCase();
-const matchesFavorite=!favoritesOnly||favoriteIds.has(productId(p));
+
+const matchesSearch=!search||
+name.includes(search)||
+description.includes(search)||
+category.toLowerCase().includes(search);
+
+const matchesCategory=!activeCategory||
+category.toLowerCase()===activeCategory.toLowerCase();
+
+const matchesFavorite=!favoritesOnly||
+favoriteIds.has(productId(p));
+
 return matchesSearch&&matchesCategory&&matchesFavorite;
 });
+
 grid.innerHTML="";
+
 if(!filtered.length){
-grid.innerHTML='<div class="empty-state">'+(favoritesOnly?"Tu n'as pas encore de favoris.":"Aucune annonce trouvée pour le moment.")+'</div>';
+grid.innerHTML='<div class="empty-state">'+
+(favoritesOnly?"Tu n'as pas encore de favoris.":"Aucune annonce trouvée pour le moment.")+
+'</div>';
 return;
 }
+
 filtered.forEach(product=>{
-const card=document.createElement("article");card.className="product-card";
+const card=document.createElement("article");
+card.className="product-card";
+
 const images=productImages(product);
-const gallery=document.createElement("div");gallery.className="product-gallery";
+const gallery=document.createElement("div");
+gallery.className="product-gallery";
+
 if(!images.length){
-const placeholder=document.createElement("div");placeholder.className="no-photo";placeholder.textContent="📦";gallery.appendChild(placeholder);
+const placeholder=document.createElement("div");
+placeholder.className="no-photo";
+placeholder.textContent="📦";
+gallery.appendChild(placeholder);
 }else{
 let index=0;
-const image=document.createElement("img");image.className="product-image";image.alt=product.nom||"Produit";image.loading="lazy";image.src=images[0];
-image.onerror=function(){this.style.display="none";if(!gallery.querySelector(".no-photo")){const p=document.createElement("div");p.className="no-photo";p.textContent="📦";gallery.insertBefore(p,gallery.firstChild)}};
+const image=document.createElement("img");
+image.className="product-image";
+image.alt=product.nom||"Produit";
+image.loading="lazy";
+image.src=images[0];
+
+image.onerror=function(){
+this.style.display="none";
+if(!gallery.querySelector(".no-photo")){
+const p=document.createElement("div");
+p.className="no-photo";
+p.textContent="📦";
+gallery.insertBefore(p,gallery.firstChild);
+}
+};
+
 gallery.appendChild(image);
+
 if(images.length>1){
-const prev=document.createElement("button");prev.type="button";prev.className="gallery-button gallery-prev";prev.textContent="‹";prev.setAttribute("aria-label","Photo précédente");
-const next=document.createElement("button");next.type="button";next.className="gallery-button gallery-next";next.textContent="›";next.setAttribute("aria-label","Photo suivante");
-const count=document.createElement("span");count.className="gallery-count";count.textContent="1 / "+images.length;
-function change(d){index=(index+d+images.length)%images.length;image.src=images[index];count.textContent=(index+1)+" / "+images.length}
-prev.addEventListener("click",()=>change(-1));next.addEventListener("click",()=>change(1));
+const prev=document.createElement("button");
+prev.type="button";
+prev.className="gallery-button gallery-prev";
+prev.textContent="‹";
+prev.setAttribute("aria-label","Photo précédente");
+
+const next=document.createElement("button");
+next.type="button";
+next.className="gallery-button gallery-next";
+next.textContent="›";
+next.setAttribute("aria-label","Photo suivante");
+
+const count=document.createElement("span");
+count.className="gallery-count";
+count.textContent="1 / "+images.length;
+
+function change(d){
+index=(index+d+images.length)%images.length;
+image.src=images[index];
+count.textContent=(index+1)+" / "+images.length;
+}
+
+prev.addEventListener("click",()=>change(-1));
+next.addEventListener("click",()=>change(1));
 gallery.append(prev,next,count);
 }
 }
-const info=document.createElement("div");info.className="product-info";
-const category=document.createElement("div");category.className="product-category";category.textContent=product.categorie||"Autres";
-const name=document.createElement("h3");name.textContent=product.nom||"Produit";
-const description=document.createElement("p");description.className="product-description";description.textContent=product.description||"Aucune description.";
-const price=document.createElement("div");price.className="product-price";price.textContent=formatPrice(product.prix);
-const actions=document.createElement("div");actions.className="product-actions";
-const contact=document.createElement("a");contact.className="btn btn-blue";contact.style.color="#fff";contact.textContent="Contacter";
+
+const info=document.createElement("div");
+info.className="product-info";
+
+const category=document.createElement("div");
+category.className="product-category";
+category.textContent=product.categorie||"Autres";
+
+const name=document.createElement("h3");
+name.textContent=product.nom||"Produit";
+
+const description=document.createElement("p");
+description.className="product-description";
+description.textContent=product.description||"Aucune description.";
+
+const price=document.createElement("div");
+price.className="product-price";
+price.textContent=formatPrice(product.prix);
+
+const actions=document.createElement("div");
+actions.className="product-actions";
+
+const contact=document.createElement("a");
+contact.className="btn btn-blue";
+contact.style.color="#fff";
+contact.textContent="Contacter";
+
 const phone=normalizePhone(product.telephone_vendeur);
+
 if(phone.length>=8){
 const wa=phone.startsWith("221")?phone:"221"+phone;
-contact.href="https://wa.me/"+wa+"?text="+encodeURIComponent("Bonjour, je suis intéressé par votre annonce : "+(product.nom||""));
-contact.target="_blank";contact.rel="noopener noreferrer";
+contact.href="https://wa.me/"+wa+
+"?text="+encodeURIComponent("Bonjour, je suis intéressé par votre annonce : "+(product.nom||""));
+contact.target="_blank";
+contact.rel="noopener noreferrer";
 }else{
-contact.href="#";contact.addEventListener("click",e=>{e.preventDefault();alert("Le vendeur n'a pas renseigné de numéro de contact.")});
+contact.href="#";
+contact.addEventListener("click",e=>{
+e.preventDefault();
+alert("Le vendeur n'a pas renseigné de numéro de contact.");
+});
 }
+
 actions.appendChild(contact);
-const favorite=document.createElement("button");favorite.type="button";favorite.className="favorite-button"+(favoriteIds.has(productId(product))?" is-favorite":"");
+
+const favorite=document.createElement("button");
+favorite.type="button";
+favorite.className="favorite-button"+
+(favoriteIds.has(productId(product))?" is-favorite":"");
 favorite.textContent=favoriteIds.has(productId(product))?"♥ Favori":"♡ Favoris";
 favorite.addEventListener("click",()=>toggleFavorite(product.id));
-const report=document.createElement("button");report.type="button";report.className="report-button";report.textContent="⚑ Signaler cette annonce";
+
+const report=document.createElement("button");
+report.type="button";
+report.className="report-button";
+report.textContent="⚑ Signaler cette annonce";
 report.addEventListener("click",()=>openReportModal(product.id,product));
+
 info.append(category,name,description,price,actions,favorite,report);
-card.append(gallery,info);grid.appendChild(card);
+card.append(gallery,info);
+grid.appendChild(card);
 });
 }
 
 /* FAVORIS */
+
 async function loadFavorites(){
-if(!getToken()){favoriteIds.clear();return}
+if(!getToken()){
+favoriteIds.clear();
+return;
+}
+
 try{
 const response=await fetch(API_URL+"/api/favorites",{headers:authHeaders(false)});
 const result=await readResponse(response);
@@ -424,96 +573,208 @@ favoriteIds=new Set(rows.map(x=>String(x.id)));
 console.warn("Chargement des favoris :",error.message);
 }
 }
+
 async function toggleFavorite(id){
 if(!getToken()){
-openAccountModal();showAccountTab("login");
+openAccountModal();
+showAccountTab("login");
 showMessage("accountError","Connecte-toi pour ajouter une annonce aux favoris.");
 return;
 }
+
 const key=String(id);
 const already=favoriteIds.has(key);
+
 try{
 const response=await fetch(API_URL+"/api/products/"+encodeURIComponent(id)+"/favorite",{
-method:already?"DELETE":"POST",headers:authHeaders(false)
+method:already?"DELETE":"POST",
+headers:authHeaders(false)
 });
+
 await readResponse(response);
-if(already)favoriteIds.delete(key);else favoriteIds.add(key);
+
+if(already)favoriteIds.delete(key);
+else favoriteIds.add(key);
+
 displayProducts();
-}catch(error){alert(error.message||"Impossible de modifier les favoris.")}
+}catch(error){
+alert(error.message||"Impossible de modifier les favoris.");
 }
+}
+
 async function showFavorites(){
 if(!getToken()){
-openAccountModal();showAccountTab("login");
+openAccountModal();
+showAccountTab("login");
 showMessage("accountError","Connecte-toi pour consulter tes favoris.");
 return;
 }
+
 await loadFavorites();
-favoritesOnly=true;activeCategory="";
+favoritesOnly=true;
+activeCategory="";
+
 document.querySelectorAll(".category").forEach(x=>x.classList.remove("active"));
 byId("productsHeading").textContent="Mes annonces favorites";
 displayProducts();
-window.scrollTo({top:document.querySelector("main").offsetTop,behavior:"smooth"});
+
+window.scrollTo({
+top:document.querySelector("main").offsetTop,
+behavior:"smooth"
+});
 }
 
 /* SIGNALEMENT */
+
 function openReportModal(id,product){
 if(!currentAccount||!getToken()){
-openAccountModal();showAccountTab("login");
+openAccountModal();
+showAccountTab("login");
 showMessage("accountError","Connecte-toi pour signaler une annonce.");
 return;
 }
-if(product&&product.utilisateur_id!=null&&currentAccount.id!=null&&String(product.utilisateur_id)===String(currentAccount.id)){
-alert("Tu ne peux pas signaler ta propre annonce.");return;
+
+if(product&&product.utilisateur_id!=null&&currentAccount.id!=null&&
+String(product.utilisateur_id)===String(currentAccount.id)){
+alert("Tu ne peux pas signaler ta propre annonce.");
+return;
 }
-reportingProductId=id;byId("reportForm").reset();
-hideMessage("reportError");hideMessage("reportSuccess");
+
+reportingProductId=id;
+byId("reportForm").reset();
+hideMessage("reportError");
+hideMessage("reportSuccess");
 byId("reportSubmitButton").disabled=false;
 byId("reportSubmitButton").textContent="Envoyer le signalement";
 byId("reportModal").classList.add("open");
 }
-function closeReportModal(){closeModal("reportModal");reportingProductId=null}
+
+function closeReportModal(){
+closeModal("reportModal");
+reportingProductId=null;
+}
+
 byId("reportForm").addEventListener("submit",async e=>{
-e.preventDefault();hideMessage("reportError");hideMessage("reportSuccess");
-if(!getToken()||!currentAccount){showMessage("reportError","Connecte-toi avant d'envoyer un signalement.");return}
-if(!reportingProductId){showMessage("reportError","Annonce introuvable. Réessaie.");return}
-const button=byId("reportSubmitButton");button.disabled=true;button.textContent="Envoi en cours...";
+e.preventDefault();
+hideMessage("reportError");
+hideMessage("reportSuccess");
+
+if(!getToken()||!currentAccount){
+showMessage("reportError","Connecte-toi avant d'envoyer un signalement.");
+return;
+}
+
+if(!reportingProductId){
+showMessage("reportError","Annonce introuvable. Réessaie.");
+return;
+}
+
+const button=byId("reportSubmitButton");
+button.disabled=true;
+button.textContent="Envoi en cours...";
+
 try{
-const response=await fetch(API_URL+"/api/products/"+encodeURIComponent(reportingProductId)+"/report",{
-method:"POST",headers:authHeaders(),body:JSON.stringify({motif:byId("reportReason").value,details:byId("reportDetails").value.trim()})
+const response=await fetch(
+API_URL+"/api/products/"+encodeURIComponent(reportingProductId)+"/report",
+{
+method:"POST",
+headers:authHeaders(),
+body:JSON.stringify({
+motif:byId("reportReason").value,
+details:byId("reportDetails").value.trim()
+})
 });
+
 const result=await readResponse(response);
 showMessage("reportSuccess",result.message||"Signalement envoyé.");
 button.textContent="Signalement envoyé";
 setTimeout(closeReportModal,1500);
-}catch(error){showMessage("reportError",error.message);button.disabled=false;button.textContent="Envoyer le signalement"}
+
+}catch(error){
+showMessage("reportError",error.message);
+button.disabled=false;
+button.textContent="Envoyer le signalement";
+}
 });
 
 /* PUBLICATION */
+
 function openSellerForm(){
-if(!currentAccount){openAccountModal();showAccountTab("login");showMessage("accountError","Connecte-toi à ton compte vendeur pour publier.");return}
-if(currentAccount.role!=="vendeur"){alert("La publication est réservée aux comptes vendeurs.");return}
-byId("sellerModal").classList.add("open");hideMessage("formError");hideMessage("formSuccess");
+if(!currentAccount){
+openAccountModal();
+showAccountTab("login");
+showMessage("accountError","Connecte-toi à ton compte vendeur pour publier.");
+return;
+}
+
+if(currentAccount.role!=="vendeur"){
+alert("La publication est réservée aux comptes vendeurs.");
+return;
+}
+
+byId("sellerModal").classList.add("open");
+hideMessage("formError");
+hideMessage("formSuccess");
 byId("sellerPhone").value=currentAccount.telephone||"";
 }
+
 function closeSellerForm(){closeModal("sellerModal")}
+
 byId("productPhotos").addEventListener("change",function(){
-const files=Array.from(this.files||[]);const preview=byId("photoPreviews");preview.innerHTML="";
-if(files.length>3){alert("3 photos maximum.");this.value="";return}
-for(const file of files){
-if(!["image/jpeg","image/png","image/webp"].includes(file.type)){alert("Format accepté : JPG, PNG ou WebP.");this.value="";preview.innerHTML="";return}
-if(file.size>5*1024*1024){alert("Chaque photo doit faire 5 Mo maximum.");this.value="";preview.innerHTML="";return}
+const files=Array.from(this.files||[]);
+const preview=byId("photoPreviews");
+preview.innerHTML="";
+
+if(files.length>3){
+alert("3 photos maximum.");
+this.value="";
+return;
 }
+
+for(const file of files){
+if(!["image/jpeg","image/png","image/webp"].includes(file.type)){
+alert("Format accepté : JPG, PNG ou WebP.");
+this.value="";
+preview.innerHTML="";
+return;
+}
+
+if(file.size>5*1024*1024){
+alert("Chaque photo doit faire 5 Mo maximum.");
+this.value="";
+preview.innerHTML="";
+return;
+}
+}
+
 files.forEach((file,i)=>{
-const item=document.createElement("div");item.className="preview-item";
-const img=document.createElement("img");img.alt="Aperçu photo "+(i+1);img.src=URL.createObjectURL(file);
-const label=document.createElement("span");label.textContent="Photo "+(i+1);
-item.append(img,label);preview.appendChild(item);
+const item=document.createElement("div");
+item.className="preview-item";
+
+const img=document.createElement("img");
+img.alt="Aperçu photo "+(i+1);
+img.src=URL.createObjectURL(file);
+
+const label=document.createElement("span");
+label.textContent="Photo "+(i+1);
+
+item.append(img,label);
+preview.appendChild(item);
 });
 });
+
 byId("productForm").addEventListener("submit",async e=>{
-e.preventDefault();hideMessage("formError");hideMessage("formSuccess");
+e.preventDefault();
+hideMessage("formError");
+hideMessage("formSuccess");
+
 const button=byId("publishButton");
-if(!getToken()||!currentAccount||currentAccount.role!=="vendeur"){showMessage("formError","Connecte-toi avec un compte vendeur.");return}
+
+if(!getToken()||!currentAccount||currentAccount.role!=="vendeur"){
+showMessage("formError","Connecte-toi avec un compte vendeur.");
+return;
+}
+
 const name=byId("productName").value.trim();
 const description=byId("productDescription").value.trim();
 const price=byId("productPrice").value;
@@ -521,53 +782,115 @@ const category=byId("productCategory").value;
 const phone=byId("sellerPhone").value.trim();
 const photos=Array.from(byId("productPhotos").files||[]);
 const imageUrl=byId("productImageUrl").value.trim();
-if(!name||!price||Number(price)<=0||!category||!phone){showMessage("formError","Vérifie les champs obligatoires et le prix.");return}
-if(photos.length>3){showMessage("formError","3 photos maximum.");return}
-if(photos.length&&imageUrl){showMessage("formError","Choisis des photos ou un lien d'image, pas les deux.");return}
-if(imageUrl){try{const u=new URL(imageUrl);if(!["http:","https:"].includes(u.protocol))throw Error()}catch(e){showMessage("formError","Lien d'image invalide.");return}}
-const data=new FormData();
-data.append("nom",name);data.append("description",description);data.append("prix",price);
-data.append("categorie",category);data.append("telephone_vendeur",phone);
-photos.forEach(file=>data.append("photos",file));
-if(!photos.length&&imageUrl)data.append("image_url",imageUrl);
-button.disabled=true;button.textContent="Publication en cours...";
+
+if(!name||!price||Number(price)<=0||!category||!phone){
+showMessage("formError","Vérifie les champs obligatoires et le prix.");
+return;
+}
+
+if(photos.length>3){
+showMessage("formError","3 photos maximum.");
+return;
+}
+
+if(photos.length&&imageUrl){
+showMessage("formError","Choisis des photos ou un lien d'image, pas les deux.");
+return;
+}
+
+if(imageUrl){
 try{
-const response=await fetch(API_URL+"/api/products",{method:"POST",headers:{"Authorization":"Bearer "+getToken()},body:data});
+const u=new URL(imageUrl);
+if(!["http:","https:"].includes(u.protocol))throw Error();
+}catch(e){
+showMessage("formError","Lien d'image invalide.");
+return;
+}
+}
+
+const data=new FormData();
+data.append("nom",name);
+data.append("description",description);
+data.append("prix",price);
+data.append("categorie",category);
+data.append("telephone_vendeur",phone);
+photos.forEach(file=>data.append("photos",file));
+
+if(!photos.length&&imageUrl)data.append("image_url",imageUrl);
+
+button.disabled=true;
+button.textContent="Publication en cours...";
+
+try{
+const response=await fetch(API_URL+"/api/products",{
+method:"POST",
+headers:{"Authorization":"Bearer "+getToken()},
+body:data
+});
+
 const result=await readResponse(response);
 showMessage("formSuccess",result.message||"Annonce publiée avec succès !");
-byId("productForm").reset();byId("photoPreviews").innerHTML="";
-await loadProducts();setTimeout(closeSellerForm,1200);
-}catch(error){showMessage("formError",error.message||"La publication a échoué.")}
-finally{button.disabled=false;button.textContent="Publier mon annonce"}
+
+byId("productForm").reset();
+byId("photoPreviews").innerHTML="";
+await loadProducts();
+
+setTimeout(closeSellerForm,1200);
+
+}catch(error){
+showMessage("formError",error.message||"La publication a échoué.");
+}finally{
+button.disabled=false;
+button.textContent="Publier mon annonce";
+}
 });
 
 /* COMPTE */
-function openAccountModal(){byId("accountModal").classList.add("open");hideMessage("accountError");hideMessage("accountSuccess");updateAccountDisplay()}
+
+function openAccountModal(){
+byId("accountModal").classList.add("open");
+hideMessage("accountError");
+hideMessage("accountSuccess");
+updateAccountDisplay();
+}
+
 function closeAccountModal(){closeModal("accountModal")}
+
 function showAccountTab(tab){
-hideMessage("accountError");hideMessage("accountSuccess");
+hideMessage("accountError");
+hideMessage("accountSuccess");
+
 const login=tab!=="register";
+
 byId("loginForm").style.display=login?"block":"none";
 byId("registerForm").style.display=login?"none":"block";
 byId("loginTab").classList.toggle("active",login);
 byId("registerTab").classList.toggle("active",!login);
 }
+
 function saveAccount(data){
-if(!data||!data.token||!data.user)throw new Error("Réponse du serveur incomplète.");
+if(!data||!data.token||!data.user){
+throw new Error("Réponse du serveur incomplète.");
+}
+
 localStorage.setItem(TOKEN_KEY,data.token);
 localStorage.setItem(USER_KEY,JSON.stringify(data.user));
+
 currentAccount=data.user;
 updateAccountDisplay();
 checkAdminAccess();
 loadFavorites().then(displayProducts);
 }
+
 function updateAccountDisplay(){
 const connected=!!currentAccount;
+
 byId("accountStatus").style.display=connected?"block":"none";
 byId("accountTabs").style.display=connected?"none":"flex";
 byId("loginForm").style.display="none";
 byId("registerForm").style.display="none";
 byId("loggedAccount").style.display=connected?"block":"none";
+
 if(connected){
 byId("accountStatus").textContent="Connecté : "+(currentAccount.nom||"Utilisateur");
 byId("loggedName").textContent="Nom : "+(currentAccount.nom||"");
@@ -578,154 +901,439 @@ byId("adminHeaderButton").style.display="none";
 showAccountTab("login");
 }
 }
+
 byId("registerForm").addEventListener("submit",async e=>{
-e.preventDefault();hideMessage("accountError");hideMessage("accountSuccess");
+e.preventDefault();
+hideMessage("accountError");
+hideMessage("accountSuccess");
+
 const button=e.currentTarget.querySelector("button[type=submit]");
-const old=button.textContent;button.disabled=true;button.textContent="Création en cours...";
+const old=button.textContent;
+button.disabled=true;
+button.textContent="Création en cours...";
+
 try{
-const response=await fetch(API_URL+"/api/auth/register",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
-nom:byId("registerName").value.trim(),telephone:byId("registerPhone").value.trim(),
-mot_de_passe:byId("registerPassword").value,role:byId("registerRole").value
-})});
+const response=await fetch(API_URL+"/api/auth/register",{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({
+nom:byId("registerName").value.trim(),
+telephone:byId("registerPhone").value.trim(),
+mot_de_passe:byId("registerPassword").value,
+role:byId("registerRole").value
+})
+});
+
 saveAccount(await readResponse(response));
 showMessage("accountSuccess","Ton compte a été créé avec succès.");
-}catch(error){showMessage("accountError",error.message)}
-finally{button.disabled=false;button.textContent=old}
+
+}catch(error){
+showMessage("accountError",error.message);
+}finally{
+button.disabled=false;
+button.textContent=old;
+}
 });
+
 byId("loginForm").addEventListener("submit",async e=>{
-e.preventDefault();hideMessage("accountError");hideMessage("accountSuccess");
+e.preventDefault();
+hideMessage("accountError");
+hideMessage("accountSuccess");
+
 const button=e.currentTarget.querySelector("button[type=submit]");
-const old=button.textContent;button.disabled=true;button.textContent="Connexion...";
+const old=button.textContent;
+button.disabled=true;
+button.textContent="Connexion...";
+
 try{
-const response=await fetch(API_URL+"/api/auth/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
-telephone:byId("loginPhone").value.trim(),mot_de_passe:byId("loginPassword").value
-})});
+const response=await fetch(API_URL+"/api/auth/login",{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({
+telephone:byId("loginPhone").value.trim(),
+mot_de_passe:byId("loginPassword").value
+})
+});
+
 saveAccount(await readResponse(response));
 showMessage("accountSuccess","Connexion réussie.");
-}catch(error){showMessage("accountError",error.message)}
-finally{button.disabled=false;button.textContent=old}
-});
-async function restoreAccount(){
-if(!getToken()){currentAccount=null;updateAccountDisplay();return}
-try{
-const response=await fetch(API_URL+"/api/auth/me",{headers:authHeaders(false)});
-const result=await readResponse(response);
-if(!result.user)throw new Error("Session invalide");
-currentAccount=result.user;localStorage.setItem(USER_KEY,JSON.stringify(result.user));
-updateAccountDisplay();
-await Promise.all([checkAdminAccess(),loadFavorites()]);
+
 }catch(error){
-localStorage.removeItem(TOKEN_KEY);localStorage.removeItem(USER_KEY);
-currentAccount=null;favoriteIds.clear();updateAccountDisplay();
+showMessage("accountError",error.message);
+}finally{
+button.disabled=false;
+button.textContent=old;
+}
+});
+
+async function restoreAccount(){
+if(!getToken()){
+currentAccount=null;
+updateAccountDisplay();
+return;
+}
+
+try{
+const response=await fetch(API_URL+"/api/auth/me",{
+headers:authHeaders(false)
+});
+
+const result=await readResponse(response);
+
+if(!result.user)throw new Error("Session invalide");
+
+currentAccount=result.user;
+localStorage.setItem(USER_KEY,JSON.stringify(result.user));
+
+updateAccountDisplay();
+
+await Promise.all([
+checkAdminAccess(),
+loadFavorites()
+]);
+
+}catch(error){
+localStorage.removeItem(TOKEN_KEY);
+localStorage.removeItem(USER_KEY);
+currentAccount=null;
+favoriteIds.clear();
+updateAccountDisplay();
 }
 }
+
 function logout(){
-localStorage.removeItem(TOKEN_KEY);localStorage.removeItem(USER_KEY);
-currentAccount=null;favoriteIds.clear();adminReports=[];
-favoritesOnly=false;updateAccountDisplay();displayProducts();
-closeAccountModal();closeAdminPanel();
+localStorage.removeItem(TOKEN_KEY);
+localStorage.removeItem(USER_KEY);
+
+currentAccount=null;
+favoriteIds.clear();
+adminReports=[];
+favoritesOnly=false;
+
+updateAccountDisplay();
+displayProducts();
+closeAccountModal();
+closeAdminPanel();
+
 alert("Tu es déconnecté de DIAAY-MA.");
 }
 
 /* ADMINISTRATION */
+
 async function checkAdminAccess(){
-const button=byId("adminHeaderButton");button.style.display="none";
+const button=byId("adminHeaderButton");
+button.style.display="none";
+
 if(!getToken()||!currentAccount)return false;
+
 try{
-const response=await fetch(API_URL+"/api/admin/me",{headers:authHeaders(false)});
+const response=await fetch(API_URL+"/api/admin/me",{
+headers:authHeaders(false)
+});
+
 if(!response.ok)return false;
-button.style.display="inline-block";return true;
-}catch(error){return false}
+
+button.style.display="inline-block";
+return true;
+
+}catch(error){
+return false;
 }
+}
+
 function openAdminPanel(){
-if(!getToken()){alert("Connecte-toi pour accéder à l'administration.");return}
-byId("adminModal").classList.add("open");loadAdminReports();
+if(!getToken()){
+alert("Connecte-toi pour accéder à l'administration.");
+return;
 }
+
+byId("adminModal").classList.add("open");
+loadAdminReports();
+}
+
 function closeAdminPanel(){closeModal("adminModal")}
+
 function adminMessage(type,message){
-const error=byId("adminError"),success=byId("adminSuccess");
-error.style.display="none";success.style.display="none";
-const el=type==="error"?error:success;el.textContent=message;el.style.display="block";
+const error=byId("adminError");
+const success=byId("adminSuccess");
+
+error.style.display="none";
+success.style.display="none";
+
+const el=type==="error"?error:success;
+el.textContent=message;
+el.style.display="block";
 }
-function hideAdminMessages(){byId("adminError").style.display="none";byId("adminSuccess").style.display="none"}
-function safeText(value){return value===null||value===undefined||value===""?"Non renseigné":String(value)}
-function reportProductName(r){return r.produit_nom||r.nom_produit||r.product_name||(r.produit&&r.produit.nom)||"Annonce"}
-function reportUserName(r){return r.utilisateur_nom||r.reporter_nom||r.nom_utilisateur||(r.utilisateur&&r.utilisateur.nom)||"Utilisateur"}
-function reportDate(value){
+
+function hideAdminMessages(){
+byId("adminError").style.display="none";
+byId("adminSuccess").style.display="none";
+}
+
+function safeText(value){
+return value===null||value===undefined||value===""
+?"Non renseigné":String(value);
+}
+
+function reportProductName(r){
+return r.produit_nom||
+r.nom_produit||
+r.product_name||
+(r.produit&&r.produit.nom)||
+"Annonce";
+}
+
+function reportUserName(r){
+return r.nom_signaleur||
+r.signaleur_nom||
+r.utilisateur_nom||
+r.reporter_nom||
+r.nom_utilisateur||
+(r.utilisateur&&r.utilisateur.nom)||
+"Utilisateur";
+}
+
+function reportDate(r){
+const value=
+r.date_signalement||
+r.created_at||
+r.date_creation||
+r.createdAt||
+r.date;
+
 if(!value)return "Date non disponible";
-const d=new Date(value);return Number.isNaN(d.getTime())?"Date non disponible":d.toLocaleString("fr-FR");
+
+const d=new Date(value);
+
+return Number.isNaN(d.getTime())
+?"Date non disponible"
+:d.toLocaleString("fr-FR");
 }
-function statusLabel(s){return s==="examine"?"Examiné":s==="rejete"?"Rejeté":"En attente"}
-function statusClass(s){return s==="examine"?"status-examined":s==="rejete"?"status-rejected":"status-pending"}
+
+function statusLabel(s){
+if(s==="examine")return "Examiné";
+if(s==="rejete")return "Rejeté";
+return "En attente";
+}
+
+function statusClass(s){
+if(s==="examine")return "status-examined";
+if(s==="rejete")return "status-rejected";
+return "status-pending";
+}
+
 async function loadAdminReports(){
-const list=byId("adminReportsList");list.innerHTML='<div class="admin-empty">Chargement des signalements...</div>';
+const list=byId("adminReportsList");
+list.innerHTML='<div class="admin-empty">Chargement des signalements...</div>';
+
 hideAdminMessages();
+
 try{
-const response=await fetch(API_URL+"/api/admin/reports",{headers:authHeaders(false)});
+const response=await fetch(API_URL+"/api/admin/reports",{
+headers:authHeaders(false)
+});
+
 const result=await readResponse(response);
-adminReports=Array.isArray(result.signalements)?result.signalements:
-(Array.isArray(result.reports)?result.reports:(Array.isArray(result)?result:[]));
+
+adminReports=Array.isArray(result.signalements)
+?result.signalements
+:(Array.isArray(result.reports)
+?result.reports
+:(Array.isArray(result)?result:[]));
+
 renderAdminReports();
+
 }catch(error){
 list.innerHTML='<div class="admin-empty">Impossible de charger les signalements.</div>';
 adminMessage("error",error.message||"Accès administrateur refusé.");
 }
 }
-function renderAdminReports(){
-const list=byId("adminReportsList");
-const pending=adminReports.filter(r=>(r.statut||"en_attente")==="en_attente").length;
-byId("adminTotal").textContent=adminReports.length;
-byId("adminPending").textContent=pending;
-byId("adminProcessed").textContent=adminReports.length-pending;
-list.innerHTML="";
-if(!adminReports.length){list.innerHTML='<div class="admin-empty">Aucun signalement pour le moment.</div>';return}
-adminReports.forEach(r=>{
-const card=document.createElement("article");card.className="report-card";
-const title=document.createElement("h3");title.textContent=reportProductName(r);
-const meta=document.createElement("div");meta.className="report-meta";
-meta.textContent="Signalé par : "+reportUserName(r)+" • Date : "+reportDate(r.created_at)+" • Annonce n° "+safeText(r.produit_id);
-const reason=document.createElement("div");reason.className="report-reason";reason.textContent="Motif : "+safeText(r.motif);
-const details=document.createElement("div");details.className="report-details";details.textContent="Détails : "+safeText(r.details);
-const status=document.createElement("span");status.className="report-status "+statusClass(r.statut);status.textContent=statusLabel(r.statut);
-const actions=document.createElement("div");actions.className="admin-actions";
-if((r.statut||"en_attente")==="en_attente"){
-const examine=document.createElement("button");examine.className="btn btn-green";examine.type="button";examine.textContent="✓ Marquer examiné";examine.addEventListener("click",()=>updateReportStatus(r.id,"examine"));
-const reject=document.createElement("button");reject.className="btn btn-light";reject.type="button";reject.textContent="Rejeter le signalement";reject.addEventListener("click",()=>updateReportStatus(r.id,"rejete"));
-actions.append(examine,reject);
-}
-const del=document.createElement("button");del.className="btn btn-red";del.type="button";del.textContent="Supprimer l'annonce";
-del.addEventListener("click",()=>deleteReportedProduct(r.produit_id,reportProductName(r)));
-actions.appendChild(del);card.append(title,meta,reason,details,status,actions);list.appendChild(card);
+
+function filterAdminReports(filter,button){
+currentReportFilter=filter;
+
+document.querySelectorAll(".admin-filter").forEach(btn=>{
+btn.classList.remove("active");
 });
-}
-async function updateReportStatus(id,status){
-if(!id||!confirm("Confirmer cette modification du signalement ?"))return;
-try{
-const response=await fetch(API_URL+"/api/admin/reports/"+encodeURIComponent(id),{
-method:"PATCH",headers:authHeaders(),body:JSON.stringify({statut:status})
-});
-const result=await readResponse(response);
-await loadAdminReports();
-adminMessage("success",result.message||"Le statut du signalement a été mis à jour.");
-}catch(error){adminMessage("error",error.message)}
-}
-async function deleteReportedProduct(id,name){
-if(!id||!confirm("Supprimer définitivement l'annonce « "+name+" » ? Les signalements associés seront également supprimés."))return;
-try{
-const response=await fetch(API_URL+"/api/admin/products/"+encodeURIComponent(id),{
-method:"DELETE",headers:authHeaders(false)
-});
-const result=await readResponse(response);
-await loadAdminReports();await loadProducts();
-adminMessage("success",result.message||"L'annonce a été supprimée.");
-}catch(error){adminMessage("error",error.message)}
+
+if(button){
+button.classList.add("active");
+}else{
+const active=document.querySelector('[data-report-filter="'+filter+'"]');
+if(active)active.classList.add("active");
 }
 
-/* FERMETURE DES FENÊTRES ET DÉMARRAGE */
-byId("searchInput").addEventListener("input",displayProducts);
-["sellerModal","accountModal","reportModal","adminModal"].forEach(id=>{
-byId(id).addEventListener("click",e=>{if(e.target===byId(id))closeModal(id)});
+renderAdminReports();
+}
+
+function renderAdminReports(){
+const list=byId("adminReportsList");
+
+const pending=adminReports.filter(r=>
+(r.statut||"en_attente")==="en_attente"
+).length;
+
+const examined=adminReports.filter(r=>r.statut==="examine").length;
+const rejected=adminReports.filter(r=>r.statut==="rejete").length;
+
+byId("adminTotal").textContent=adminReports.length;
+byId("adminPending").textContent=pending;
+byId("adminProcessed").textContent=examined+rejected;
+
+const filteredReports=adminReports.filter(r=>{
+const status=r.statut||"en_attente";
+
+if(currentReportFilter==="all")return true;
+return status===currentReportFilter;
 });
+
+list.innerHTML="";
+
+if(!filteredReports.length){
+const empty=document.createElement("div");
+empty.className="admin-empty";
+
+const messages={
+all:"Aucun signalement pour le moment.",
+en_attente:"Aucun signalement en attente.",
+examine:"Aucun signalement examiné.",
+rejete:"Aucun signalement rejeté."
+};
+
+empty.textContent=messages[currentReportFilter]||"Aucun résultat.";
+list.appendChild(empty);
+return;
+}
+
+filteredReports.forEach(r=>{
+const card=document.createElement("article");
+card.className="report-card";
+
+const title=document.createElement("h3");
+title.textContent=reportProductName(r);
+
+const meta=document.createElement("div");
+meta.className="report-meta";
+meta.textContent=
+"Signalé par : "+reportUserName(r)+
+" • Date : "+reportDate(r)+
+" • Annonce n° "+safeText(r.produit_id);
+
+const reason=document.createElement("div");
+reason.className="report-reason";
+reason.textContent="Motif : "+safeText(r.motif);
+
+const details=document.createElement("div");
+details.className="report-details";
+details.textContent="Détails : "+safeText(r.details);
+
+const status=document.createElement("span");
+status.className="report-status "+statusClass(r.statut);
+status.textContent=statusLabel(r.statut);
+
+const actions=document.createElement("div");
+actions.className="admin-actions";
+
+if((r.statut||"en_attente")==="en_attente"){
+const examine=document.createElement("button");
+examine.className="btn btn-green";
+examine.type="button";
+examine.textContent="✓ Marquer examiné";
+examine.addEventListener("click",()=>{
+updateReportStatus(r.id,"examine");
+});
+
+const reject=document.createElement("button");
+reject.className="btn btn-light";
+reject.type="button";
+reject.textContent="Rejeter le signalement";
+reject.addEventListener("click",()=>{
+updateReportStatus(r.id,"rejete");
+});
+
+actions.append(examine,reject);
+}
+
+const del=document.createElement("button");
+del.className="btn btn-red";
+del.type="button";
+del.textContent="Supprimer l'annonce";
+del.addEventListener("click",()=>{
+deleteReportedProduct(r.produit_id,reportProductName(r));
+});
+
+actions.appendChild(del);
+
+card.append(title,meta,reason,details,status,actions);
+list.appendChild(card);
+});
+}
+
+async function updateReportStatus(id,status){
+if(!id||!confirm("Confirmer cette modification du signalement ?"))return;
+
+try{
+const response=await fetch(
+API_URL+"/api/admin/reports/"+encodeURIComponent(id),
+{
+method:"PATCH",
+headers:authHeaders(),
+body:JSON.stringify({statut:status})
+});
+
+const result=await readResponse(response);
+
+await loadAdminReports();
+
+adminMessage(
+"success",
+result.message||"Le statut du signalement a été mis à jour."
+);
+
+}catch(error){
+adminMessage("error",error.message);
+}
+}
+
+async function deleteReportedProduct(id,name){
+if(!id||!confirm(
+"Supprimer définitivement l'annonce « "+name+
+" » ? Les signalements associés seront également supprimés."
+))return;
+
+try{
+const response=await fetch(
+API_URL+"/api/admin/products/"+encodeURIComponent(id),
+{
+method:"DELETE",
+headers:authHeaders(false)
+});
+
+const result=await readResponse(response);
+
+await loadAdminReports();
+await loadProducts();
+
+adminMessage(
+"success",
+result.message||"L'annonce a été supprimée."
+);
+
+}catch(error){
+adminMessage("error",error.message);
+}
+}
+
+/* FERMETURE ET DÉMARRAGE */
+
+byId("searchInput").addEventListener("input",displayProducts);
+
+["sellerModal","accountModal","reportModal","adminModal"].forEach(id=>{
+byId(id).addEventListener("click",e=>{
+if(e.target===byId(id))closeModal(id);
+});
+});
+
 document.addEventListener("DOMContentLoaded",async()=>{
 await restoreAccount();
 await loadProducts();
