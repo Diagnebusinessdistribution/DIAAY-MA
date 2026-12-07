@@ -10,93 +10,94 @@
 
 <style>
 :root{
---blue:#1769c2;--dark-blue:#104b91;--light-blue:#eaf3ff;
---white:#fff;--text:#172033;--muted:#687386;
---border:#e2e8f0;--red:#e53935;--green:#16834a;
---background:#f5f7fb;--shadow:0 8px 25px rgba(20,50,90,.08)
+--blue:#1769c2;--dark:#104b91;--light:#eaf3ff;
+--text:#172033;--muted:#687386;--border:#e2e8f0;
+--red:#e53935;--green:#16834a;--bg:#f5f7fb;
+--shadow:0 8px 25px rgba(20,50,90,.08)
 }
 *{box-sizing:border-box}
-body{margin:0;font-family:Arial,sans-serif;color:var(--text);background:var(--background)}
+body{margin:0;font-family:Arial,sans-serif;color:var(--text);background:var(--bg)}
 button,input,select,textarea{font:inherit}
 button{cursor:pointer}
 button:disabled{opacity:.6;cursor:not-allowed}
-header{background:white;box-shadow:var(--shadow);position:sticky;top:0;z-index:20}
-.topbar{max-width:1200px;margin:auto;padding:15px 20px;display:flex;align-items:center;justify-content:space-between;gap:15px}
+header{background:#fff;box-shadow:var(--shadow);position:sticky;top:0;z-index:20}
+.topbar{max-width:1200px;margin:auto;padding:13px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px}
 .logo{font-size:25px;font-weight:900;color:var(--blue);text-decoration:none}
 .logo span{color:#f0a500}
-.header-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.btn{border:0;border-radius:9px;padding:11px 16px;font-weight:700}
-.btn-blue{background:var(--blue);color:white}
-.btn-blue:hover{background:var(--dark-blue)}
-.btn-light{background:var(--light-blue);color:var(--blue)}
+.header-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{border:0;border-radius:9px;padding:11px 15px;font-weight:700}
+.btn-blue{background:var(--blue);color:#fff}
+.btn-blue:hover{background:var(--dark)}
+.btn-light{background:var(--light);color:var(--blue)}
+.btn-green{background:#eaf8ef;color:var(--green);border:1px solid #c6e9d1}
 .btn-red{background:#fff0f0;color:#b42318;border:1px solid #f3cccc}
-.btn-green{background:#eaf8ef;color:#16834a;border:1px solid #c6e9d1}
-.hero{background:linear-gradient(120deg,#1769c2,#0d4383);color:white;padding:55px 20px}
+.hero{background:linear-gradient(120deg,#1769c2,#0d4383);color:white;padding:48px 18px}
 .hero-inner{max-width:1000px;margin:auto;text-align:center}
-.hero h1{font-size:clamp(28px,5vw,46px);margin:0 0 15px}
-.hero p{font-size:17px;line-height:1.6;margin:0 auto 25px;max-width:650px}
-.search-box{max-width:650px;margin:auto;display:flex;background:white;border-radius:12px;padding:6px;gap:5px}
+.hero h1{font-size:clamp(28px,5vw,46px);margin:0 0 14px}
+.hero p{font-size:17px;line-height:1.6;margin:0 auto 24px;max-width:650px}
+.search-box{max-width:650px;margin:auto;display:flex;background:#fff;border-radius:12px;padding:6px;gap:5px}
 .search-box input{flex:1;min-width:0;border:0;outline:none;padding:12px;color:var(--text)}
-.search-box button{border:0;border-radius:9px;padding:0 20px;background:#f0a500;color:#172033;font-weight:800}
-.container{max-width:1200px;margin:auto;padding:30px 20px}
-.section-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
-.section-heading h2{margin:0;font-size:23px}
-.categories{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:12px;margin-bottom:35px}
-.category{border:1px solid var(--border);background:white;padding:18px 10px;border-radius:12px;text-align:center;font-weight:700;color:var(--text);transition:.2s}
-.category:hover,.category.active{border-color:var(--blue);background:var(--light-blue);color:var(--blue)}
-.category-icon{display:block;font-size:28px;margin-bottom:8px}
-.products-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:18px}
-.product-card{background:white;border:1px solid var(--border);border-radius:13px;overflow:hidden;box-shadow:0 3px 12px rgba(20,50,90,.04)}
+.search-box button{border:0;border-radius:9px;padding:0 18px;background:#f0a500;color:#172033;font-weight:800}
+.container{max-width:1200px;margin:auto;padding:28px 18px}
+.section-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:17px}
+.section-heading h2{margin:0;font-size:22px}
+.categories{display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:10px;margin-bottom:28px}
+.category{border:1px solid var(--border);background:white;padding:15px 8px;border-radius:12px;text-align:center;font-weight:700;color:var(--text)}
+.category:hover,.category.active{border-color:var(--blue);background:var(--light);color:var(--blue)}
+.category-icon{display:block;font-size:26px;margin-bottom:7px}
+.products-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:17px}
+.product-card{background:#fff;border:1px solid var(--border);border-radius:13px;overflow:hidden;box-shadow:0 3px 12px rgba(20,50,90,.04)}
 .product-gallery{position:relative;background:#edf1f7}
-.product-image{width:100%;height:190px;object-fit:cover;display:block}
-.no-photo{height:190px;background:#edf1f7;display:flex;align-items:center;justify-content:center;font-size:55px}
-.gallery-button{position:absolute;top:50%;transform:translateY(-50%);border:0;background:rgba(0,0,0,.55);color:white;border-radius:50%;width:32px;height:32px;font-size:20px;display:flex;align-items:center;justify-content:center}
+.product-image,.no-photo{width:100%;height:185px;object-fit:cover;display:block}
+.no-photo{display:flex;align-items:center;justify-content:center;font-size:55px}
+.gallery-button{position:absolute;top:50%;transform:translateY(-50%);border:0;background:rgba(0,0,0,.6);color:white;border-radius:50%;width:32px;height:32px;font-size:20px}
 .gallery-prev{left:8px}.gallery-next{right:8px}
 .gallery-count{position:absolute;bottom:8px;right:8px;background:rgba(0,0,0,.65);color:white;padding:4px 8px;border-radius:20px;font-size:12px}
-.product-info{padding:14px}
+.product-info{padding:13px}
 .product-info h3{margin:0 0 8px;font-size:16px}
 .product-price{font-size:19px;font-weight:900;color:var(--blue);margin:8px 0}
 .product-category{color:var(--muted);font-size:13px}
-.product-actions{display:flex;gap:8px;margin-top:12px}
-.product-actions button,.product-actions a{flex:1;padding:10px 5px;font-size:13px}
-.report-button{width:100%;margin-top:10px;border:1px solid #f0caca;background:#fff5f5;color:#b42318;border-radius:8px;padding:9px;font-size:13px;font-weight:700}
-.report-button:hover{background:#ffe8e8}
-.empty-state{grid-column:1/-1;text-align:center;padding:40px 15px;color:var(--muted);background:white;border-radius:12px}
-.modal{display:none;position:fixed;inset:0;z-index:100;background:rgba(10,20,40,.65);padding:15px;overflow-y:auto;align-items:center;justify-content:center}
+.product-description{font-size:13px;line-height:1.45;color:#485468;overflow-wrap:anywhere}
+.product-actions{display:flex;gap:7px;margin-top:12px}
+.product-actions>*{flex:1;text-align:center;text-decoration:none;padding:10px 5px;font-size:13px}
+.report-button,.favorite-button{width:100%;margin-top:9px;border-radius:8px;padding:9px;font-size:13px;font-weight:700}
+.report-button{border:1px solid #f0caca;background:#fff5f5;color:#b42318}
+.favorite-button{border:1px solid #d5e3f5;background:#f3f7fd;color:#1769c2}
+.favorite-button.is-favorite{background:#fff0f0;border-color:#f3cccc;color:#b42318}
+.empty-state{grid-column:1/-1;text-align:center;padding:35px 15px;color:var(--muted);background:#fff;border-radius:12px}
+.modal{display:none;position:fixed;inset:0;z-index:100;background:rgba(10,20,40,.65);padding:14px;overflow-y:auto;align-items:center;justify-content:center}
 .modal.open{display:flex}
-.modal-content{width:100%;max-width:500px;background:white;border-radius:15px;padding:22px;position:relative;margin:auto}
+.modal-content{width:100%;max-width:520px;background:#fff;border-radius:15px;padding:22px;position:relative;margin:auto}
 .modal-content h2{margin:0 35px 18px 0}
 .close-modal{position:absolute;top:13px;right:15px;border:0;background:#edf1f7;border-radius:50%;width:35px;height:35px;font-size:20px}
 .form-group{margin-bottom:14px}
 .form-group label{display:block;font-weight:700;margin-bottom:7px;font-size:14px}
-.form-group input,.form-group select,.form-group textarea{width:100%;padding:12px;border:1px solid var(--border);border-radius:9px;outline:none;background:white}
+.form-group input,.form-group select,.form-group textarea{width:100%;padding:12px;border:1px solid var(--border);border-radius:9px;outline:none;background:#fff}
 .form-group input:focus,.form-group select:focus,.form-group textarea:focus{border-color:var(--blue)}
-.form-group textarea{min-height:90px;resize:vertical}
+.form-group textarea{min-height:85px;resize:vertical}
 .full-width{width:100%}
 .message{display:none;padding:11px;border-radius:8px;margin:12px 0;font-size:14px}
 .error-message{background:#fff0f0;color:#b42318}
 .success-message{background:#eaf8ef;color:#16834a}
 .account-tabs{display:flex;gap:8px;margin-bottom:18px}
 .account-tabs button{flex:1;padding:11px;border:1px solid var(--border);border-radius:9px;background:white;font-weight:700}
-.account-tabs button.active{background:var(--light-blue);color:var(--blue);border-color:var(--blue)}
-.account-status{background:var(--light-blue);color:var(--dark-blue);border-radius:9px;padding:12px;margin-bottom:15px;font-size:14px}
+.account-tabs button.active{background:var(--light);color:var(--blue);border-color:var(--blue)}
+.account-status{background:var(--light);color:var(--dark);border-radius:9px;padding:12px;margin-bottom:15px;font-size:14px}
 .photo-help{font-size:12px;color:var(--muted);line-height:1.5}
 .photo-previews{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
 .preview-item{position:relative}
-.preview-item img{width:100%;height:95px;object-fit:cover;border-radius:8px;border:1px solid var(--border)}
+.preview-item img{width:100%;height:90px;object-fit:cover;border-radius:8px;border:1px solid var(--border)}
 .preview-item span{position:absolute;top:5px;left:5px;background:rgba(0,0,0,.65);color:white;padding:3px 6px;border-radius:5px;font-size:11px}
-footer{background:#10243e;color:white;padding:30px 20px;text-align:center;margin-top:35px}
+footer{background:#10243e;color:white;padding:28px 18px;text-align:center;margin-top:30px}
 footer p{color:#d5dfed;line-height:1.6}
-
-/* ESPACE ADMINISTRATEUR */
 .admin-modal-content{max-width:900px}
 .admin-intro{color:var(--muted);font-size:14px;line-height:1.5}
 .admin-toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:18px 0}
-.admin-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:15px 0}
-.admin-stat{background:#f1f6fd;border:1px solid #dce9f8;padding:15px;border-radius:10px}
+.admin-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:15px 0}
+.admin-stat{background:#f1f6fd;border:1px solid #dce9f8;padding:14px;border-radius:10px}
 .admin-stat strong{display:block;font-size:25px;color:var(--blue);margin-bottom:4px}
 .admin-stat span{font-size:12px;color:var(--muted)}
-.report-card{border:1px solid var(--border);border-radius:12px;padding:16px;margin:12px 0;background:white}
+.report-card{border:1px solid var(--border);border-radius:12px;padding:15px;margin:12px 0;background:white}
 .report-card h3{margin:0 0 9px;font-size:17px}
 .report-meta{font-size:13px;color:var(--muted);line-height:1.7;overflow-wrap:anywhere}
 .report-reason{font-weight:700;color:#b42318;margin:10px 0}
@@ -108,25 +109,19 @@ footer p{color:#d5dfed;line-height:1.6}
 .admin-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .admin-actions button{padding:9px 12px;font-size:13px}
 .admin-empty{text-align:center;background:#f5f7fb;padding:25px;border-radius:10px;color:var(--muted)}
-.admin-error{color:#b42318;background:#fff0f0;padding:12px;border-radius:8px;margin:12px 0;display:none}
-.admin-success{color:#16834a;background:#eaf8ef;padding:12px;border-radius:8px;margin:12px 0;display:none}
-
+.admin-error,.admin-success{padding:12px;border-radius:8px;margin:12px 0;display:none}
+.admin-error{color:#b42318;background:#fff0f0}
+.admin-success{color:#16834a;background:#eaf8ef}
 @media(max-width:600px){
-.topbar{padding:12px;flex-wrap:wrap}
-.logo{font-size:22px}
-.header-actions{gap:6px}
-.header-actions .btn{padding:9px 10px;font-size:12px}
-.hero{padding:40px 15px}
-.search-box button{padding:0 13px}
-.container{padding:25px 13px}
+.topbar{padding:11px;flex-wrap:wrap}.logo{font-size:22px}
+.header-actions{gap:6px}.header-actions .btn{padding:9px;font-size:12px}
+.hero{padding:38px 14px}.container{padding:22px 12px}
+.search-box button{padding:0 12px}
 .products-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.product-image,.no-photo{height:145px}
-.product-info{padding:10px}
-.product-info h3{font-size:14px}
-.product-price{font-size:16px}
-.preview-item img{height:75px}
+.product-image,.no-photo{height:140px}.product-info{padding:10px}
+.product-info h3{font-size:14px}.product-price{font-size:16px}
 .admin-stats{grid-template-columns:1fr}
-.admin-modal-content{padding:17px}
+.admin-modal-content{padding:16px}
 .admin-actions button{flex:1}
 }
 </style>
@@ -138,6 +133,7 @@ footer p{color:#d5dfed;line-height:1.6}
 <a class="logo" href="#">DIAAY<span>-</span>MA 🇸🇳</a>
 <div class="header-actions">
 <button class="btn btn-light" id="adminHeaderButton" style="display:none" onclick="openAdminPanel()">⚙ Administration</button>
+<button class="btn btn-light" id="favoritesHeaderButton" onclick="showFavorites()">♡ Favoris</button>
 <button class="btn btn-light" onclick="openAccountModal()">Mon compte</button>
 <button class="btn btn-blue" onclick="openSellerForm()">+ Vendre</button>
 </div>
@@ -172,12 +168,10 @@ footer p{color:#d5dfed;line-height:1.6}
 
 <section>
 <div class="section-heading">
-<h2>Dernières annonces</h2>
+<h2 id="productsHeading">Dernières annonces</h2>
 <button class="btn btn-light" onclick="loadProducts()">Actualiser</button>
 </div>
-<div id="productsGrid" class="products-grid">
-<div class="empty-state">Chargement des annonces...</div>
-</div>
+<div id="productsGrid" class="products-grid"><div class="empty-state">Chargement des annonces...</div></div>
 </section>
 </main>
 
@@ -195,46 +189,24 @@ footer p{color:#d5dfed;line-height:1.6}
 <div id="formError" class="message error-message"></div>
 <div id="formSuccess" class="message success-message"></div>
 <form id="productForm">
-<div class="form-group">
-<label for="productName">Nom du produit *</label>
-<input id="productName" required maxlength="120" placeholder="Exemple : Téléphone Samsung">
-</div>
-<div class="form-group">
-<label for="productDescription">Description</label>
-<textarea id="productDescription" maxlength="2000" placeholder="Décrivez votre produit..."></textarea>
-</div>
-<div class="form-group">
-<label for="productPrice">Prix en FCFA *</label>
-<input id="productPrice" type="number" min="1" required placeholder="Exemple : 150000">
-</div>
+<div class="form-group"><label for="productName">Nom du produit *</label><input id="productName" required maxlength="120" placeholder="Exemple : Téléphone Samsung"></div>
+<div class="form-group"><label for="productDescription">Description</label><textarea id="productDescription" maxlength="2000" placeholder="Décrivez votre produit..."></textarea></div>
+<div class="form-group"><label for="productPrice">Prix en FCFA *</label><input id="productPrice" type="number" min="1" required placeholder="Exemple : 150000"></div>
 <div class="form-group">
 <label for="productCategory">Catégorie *</label>
 <select id="productCategory" required>
 <option value="">Choisir une catégorie</option>
-<option value="Téléphones">Téléphones</option>
-<option value="Informatique">Informatique</option>
-<option value="Mode">Mode</option>
-<option value="Maison">Maison</option>
-<option value="Véhicules">Véhicules</option>
-<option value="Immobilier">Immobilier</option>
-<option value="Autres">Autres</option>
+<option>Téléphones</option><option>Informatique</option><option>Mode</option><option>Maison</option><option>Véhicules</option><option>Immobilier</option><option>Autres</option>
 </select>
 </div>
-<div class="form-group">
-<label for="sellerPhone">Téléphone du vendeur *</label>
-<input id="sellerPhone" type="tel" required placeholder="77 000 00 00">
-</div>
+<div class="form-group"><label for="sellerPhone">Téléphone du vendeur *</label><input id="sellerPhone" type="tel" required placeholder="77 000 00 00"></div>
 <div class="form-group">
 <label for="productPhotos">Photos du produit (maximum 3)</label>
 <input id="productPhotos" type="file" accept="image/jpeg,image/png,image/webp" multiple>
-<p class="photo-help">Tu peux sélectionner 1, 2 ou 3 photos. Formats JPG, PNG ou WebP. Maximum 5 Mo par photo.</p>
+<p class="photo-help">Formats JPG, PNG ou WebP. Maximum 5 Mo par photo.</p>
 <div id="photoPreviews" class="photo-previews"></div>
 </div>
-<div class="form-group">
-<label for="productImageUrl">Lien d'image (facultatif)</label>
-<input id="productImageUrl" type="url" placeholder="https://...">
-<p class="photo-help">Utilise ce champ seulement si tu n'ajoutes pas de fichier photo.</p>
-</div>
+<div class="form-group"><label for="productImageUrl">Lien d'image (facultatif)</label><input id="productImageUrl" type="url" placeholder="https://..."><p class="photo-help">Utilise ce champ seulement si tu n'ajoutes pas de fichier photo.</p></div>
 <button class="btn btn-blue full-width" id="publishButton" type="submit">Publier mon annonce</button>
 </form>
 </div>
@@ -253,42 +225,19 @@ footer p{color:#d5dfed;line-height:1.6}
 <button type="button" id="registerTab" onclick="showAccountTab('register')">Inscription</button>
 </div>
 <form id="loginForm">
-<div class="form-group">
-<label for="loginPhone">Numéro de téléphone</label>
-<input id="loginPhone" type="tel" required placeholder="77 000 00 00">
-</div>
-<div class="form-group">
-<label for="loginPassword">Mot de passe</label>
-<input id="loginPassword" type="password" required placeholder="Ton mot de passe">
-</div>
+<div class="form-group"><label for="loginPhone">Numéro de téléphone</label><input id="loginPhone" type="tel" required placeholder="77 000 00 00"></div>
+<div class="form-group"><label for="loginPassword">Mot de passe</label><input id="loginPassword" type="password" required placeholder="Ton mot de passe"></div>
 <button class="btn btn-blue full-width" type="submit">Se connecter</button>
 </form>
 <form id="registerForm" style="display:none">
-<div class="form-group">
-<label for="registerName">Nom complet</label>
-<input id="registerName" required maxlength="100" placeholder="Ton nom complet">
-</div>
-<div class="form-group">
-<label for="registerPhone">Numéro de téléphone</label>
-<input id="registerPhone" type="tel" required placeholder="77 000 00 00">
-</div>
-<div class="form-group">
-<label for="registerPassword">Mot de passe</label>
-<input id="registerPassword" type="password" minlength="8" required placeholder="Minimum 8 caractères">
-</div>
-<div class="form-group">
-<label for="registerRole">Type de compte</label>
-<select id="registerRole" required>
-<option value="acheteur">Acheteur</option>
-<option value="vendeur">Vendeur</option>
-</select>
-</div>
+<div class="form-group"><label for="registerName">Nom complet</label><input id="registerName" required maxlength="100" placeholder="Ton nom complet"></div>
+<div class="form-group"><label for="registerPhone">Numéro de téléphone</label><input id="registerPhone" type="tel" required placeholder="77 000 00 00"></div>
+<div class="form-group"><label for="registerPassword">Mot de passe</label><input id="registerPassword" type="password" minlength="8" required placeholder="Minimum 8 caractères"></div>
+<div class="form-group"><label for="registerRole">Type de compte</label><select id="registerRole" required><option value="acheteur">Acheteur</option><option value="vendeur">Vendeur</option></select></div>
 <button class="btn btn-blue full-width" type="submit">Créer mon compte</button>
 </form>
 <div id="loggedAccount" style="display:none">
-<p id="loggedName"></p>
-<p id="loggedPhone"></p>
-<p id="loggedRole"></p>
+<p id="loggedName"></p><p id="loggedPhone"></p><p id="loggedRole"></p>
 <button class="btn btn-blue full-width" onclick="logout()">Se déconnecter</button>
 </div>
 </div>
@@ -303,52 +252,38 @@ footer p{color:#d5dfed;line-height:1.6}
 <div id="reportError" class="message error-message"></div>
 <div id="reportSuccess" class="message success-message"></div>
 <form id="reportForm">
-<div class="form-group">
-<label for="reportReason">Motif du signalement *</label>
+<div class="form-group"><label for="reportReason">Motif du signalement *</label>
 <select id="reportReason" required>
 <option value="">Choisir un motif</option>
-<option value="Contenu interdit ou illégal">Contenu interdit ou illégal</option>
-<option value="Annonce frauduleuse ou arnaque">Annonce frauduleuse ou arnaque</option>
-<option value="Fausse information">Fausse information</option>
-<option value="Produit contrefait">Produit contrefait</option>
-<option value="Annonce en double">Annonce en double</option>
-<option value="Autre">Autre</option>
-</select>
-</div>
-<div class="form-group">
-<label for="reportDetails">Explication complémentaire (facultatif)</label>
-<textarea id="reportDetails" maxlength="1000" placeholder="Explique brièvement le problème..."></textarea>
-<p class="photo-help">Maximum 1000 caractères.</p>
-</div>
+<option>Contenu interdit ou illégal</option><option>Annonce frauduleuse ou arnaque</option><option>Fausse information</option><option>Produit contrefait</option><option>Annonce en double</option><option>Autre</option>
+</select></div>
+<div class="form-group"><label for="reportDetails">Explication complémentaire (facultatif)</label><textarea id="reportDetails" maxlength="1000" placeholder="Explique brièvement le problème..."></textarea></div>
 <button class="btn btn-blue full-width" id="reportSubmitButton" type="submit">Envoyer le signalement</button>
 </form>
 </div>
 </div>
 
-<!-- ESPACE ADMINISTRATEUR -->
+<!-- ADMINISTRATION -->
 <div class="modal" id="adminModal">
 <div class="modal-content admin-modal-content">
 <button class="close-modal" onclick="closeAdminPanel()">×</button>
 <h2>⚙ Administration DIAAY-MA</h2>
-<p class="admin-intro">Gestion des signalements et modération des annonces de la marketplace.</p>
+<p class="admin-intro">Gestion des signalements et modération des annonces.</p>
 <div id="adminError" class="admin-error"></div>
 <div id="adminSuccess" class="admin-success"></div>
 <div class="admin-stats">
-<div class="admin-stat"><strong id="adminTotal">0</strong><span>Signalements affichés</span></div>
+<div class="admin-stat"><strong id="adminTotal">0</strong><span>Signalements</span></div>
 <div class="admin-stat"><strong id="adminPending">0</strong><span>En attente</span></div>
 <div class="admin-stat"><strong id="adminProcessed">0</strong><span>Traités</span></div>
 </div>
-<div class="admin-toolbar">
-<strong>Liste des signalements</strong>
-<button class="btn btn-light" onclick="loadAdminReports()">↻ Actualiser</button>
-</div>
-<div id="adminReportsList">
-<div class="admin-empty">Chargement des signalements...</div>
-</div>
+<div class="admin-toolbar"><strong>Liste des signalements</strong><button class="btn btn-light" onclick="loadAdminReports()">↻ Actualiser</button></div>
+<div id="adminReportsList"><div class="admin-empty">Chargement...</div></div>
 </div>
 </div>
 
 <script>
+"use strict";
+
 const API_URL="";
 const TOKEN_KEY="diaay_ma_token";
 const USER_KEY="diaay_ma_user";
@@ -358,452 +293,265 @@ let activeCategory="";
 let currentAccount=null;
 let reportingProductId=null;
 let adminReports=[];
+let favoriteIds=new Set();
+let favoritesOnly=false;
 
+function byId(id){return document.getElementById(id)}
+function getToken(){return localStorage.getItem(TOKEN_KEY)}
+function authHeaders(json=true){
+const headers={};
+if(json)headers["Content-Type"]="application/json";
+if(getToken())headers.Authorization="Bearer "+getToken();
+return headers;
+}
+async function readResponse(response){
+const result=await response.json().catch(()=>({}));
+if(!response.ok)throw new Error(result.error||result.message||"Une erreur est survenue.");
+return result;
+}
 function showMessage(id,message){
-const element=document.getElementById(id);
-element.textContent=message;
-element.style.display="block";
+const el=byId(id);el.textContent=message;el.style.display="block";
 }
 function hideMessage(id){
-const element=document.getElementById(id);
-element.textContent="";
-element.style.display="none";
+const el=byId(id);el.textContent="";el.style.display="none";
 }
 function formatPrice(price){
-const number=Number(price);
-if(!Number.isFinite(number))return "Prix à négocier";
-return number.toLocaleString("fr-FR")+" FCFA";
+const n=Number(price);
+return Number.isFinite(n)?n.toLocaleString("fr-FR")+" FCFA":"Prix à négocier";
 }
-function normalizePhone(phone){
-return String(phone||"").replace(/\D/g,"");
-}
-function getProductImages(product){
-let images=[];
-if(Array.isArray(product.image_urls)){
-images=product.image_urls.filter(url=>typeof url==="string"&&url.trim());
-}
-if(images.length===0&&product.image_url)images=[product.image_url];
+function normalizePhone(phone){return String(phone||"").replace(/\D/g,"")}
+function productImages(product){
+let images=Array.isArray(product.image_urls)?product.image_urls.filter(x=>typeof x==="string"&&x.trim()):[];
+if(!images.length&&product.image_url)images=[product.image_url];
 return [...new Set(images)].slice(0,3);
 }
-function getToken(){
-return localStorage.getItem(TOKEN_KEY);
-}
-function adminHeaders(){
-return {
-"Content-Type":"application/json",
-"Authorization":"Bearer "+getToken()
-};
-}
+function productId(product){return String(product.id)}
+function closeModal(id){byId(id).classList.remove("open")}
 
-// =====================================
-// CHARGEMENT DES ANNONCES
-// =====================================
-
+/* ANNONCES */
 async function loadProducts(){
-const grid=document.getElementById("productsGrid");
+const grid=byId("productsGrid");
 grid.innerHTML='<div class="empty-state">Chargement des annonces...</div>';
 try{
 const response=await fetch(API_URL+"/api/products");
-if(!response.ok)throw new Error("Erreur de chargement");
-const result=await response.json();
-allProducts=Array.isArray(result)?result:[];
+const result=await readResponse(response);
+allProducts=Array.isArray(result)?result:(Array.isArray(result.produits)?result.produits:[]);
 displayProducts();
 }catch(error){
 grid.innerHTML='<div class="empty-state">Impossible de charger les annonces. Réessaie dans quelques instants.</div>';
 }
 }
-
 function filterCategory(category,button){
 activeCategory=category;
-document.querySelectorAll(".category").forEach(item=>item.classList.remove("active"));
+document.querySelectorAll(".category").forEach(x=>x.classList.remove("active"));
 if(button)button.classList.add("active");
+favoritesOnly=false;
+byId("productsHeading").textContent="Dernières annonces";
 displayProducts();
 }
-
-// =====================================
-// AFFICHAGE DES ANNONCES
-// =====================================
-
 function displayProducts(){
-const grid=document.getElementById("productsGrid");
-const search=document.getElementById("searchInput").value.toLowerCase().trim();
-
-const filtered=allProducts.filter(product=>{
-const name=String(product.nom||"").toLowerCase();
-const description=String(product.description||"").toLowerCase();
-const category=String(product.categorie||"");
-const searchMatch=!search||name.includes(search)||description.includes(search)||category.toLowerCase().includes(search);
-const categoryMatch=!activeCategory||category.toLowerCase()===activeCategory.toLowerCase();
-return searchMatch&&categoryMatch;
+const grid=byId("productsGrid");
+const search=byId("searchInput").value.toLowerCase().trim();
+const filtered=allProducts.filter(p=>{
+const name=String(p.nom||"").toLowerCase();
+const description=String(p.description||"").toLowerCase();
+const category=String(p.categorie||"");
+const matchesSearch=!search||name.includes(search)||description.includes(search)||category.toLowerCase().includes(search);
+const matchesCategory=!activeCategory||category.toLowerCase()===activeCategory.toLowerCase();
+const matchesFavorite=!favoritesOnly||favoriteIds.has(productId(p));
+return matchesSearch&&matchesCategory&&matchesFavorite;
 });
-
 grid.innerHTML="";
-if(filtered.length===0){
-grid.innerHTML='<div class="empty-state">Aucune annonce trouvée pour le moment.</div>';
+if(!filtered.length){
+grid.innerHTML='<div class="empty-state">'+(favoritesOnly?"Tu n'as pas encore de favoris.":"Aucune annonce trouvée pour le moment.")+'</div>';
 return;
 }
-
 filtered.forEach(product=>{
-const card=document.createElement("article");
-card.className="product-card";
-const images=getProductImages(product);
-const gallery=document.createElement("div");
-gallery.className="product-gallery";
-
-if(images.length===0){
-const placeholder=document.createElement("div");
-placeholder.className="no-photo";
-placeholder.textContent="📦";
-gallery.appendChild(placeholder);
+const card=document.createElement("article");card.className="product-card";
+const images=productImages(product);
+const gallery=document.createElement("div");gallery.className="product-gallery";
+if(!images.length){
+const placeholder=document.createElement("div");placeholder.className="no-photo";placeholder.textContent="📦";gallery.appendChild(placeholder);
 }else{
-let currentImage=0;
-const image=document.createElement("img");
-image.className="product-image";
-image.alt=product.nom||"Produit";
-image.loading="lazy";
-image.src=images[0];
-image.onerror=function(){
-this.style.display="none";
-if(!gallery.querySelector(".no-photo")){
-const placeholder=document.createElement("div");
-placeholder.className="no-photo";
-placeholder.textContent="📦";
-gallery.insertBefore(placeholder,gallery.firstChild);
-}
-};
+let index=0;
+const image=document.createElement("img");image.className="product-image";image.alt=product.nom||"Produit";image.loading="lazy";image.src=images[0];
+image.onerror=function(){this.style.display="none";if(!gallery.querySelector(".no-photo")){const p=document.createElement("div");p.className="no-photo";p.textContent="📦";gallery.insertBefore(p,gallery.firstChild)}};
 gallery.appendChild(image);
-
 if(images.length>1){
-const previous=document.createElement("button");
-previous.type="button";
-previous.className="gallery-button gallery-prev";
-previous.textContent="‹";
-previous.setAttribute("aria-label","Photo précédente");
-const next=document.createElement("button");
-next.type="button";
-next.className="gallery-button gallery-next";
-next.textContent="›";
-next.setAttribute("aria-label","Photo suivante");
-const count=document.createElement("span");
-count.className="gallery-count";
-count.textContent="1 / "+images.length;
-function changeImage(direction){
-currentImage=(currentImage+direction+images.length)%images.length;
-image.src=images[currentImage];
-count.textContent=(currentImage+1)+" / "+images.length;
-}
-previous.addEventListener("click",()=>changeImage(-1));
-next.addEventListener("click",()=>changeImage(1));
-gallery.appendChild(previous);
-gallery.appendChild(next);
-gallery.appendChild(count);
+const prev=document.createElement("button");prev.type="button";prev.className="gallery-button gallery-prev";prev.textContent="‹";prev.setAttribute("aria-label","Photo précédente");
+const next=document.createElement("button");next.type="button";next.className="gallery-button gallery-next";next.textContent="›";next.setAttribute("aria-label","Photo suivante");
+const count=document.createElement("span");count.className="gallery-count";count.textContent="1 / "+images.length;
+function change(d){index=(index+d+images.length)%images.length;image.src=images[index];count.textContent=(index+1)+" / "+images.length}
+prev.addEventListener("click",()=>change(-1));next.addEventListener("click",()=>change(1));
+gallery.append(prev,next,count);
 }
 }
-
-const info=document.createElement("div");
-info.className="product-info";
-const category=document.createElement("div");
-category.className="product-category";
-category.textContent=product.categorie||"Autres";
-const name=document.createElement("h3");
-name.textContent=product.nom||"Produit";
-const description=document.createElement("p");
-description.textContent=product.description||"Aucune description.";
-const price=document.createElement("div");
-price.className="product-price";
-price.textContent=formatPrice(product.prix);
-const actions=document.createElement("div");
-actions.className="product-actions";
-const contact=document.createElement("a");
-contact.className="btn btn-blue";
-contact.style.display="block";
-contact.style.textAlign="center";
-contact.style.textDecoration="none";
-contact.style.color="white";
-contact.textContent="Contacter";
+const info=document.createElement("div");info.className="product-info";
+const category=document.createElement("div");category.className="product-category";category.textContent=product.categorie||"Autres";
+const name=document.createElement("h3");name.textContent=product.nom||"Produit";
+const description=document.createElement("p");description.className="product-description";description.textContent=product.description||"Aucune description.";
+const price=document.createElement("div");price.className="product-price";price.textContent=formatPrice(product.prix);
+const actions=document.createElement("div");actions.className="product-actions";
+const contact=document.createElement("a");contact.className="btn btn-blue";contact.style.color="#fff";contact.textContent="Contacter";
 const phone=normalizePhone(product.telephone_vendeur);
-
 if(phone.length>=8){
-const whatsappNumber=phone.startsWith("221")?phone:"221"+phone;
-const message=encodeURIComponent("Bonjour, je suis intéressé par votre annonce : "+(product.nom||""));
-contact.href="https://wa.me/"+whatsappNumber+"?text="+message;
-contact.target="_blank";
-contact.rel="noopener noreferrer";
+const wa=phone.startsWith("221")?phone:"221"+phone;
+contact.href="https://wa.me/"+wa+"?text="+encodeURIComponent("Bonjour, je suis intéressé par votre annonce : "+(product.nom||""));
+contact.target="_blank";contact.rel="noopener noreferrer";
 }else{
-contact.href="#";
-contact.addEventListener("click",event=>{
-event.preventDefault();
-alert("Le vendeur n'a pas renseigné de numéro de contact.");
-});
+contact.href="#";contact.addEventListener("click",e=>{e.preventDefault();alert("Le vendeur n'a pas renseigné de numéro de contact.")});
 }
 actions.appendChild(contact);
-
-const reportButton=document.createElement("button");
-reportButton.type="button";
-reportButton.className="report-button";
-reportButton.textContent="⚑ Signaler cette annonce";
-reportButton.addEventListener("click",()=>openReportModal(product.id,product));
-
-info.appendChild(category);
-info.appendChild(name);
-info.appendChild(description);
-info.appendChild(price);
-info.appendChild(actions);
-info.appendChild(reportButton);
-card.appendChild(gallery);
-card.appendChild(info);
-grid.appendChild(card);
+const favorite=document.createElement("button");favorite.type="button";favorite.className="favorite-button"+(favoriteIds.has(productId(product))?" is-favorite":"");
+favorite.textContent=favoriteIds.has(productId(product))?"♥ Favori":"♡ Favoris";
+favorite.addEventListener("click",()=>toggleFavorite(product.id));
+const report=document.createElement("button");report.type="button";report.className="report-button";report.textContent="⚑ Signaler cette annonce";
+report.addEventListener("click",()=>openReportModal(product.id,product));
+info.append(category,name,description,price,actions,favorite,report);
+card.append(gallery,info);grid.appendChild(card);
 });
 }
 
-// =====================================
-// SIGNALEMENT D'UNE ANNONCE
-// =====================================
+/* FAVORIS */
+async function loadFavorites(){
+if(!getToken()){favoriteIds.clear();return}
+try{
+const response=await fetch(API_URL+"/api/favorites",{headers:authHeaders(false)});
+const result=await readResponse(response);
+const rows=Array.isArray(result.favoris)?result.favoris:[];
+favoriteIds=new Set(rows.map(x=>String(x.id)));
+}catch(error){
+console.warn("Chargement des favoris :",error.message);
+}
+}
+async function toggleFavorite(id){
+if(!getToken()){
+openAccountModal();showAccountTab("login");
+showMessage("accountError","Connecte-toi pour ajouter une annonce aux favoris.");
+return;
+}
+const key=String(id);
+const already=favoriteIds.has(key);
+try{
+const response=await fetch(API_URL+"/api/products/"+encodeURIComponent(id)+"/favorite",{
+method:already?"DELETE":"POST",headers:authHeaders(false)
+});
+await readResponse(response);
+if(already)favoriteIds.delete(key);else favoriteIds.add(key);
+displayProducts();
+}catch(error){alert(error.message||"Impossible de modifier les favoris.")}
+}
+async function showFavorites(){
+if(!getToken()){
+openAccountModal();showAccountTab("login");
+showMessage("accountError","Connecte-toi pour consulter tes favoris.");
+return;
+}
+await loadFavorites();
+favoritesOnly=true;activeCategory="";
+document.querySelectorAll(".category").forEach(x=>x.classList.remove("active"));
+byId("productsHeading").textContent="Mes annonces favorites";
+displayProducts();
+window.scrollTo({top:document.querySelector("main").offsetTop,behavior:"smooth"});
+}
 
-function openReportModal(productId,product){
+/* SIGNALEMENT */
+function openReportModal(id,product){
 if(!currentAccount||!getToken()){
-openAccountModal();
-showAccountTab("login");
-showMessage("accountError","Connecte-toi pour pouvoir signaler une annonce.");
+openAccountModal();showAccountTab("login");
+showMessage("accountError","Connecte-toi pour signaler une annonce.");
 return;
 }
 if(product&&product.utilisateur_id!=null&&currentAccount.id!=null&&String(product.utilisateur_id)===String(currentAccount.id)){
-alert("Tu ne peux pas signaler ta propre annonce.");
-return;
+alert("Tu ne peux pas signaler ta propre annonce.");return;
 }
-reportingProductId=productId;
-document.getElementById("reportForm").reset();
-hideMessage("reportError");
-hideMessage("reportSuccess");
-document.getElementById("reportSubmitButton").disabled=false;
-document.getElementById("reportSubmitButton").textContent="Envoyer le signalement";
-document.getElementById("reportModal").classList.add("open");
+reportingProductId=id;byId("reportForm").reset();
+hideMessage("reportError");hideMessage("reportSuccess");
+byId("reportSubmitButton").disabled=false;
+byId("reportSubmitButton").textContent="Envoyer le signalement";
+byId("reportModal").classList.add("open");
 }
-function closeReportModal(){
-document.getElementById("reportModal").classList.remove("open");
-reportingProductId=null;
-}
-
-document.getElementById("reportForm").addEventListener("submit",async function(event){
-event.preventDefault();
-hideMessage("reportError");
-hideMessage("reportSuccess");
-const token=getToken();
-const motif=document.getElementById("reportReason").value;
-const details=document.getElementById("reportDetails").value.trim();
-const button=document.getElementById("reportSubmitButton");
-if(!token||!currentAccount){
-showMessage("reportError","Connecte-toi avant d'envoyer un signalement.");
-return;
-}
-if(!reportingProductId){
-showMessage("reportError","Annonce introuvable. Ferme cette fenêtre et réessaie.");
-return;
-}
-if(!motif){
-showMessage("reportError","Choisis un motif de signalement.");
-return;
-}
-button.disabled=true;
-button.textContent="Envoi en cours...";
+function closeReportModal(){closeModal("reportModal");reportingProductId=null}
+byId("reportForm").addEventListener("submit",async e=>{
+e.preventDefault();hideMessage("reportError");hideMessage("reportSuccess");
+if(!getToken()||!currentAccount){showMessage("reportError","Connecte-toi avant d'envoyer un signalement.");return}
+if(!reportingProductId){showMessage("reportError","Annonce introuvable. Réessaie.");return}
+const button=byId("reportSubmitButton");button.disabled=true;button.textContent="Envoi en cours...";
 try{
 const response=await fetch(API_URL+"/api/products/"+encodeURIComponent(reportingProductId)+"/report",{
-method:"POST",
-headers:adminHeaders(),
-body:JSON.stringify({motif:motif,details:details})
+method:"POST",headers:authHeaders(),body:JSON.stringify({motif:byId("reportReason").value,details:byId("reportDetails").value.trim()})
 });
-const result=await response.json().catch(()=>({}));
-if(!response.ok)throw new Error(result.error||"Impossible d'envoyer le signalement.");
-showMessage("reportSuccess",result.message||"Merci. Ton signalement a été envoyé.");
-document.getElementById("reportForm").reset();
+const result=await readResponse(response);
+showMessage("reportSuccess",result.message||"Signalement envoyé.");
 button.textContent="Signalement envoyé";
-setTimeout(closeReportModal,1800);
-}catch(error){
-showMessage("reportError",error.message||"Une erreur est survenue.");
-button.disabled=false;
-button.textContent="Envoyer le signalement";
-}
+setTimeout(closeReportModal,1500);
+}catch(error){showMessage("reportError",error.message);button.disabled=false;button.textContent="Envoyer le signalement"}
 });
 
-// =====================================
-// FORMULAIRE VENDEUR
-// =====================================
-
+/* PUBLICATION */
 function openSellerForm(){
-if(!currentAccount){
-openAccountModal();
-showAccountTab("login");
-alert("Connecte-toi à ton compte vendeur pour publier une annonce.");
-return;
+if(!currentAccount){openAccountModal();showAccountTab("login");showMessage("accountError","Connecte-toi à ton compte vendeur pour publier.");return}
+if(currentAccount.role!=="vendeur"){alert("La publication est réservée aux comptes vendeurs.");return}
+byId("sellerModal").classList.add("open");hideMessage("formError");hideMessage("formSuccess");
+byId("sellerPhone").value=currentAccount.telephone||"";
 }
-if(currentAccount.role!=="vendeur"){
-alert("La publication est réservée aux comptes vendeurs. Ton compte actuel est un compte acheteur.");
-return;
-}
-document.getElementById("sellerModal").classList.add("open");
-hideMessage("formError");
-hideMessage("formSuccess");
-document.getElementById("sellerPhone").value=currentAccount.telephone||"";
-}
-function closeSellerForm(){
-document.getElementById("sellerModal").classList.remove("open");
-}
-
-// =====================================
-// APERÇU DES PHOTOS
-// =====================================
-
-document.getElementById("productPhotos").addEventListener("change",function(){
-const files=Array.from(this.files||[]);
-const preview=document.getElementById("photoPreviews");
-preview.innerHTML="";
-if(files.length>3){
-alert("Tu peux sélectionner 3 photos maximum.");
-this.value="";
-return;
-}
-const allowed=["image/jpeg","image/png","image/webp"];
+function closeSellerForm(){closeModal("sellerModal")}
+byId("productPhotos").addEventListener("change",function(){
+const files=Array.from(this.files||[]);const preview=byId("photoPreviews");preview.innerHTML="";
+if(files.length>3){alert("3 photos maximum.");this.value="";return}
 for(const file of files){
-if(!allowed.includes(file.type)){
-alert("Format non accepté. Choisis JPG, PNG ou WebP.");
-this.value="";
-preview.innerHTML="";
-return;
+if(!["image/jpeg","image/png","image/webp"].includes(file.type)){alert("Format accepté : JPG, PNG ou WebP.");this.value="";preview.innerHTML="";return}
+if(file.size>5*1024*1024){alert("Chaque photo doit faire 5 Mo maximum.");this.value="";preview.innerHTML="";return}
 }
-if(file.size>5*1024*1024){
-alert("Chaque photo ne doit pas dépasser 5 Mo.");
-this.value="";
-preview.innerHTML="";
-return;
-}
-}
-files.forEach((file,index)=>{
-const item=document.createElement("div");
-item.className="preview-item";
-const image=document.createElement("img");
-image.alt="Aperçu photo "+(index+1);
-image.src=URL.createObjectURL(file);
-const number=document.createElement("span");
-number.textContent="Photo "+(index+1);
-item.appendChild(image);
-item.appendChild(number);
-preview.appendChild(item);
+files.forEach((file,i)=>{
+const item=document.createElement("div");item.className="preview-item";
+const img=document.createElement("img");img.alt="Aperçu photo "+(i+1);img.src=URL.createObjectURL(file);
+const label=document.createElement("span");label.textContent="Photo "+(i+1);
+item.append(img,label);preview.appendChild(item);
 });
 });
-
-// =====================================
-// PUBLICATION
-// =====================================
-
-document.getElementById("productForm").addEventListener("submit",async function(event){
-event.preventDefault();
-hideMessage("formError");
-hideMessage("formSuccess");
-const button=document.getElementById("publishButton");
-const token=getToken();
-if(!token||!currentAccount||currentAccount.role!=="vendeur"){
-showMessage("formError","Connecte-toi avec un compte vendeur pour publier.");
-return;
-}
-const name=document.getElementById("productName").value.trim();
-const description=document.getElementById("productDescription").value.trim();
-const price=document.getElementById("productPrice").value;
-const category=document.getElementById("productCategory").value;
-const phone=document.getElementById("sellerPhone").value.trim();
-const photos=Array.from(document.getElementById("productPhotos").files||[]);
-const imageUrl=document.getElementById("productImageUrl").value.trim();
-
-if(!name||!price||!category||!phone){
-showMessage("formError","Remplis les champs obligatoires.");
-return;
-}
-if(photos.length>3){
-showMessage("formError","Tu peux ajouter 3 photos maximum.");
-return;
-}
-if(photos.length>0&&imageUrl){
-showMessage("formError","Choisis soit des photos, soit un lien d'image, pas les deux.");
-return;
-}
-for(const photo of photos){
-if(photo.size>5*1024*1024){
-showMessage("formError","Chaque photo ne doit pas dépasser 5 Mo.");
-return;
-}
-}
-if(imageUrl){
-try{
-const url=new URL(imageUrl);
-if(!["http:","https:"].includes(url.protocol))throw new Error("Lien invalide");
-}catch(error){
-showMessage("formError","Le lien d'image doit être une adresse HTTP ou HTTPS valide.");
-return;
-}
-}
+byId("productForm").addEventListener("submit",async e=>{
+e.preventDefault();hideMessage("formError");hideMessage("formSuccess");
+const button=byId("publishButton");
+if(!getToken()||!currentAccount||currentAccount.role!=="vendeur"){showMessage("formError","Connecte-toi avec un compte vendeur.");return}
+const name=byId("productName").value.trim();
+const description=byId("productDescription").value.trim();
+const price=byId("productPrice").value;
+const category=byId("productCategory").value;
+const phone=byId("sellerPhone").value.trim();
+const photos=Array.from(byId("productPhotos").files||[]);
+const imageUrl=byId("productImageUrl").value.trim();
+if(!name||!price||Number(price)<=0||!category||!phone){showMessage("formError","Vérifie les champs obligatoires et le prix.");return}
+if(photos.length>3){showMessage("formError","3 photos maximum.");return}
+if(photos.length&&imageUrl){showMessage("formError","Choisis des photos ou un lien d'image, pas les deux.");return}
+if(imageUrl){try{const u=new URL(imageUrl);if(!["http:","https:"].includes(u.protocol))throw Error()}catch(e){showMessage("formError","Lien d'image invalide.");return}}
 const data=new FormData();
-data.append("nom",name);
-data.append("description",description);
-data.append("prix",price);
-data.append("categorie",category);
-data.append("telephone_vendeur",phone);
-photos.forEach(photo=>data.append("photos",photo));
-if(photos.length===0&&imageUrl)data.append("image_url",imageUrl);
-button.disabled=true;
-button.textContent="Publication en cours...";
+data.append("nom",name);data.append("description",description);data.append("prix",price);
+data.append("categorie",category);data.append("telephone_vendeur",phone);
+photos.forEach(file=>data.append("photos",file));
+if(!photos.length&&imageUrl)data.append("image_url",imageUrl);
+button.disabled=true;button.textContent="Publication en cours...";
 try{
-const response=await fetch(API_URL+"/api/products",{
-method:"POST",
-headers:{"Authorization":"Bearer "+token},
-body:data
-});
-const result=await response.json();
-if(!response.ok)throw new Error(result.error||"La publication a échoué.");
-showMessage("formSuccess","Ton annonce a été publiée avec succès !");
-document.getElementById("productForm").reset();
-document.getElementById("photoPreviews").innerHTML="";
-await loadProducts();
-setTimeout(closeSellerForm,1500);
-}catch(error){
-showMessage("formError",error.message||"Erreur lors de la publication.");
-}finally{
-button.disabled=false;
-button.textContent="Publier mon annonce";
-}
+const response=await fetch(API_URL+"/api/products",{method:"POST",headers:{"Authorization":"Bearer "+getToken()},body:data});
+const result=await readResponse(response);
+showMessage("formSuccess",result.message||"Annonce publiée avec succès !");
+byId("productForm").reset();byId("photoPreviews").innerHTML="";
+await loadProducts();setTimeout(closeSellerForm,1200);
+}catch(error){showMessage("formError",error.message||"La publication a échoué.")}
+finally{button.disabled=false;button.textContent="Publier mon annonce"}
 });
 
-// =====================================
-// COMPTE
-// =====================================
-
-function openAccountModal(){
-document.getElementById("accountModal").classList.add("open");
-hideMessage("accountError");
-hideMessage("accountSuccess");
-updateAccountDisplay();
-}
-function closeAccountModal(){
-document.getElementById("accountModal").classList.remove("open");
-}
+/* COMPTE */
+function openAccountModal(){byId("accountModal").classList.add("open");hideMessage("accountError");hideMessage("accountSuccess");updateAccountDisplay()}
+function closeAccountModal(){closeModal("accountModal")}
 function showAccountTab(tab){
-hideMessage("accountError");
-hideMessage("accountSuccess");
-const loginForm=document.getElementById("loginForm");
-const registerForm=document.getElementById("registerForm");
-const loginTab=document.getElementById("loginTab");
-const registerTab=document.getElementById("registerTab");
-if(tab==="register"){
-loginForm.style.display="none";
-registerForm.style.display="block";
-loginTab.classList.remove("active");
-registerTab.classList.add("active");
-}else{
-loginForm.style.display="block";
-registerForm.style.display="none";
-loginTab.classList.add("active");
-registerTab.classList.remove("active");
+hideMessage("accountError");hideMessage("accountSuccess");
+const login=tab!=="register";
+byId("loginForm").style.display=login?"block":"none";
+byId("registerForm").style.display=login?"none":"block";
+byId("loginTab").classList.toggle("active",login);
+byId("registerTab").classList.toggle("active",!login);
 }
-}
-
 function saveAccount(data){
 if(!data||!data.token||!data.user)throw new Error("Réponse du serveur incomplète.");
 localStorage.setItem(TOKEN_KEY,data.token);
@@ -811,393 +559,174 @@ localStorage.setItem(USER_KEY,JSON.stringify(data.user));
 currentAccount=data.user;
 updateAccountDisplay();
 checkAdminAccess();
+loadFavorites().then(displayProducts);
 }
-
 function updateAccountDisplay(){
-const status=document.getElementById("accountStatus");
-const tabs=document.getElementById("accountTabs");
-const loginForm=document.getElementById("loginForm");
-const registerForm=document.getElementById("registerForm");
-const loggedAccount=document.getElementById("loggedAccount");
-
-if(currentAccount){
-status.style.display="block";
-status.textContent="Connecté : "+(currentAccount.nom||"Utilisateur");
-tabs.style.display="none";
-loginForm.style.display="none";
-registerForm.style.display="none";
-loggedAccount.style.display="block";
-document.getElementById("loggedName").textContent="Nom : "+(currentAccount.nom||"");
-document.getElementById("loggedPhone").textContent="Téléphone : "+(currentAccount.telephone||"");
-document.getElementById("loggedRole").textContent="Compte : "+(currentAccount.role==="vendeur"?"Vendeur":"Acheteur");
+const connected=!!currentAccount;
+byId("accountStatus").style.display=connected?"block":"none";
+byId("accountTabs").style.display=connected?"none":"flex";
+byId("loginForm").style.display="none";
+byId("registerForm").style.display="none";
+byId("loggedAccount").style.display=connected?"block":"none";
+if(connected){
+byId("accountStatus").textContent="Connecté : "+(currentAccount.nom||"Utilisateur");
+byId("loggedName").textContent="Nom : "+(currentAccount.nom||"");
+byId("loggedPhone").textContent="Téléphone : "+(currentAccount.telephone||"");
+byId("loggedRole").textContent="Compte : "+(currentAccount.role==="vendeur"?"Vendeur":"Acheteur");
 }else{
-status.style.display="none";
-tabs.style.display="flex";
-loggedAccount.style.display="none";
+byId("adminHeaderButton").style.display="none";
 showAccountTab("login");
-document.getElementById("adminHeaderButton").style.display="none";
 }
 }
-
-// =====================================
-// VÉRIFICATION ADMINISTRATEUR
-// =====================================
-
-async function checkAdminAccess(){
-const button=document.getElementById("adminHeaderButton");
-button.style.display="none";
-const token=getToken();
-if(!token||!currentAccount)return false;
-
+byId("registerForm").addEventListener("submit",async e=>{
+e.preventDefault();hideMessage("accountError");hideMessage("accountSuccess");
+const button=e.currentTarget.querySelector("button[type=submit]");
+const old=button.textContent;button.disabled=true;button.textContent="Création en cours...";
 try{
-const response=await fetch(API_URL+"/api/admin/me",{
-method:"GET",
-headers:{"Authorization":"Bearer "+token}
+const response=await fetch(API_URL+"/api/auth/register",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
+nom:byId("registerName").value.trim(),telephone:byId("registerPhone").value.trim(),
+mot_de_passe:byId("registerPassword").value,role:byId("registerRole").value
+})});
+saveAccount(await readResponse(response));
+showMessage("accountSuccess","Ton compte a été créé avec succès.");
+}catch(error){showMessage("accountError",error.message)}
+finally{button.disabled=false;button.textContent=old}
 });
-if(!response.ok)return false;
-button.style.display="inline-block";
-return true;
-}catch(error){
-button.style.display="none";
-return false;
-}
-}
-
-// =====================================
-// TABLEAU DE BORD ADMINISTRATEUR
-// =====================================
-
-function openAdminPanel(){
-if(!getToken()){
-alert("Connecte-toi pour accéder à l'administration.");
-return;
-}
-document.getElementById("adminModal").classList.add("open");
-hideAdminMessages();
-loadAdminReports();
-}
-function closeAdminPanel(){
-document.getElementById("adminModal").classList.remove("open");
-}
-function showAdminError(message){
-const element=document.getElementById("adminError");
-element.textContent=message;
-element.style.display="block";
-}
-function showAdminSuccess(message){
-const element=document.getElementById("adminSuccess");
-element.textContent=message;
-element.style.display="block";
-}
-function hideAdminMessages(){
-document.getElementById("adminError").style.display="none";
-document.getElementById("adminSuccess").style.display="none";
-}
-function safeText(value){
-return value===null||value===undefined||value===""?"Non renseigné":String(value);
-}
-function getReportProductName(report){
-return report.produit_nom||report.nom_produit||report.product_name||
-(report.produit&&report.produit.nom)||"Annonce";
-}
-function getReportUserName(report){
-return report.utilisateur_nom||report.reporter_nom||report.nom_utilisateur||
-(report.utilisateur&&report.utilisateur.nom)||"Utilisateur";
-}
-function getReportDate(report){
-if(!report.created_at)return "Date non disponible";
-const date=new Date(report.created_at);
-return Number.isNaN(date.getTime())?"Date non disponible":date.toLocaleString("fr-FR");
-}
-function statusLabel(status){
-if(status==="examine")return "Examiné";
-if(status==="rejete")return "Rejeté";
-return "En attente";
-}
-function statusClass(status){
-if(status==="examine")return "status-examined";
-if(status==="rejete")return "status-rejected";
-return "status-pending";
-}
-
-async function loadAdminReports(){
-const list=document.getElementById("adminReportsList");
-list.innerHTML='<div class="admin-empty">Chargement des signalements...</div>';
-hideAdminMessages();
+byId("loginForm").addEventListener("submit",async e=>{
+e.preventDefault();hideMessage("accountError");hideMessage("accountSuccess");
+const button=e.currentTarget.querySelector("button[type=submit]");
+const old=button.textContent;button.disabled=true;button.textContent="Connexion...";
 try{
-const response=await fetch(API_URL+"/api/admin/reports",{
-method:"GET",
-headers:{"Authorization":"Bearer "+getToken()}
+const response=await fetch(API_URL+"/api/auth/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
+telephone:byId("loginPhone").value.trim(),mot_de_passe:byId("loginPassword").value
+})});
+saveAccount(await readResponse(response));
+showMessage("accountSuccess","Connexion réussie.");
+}catch(error){showMessage("accountError",error.message)}
+finally{button.disabled=false;button.textContent=old}
 });
-const result=await response.json().catch(()=>({}));
-if(!response.ok){
-if(response.status===401||response.status===403){
-document.getElementById("adminHeaderButton").style.display="none";
-throw new Error(result.error||"Accès administrateur refusé. Vérifie ton compte.");
-}
-throw new Error(result.error||"Impossible de charger les signalements.");
-}
-adminReports=Array.isArray(result)?result:
-Array.isArray(result.signalements)?result.signalements:
-Array.isArray(result.reports)?result.reports:
-Array.isArray(result.items)?result.items:[];
-renderAdminReports();
-}catch(error){
-list.innerHTML='<div class="admin-empty">Impossible de charger les signalements.</div>';
-showAdminError(error.message||"Une erreur est survenue.");
-}
-}
-
-function renderAdminReports(){
-const list=document.getElementById("adminReportsList");
-const pending=adminReports.filter(item=>(item.statut||"en_attente")==="en_attente").length;
-document.getElementById("adminTotal").textContent=adminReports.length;
-document.getElementById("adminPending").textContent=pending;
-document.getElementById("adminProcessed").textContent=adminReports.length-pending;
-
-list.innerHTML="";
-if(adminReports.length===0){
-list.innerHTML='<div class="admin-empty">Aucun signalement pour le moment. Les nouveaux signalements apparaîtront ici.</div>';
-return;
-}
-
-adminReports.forEach(report=>{
-const card=document.createElement("article");
-card.className="report-card";
-
-const title=document.createElement("h3");
-title.textContent=getReportProductName(report);
-card.appendChild(title);
-
-const meta=document.createElement("div");
-meta.className="report-meta";
-meta.textContent="Signalé par : "+getReportUserName(report)+
-" • Date : "+getReportDate(report)+
-" • Annonce n° "+safeText(report.produit_id);
-card.appendChild(meta);
-
-const reason=document.createElement("div");
-reason.className="report-reason";
-reason.textContent="Motif : "+safeText(report.motif);
-card.appendChild(reason);
-
-const details=document.createElement("div");
-details.className="report-details";
-details.textContent="Détails : "+safeText(report.details);
-card.appendChild(details);
-
-const status=document.createElement("span");
-status.className="report-status "+statusClass(report.statut||"en_attente");
-status.textContent=statusLabel(report.statut||"en_attente");
-card.appendChild(status);
-
-const actions=document.createElement("div");
-actions.className="admin-actions";
-
-if((report.statut||"en_attente")==="en_attente"){
-const examine=document.createElement("button");
-examine.type="button";
-examine.className="btn btn-green";
-examine.textContent="✓ Marquer examiné";
-examine.addEventListener("click",()=>updateReportStatus(report.id,"examine"));
-
-const reject=document.createElement("button");
-reject.type="button";
-reject.className="btn btn-light";
-reject.textContent="Rejeter le signalement";
-reject.addEventListener("click",()=>updateReportStatus(report.id,"rejete"));
-actions.appendChild(examine);
-actions.appendChild(reject);
-}
-
-const deleteButton=document.createElement("button");
-deleteButton.type="button";
-deleteButton.className="btn btn-red";
-deleteButton.textContent="Supprimer l'annonce";
-deleteButton.addEventListener("click",()=>deleteReportedProduct(report.produit_id,getReportProductName(report)));
-actions.appendChild(deleteButton);
-
-card.appendChild(actions);
-list.appendChild(card);
-});
-}
-
-async function updateReportStatus(reportId,status){
-if(!reportId)return;
-const label=status==="examine"?"examiner":"rejeter";
-if(!confirm("Confirmer que tu souhaites "+label+" ce signalement ?"))return;
-hideAdminMessages();
-try{
-const response=await fetch(API_URL+"/api/admin/reports/"+encodeURIComponent(reportId),{
-method:"PATCH",
-headers:adminHeaders(),
-body:JSON.stringify({statut:status})
-});
-const result=await response.json().catch(()=>({}));
-if(!response.ok)throw new Error(result.error||"La modification a échoué.");
-showAdminSuccess("Le statut du signalement a été mis à jour.");
-await loadAdminReports();
-}catch(error){
-showAdminError(error.message||"Impossible de modifier le signalement.");
-}
-}
-
-async function deleteReportedProduct(productId,productName){
-if(!productId)return;
-if(!confirm("Attention : supprimer définitivement l'annonce « "+productName+" » ? Les signalements associés seront également supprimés."))return;
-hideAdminMessages();
-try{
-const response=await fetch(API_URL+"/api/admin/products/"+encodeURIComponent(productId),{
-method:"DELETE",
-headers:{"Authorization":"Bearer "+getToken()}
-});
-const result=await response.json().catch(()=>({}));
-if(!response.ok)throw new Error(result.error||"La suppression a échoué.");
-showAdminSuccess("L'annonce a été supprimée.");
-await loadAdminReports();
-await loadProducts();
-}catch(error){
-showAdminError(error.message||"Impossible de supprimer cette annonce.");
-}
-}
-
-// =====================================
-// INSCRIPTION
-// =====================================
-
-document.getElementById("registerForm").addEventListener("submit",async function(event){
-event.preventDefault();
-hideMessage("accountError");
-hideMessage("accountSuccess");
-const button=this.querySelector("button[type='submit']");
-const originalText=button.textContent;
-const payload={
-nom:document.getElementById("registerName").value.trim(),
-telephone:document.getElementById("registerPhone").value.trim(),
-mot_de_passe:document.getElementById("registerPassword").value,
-role:document.getElementById("registerRole").value
-};
-button.disabled=true;
-button.textContent="Création en cours...";
-try{
-const response=await fetch(API_URL+"/api/auth/register",{
-method:"POST",
-headers:{"Content-Type":"application/json"},
-body:JSON.stringify(payload)
-});
-const result=await response.json();
-if(!response.ok)throw new Error(result.error||"Impossible de créer le compte.");
-saveAccount(result);
-showMessage("accountSuccess","Ton compte a été créé avec succès !");
-}catch(error){
-showMessage("accountError",error.message);
-}finally{
-button.disabled=false;
-button.textContent=originalText;
-}
-});
-
-// =====================================
-// CONNEXION
-// =====================================
-
-document.getElementById("loginForm").addEventListener("submit",async function(event){
-event.preventDefault();
-hideMessage("accountError");
-hideMessage("accountSuccess");
-const button=this.querySelector("button[type='submit']");
-const originalText=button.textContent;
-const payload={
-telephone:document.getElementById("loginPhone").value.trim(),
-mot_de_passe:document.getElementById("loginPassword").value
-};
-button.disabled=true;
-button.textContent="Connexion...";
-try{
-const response=await fetch(API_URL+"/api/auth/login",{
-method:"POST",
-headers:{"Content-Type":"application/json"},
-body:JSON.stringify(payload)
-});
-const result=await response.json();
-if(!response.ok)throw new Error(result.error||"Téléphone ou mot de passe incorrect.");
-saveAccount(result);
-showMessage("accountSuccess","Connexion réussie !");
-}catch(error){
-showMessage("accountError",error.message);
-}finally{
-button.disabled=false;
-button.textContent=originalText;
-}
-});
-
-// =====================================
-// RESTAURER LA SESSION
-// =====================================
-
 async function restoreAccount(){
-const token=getToken();
-if(!token){
-currentAccount=null;
-updateAccountDisplay();
-return;
-}
+if(!getToken()){currentAccount=null;updateAccountDisplay();return}
 try{
-const response=await fetch(API_URL+"/api/auth/me",{
-headers:{"Authorization":"Bearer "+token}
-});
-if(!response.ok)throw new Error("Session expirée");
-const result=await response.json();
-if(result.user){
-currentAccount=result.user;
-localStorage.setItem(USER_KEY,JSON.stringify(result.user));
-}else{
-throw new Error("Utilisateur introuvable");
-}
+const response=await fetch(API_URL+"/api/auth/me",{headers:authHeaders(false)});
+const result=await readResponse(response);
+if(!result.user)throw new Error("Session invalide");
+currentAccount=result.user;localStorage.setItem(USER_KEY,JSON.stringify(result.user));
+updateAccountDisplay();
+await Promise.all([checkAdminAccess(),loadFavorites()]);
 }catch(error){
-localStorage.removeItem(TOKEN_KEY);
-localStorage.removeItem(USER_KEY);
-currentAccount=null;
+localStorage.removeItem(TOKEN_KEY);localStorage.removeItem(USER_KEY);
+currentAccount=null;favoriteIds.clear();updateAccountDisplay();
 }
-updateAccountDisplay();
-if(currentAccount)await checkAdminAccess();
 }
-
-// =====================================
-// DÉCONNEXION
-// =====================================
-
 function logout(){
-localStorage.removeItem(TOKEN_KEY);
-localStorage.removeItem(USER_KEY);
-currentAccount=null;
-adminReports=[];
-updateAccountDisplay();
-closeAccountModal();
-closeAdminPanel();
+localStorage.removeItem(TOKEN_KEY);localStorage.removeItem(USER_KEY);
+currentAccount=null;favoriteIds.clear();adminReports=[];
+favoritesOnly=false;updateAccountDisplay();displayProducts();
+closeAccountModal();closeAdminPanel();
 alert("Tu es déconnecté de DIAAY-MA.");
 }
 
-// =====================================
-// ÉVÉNEMENTS ET DÉMARRAGE
-// =====================================
+/* ADMINISTRATION */
+async function checkAdminAccess(){
+const button=byId("adminHeaderButton");button.style.display="none";
+if(!getToken()||!currentAccount)return false;
+try{
+const response=await fetch(API_URL+"/api/admin/me",{headers:authHeaders(false)});
+if(!response.ok)return false;
+button.style.display="inline-block";return true;
+}catch(error){return false}
+}
+function openAdminPanel(){
+if(!getToken()){alert("Connecte-toi pour accéder à l'administration.");return}
+byId("adminModal").classList.add("open");loadAdminReports();
+}
+function closeAdminPanel(){closeModal("adminModal")}
+function adminMessage(type,message){
+const error=byId("adminError"),success=byId("adminSuccess");
+error.style.display="none";success.style.display="none";
+const el=type==="error"?error:success;el.textContent=message;el.style.display="block";
+}
+function hideAdminMessages(){byId("adminError").style.display="none";byId("adminSuccess").style.display="none"}
+function safeText(value){return value===null||value===undefined||value===""?"Non renseigné":String(value)}
+function reportProductName(r){return r.produit_nom||r.nom_produit||r.product_name||(r.produit&&r.produit.nom)||"Annonce"}
+function reportUserName(r){return r.utilisateur_nom||r.reporter_nom||r.nom_utilisateur||(r.utilisateur&&r.utilisateur.nom)||"Utilisateur"}
+function reportDate(value){
+if(!value)return "Date non disponible";
+const d=new Date(value);return Number.isNaN(d.getTime())?"Date non disponible":d.toLocaleString("fr-FR");
+}
+function statusLabel(s){return s==="examine"?"Examiné":s==="rejete"?"Rejeté":"En attente"}
+function statusClass(s){return s==="examine"?"status-examined":s==="rejete"?"status-rejected":"status-pending"}
+async function loadAdminReports(){
+const list=byId("adminReportsList");list.innerHTML='<div class="admin-empty">Chargement des signalements...</div>';
+hideAdminMessages();
+try{
+const response=await fetch(API_URL+"/api/admin/reports",{headers:authHeaders(false)});
+const result=await readResponse(response);
+adminReports=Array.isArray(result.signalements)?result.signalements:
+(Array.isArray(result.reports)?result.reports:(Array.isArray(result)?result:[]));
+renderAdminReports();
+}catch(error){
+list.innerHTML='<div class="admin-empty">Impossible de charger les signalements.</div>';
+adminMessage("error",error.message||"Accès administrateur refusé.");
+}
+}
+function renderAdminReports(){
+const list=byId("adminReportsList");
+const pending=adminReports.filter(r=>(r.statut||"en_attente")==="en_attente").length;
+byId("adminTotal").textContent=adminReports.length;
+byId("adminPending").textContent=pending;
+byId("adminProcessed").textContent=adminReports.length-pending;
+list.innerHTML="";
+if(!adminReports.length){list.innerHTML='<div class="admin-empty">Aucun signalement pour le moment.</div>';return}
+adminReports.forEach(r=>{
+const card=document.createElement("article");card.className="report-card";
+const title=document.createElement("h3");title.textContent=reportProductName(r);
+const meta=document.createElement("div");meta.className="report-meta";
+meta.textContent="Signalé par : "+reportUserName(r)+" • Date : "+reportDate(r.created_at)+" • Annonce n° "+safeText(r.produit_id);
+const reason=document.createElement("div");reason.className="report-reason";reason.textContent="Motif : "+safeText(r.motif);
+const details=document.createElement("div");details.className="report-details";details.textContent="Détails : "+safeText(r.details);
+const status=document.createElement("span");status.className="report-status "+statusClass(r.statut);status.textContent=statusLabel(r.statut);
+const actions=document.createElement("div");actions.className="admin-actions";
+if((r.statut||"en_attente")==="en_attente"){
+const examine=document.createElement("button");examine.className="btn btn-green";examine.type="button";examine.textContent="✓ Marquer examiné";examine.addEventListener("click",()=>updateReportStatus(r.id,"examine"));
+const reject=document.createElement("button");reject.className="btn btn-light";reject.type="button";reject.textContent="Rejeter le signalement";reject.addEventListener("click",()=>updateReportStatus(r.id,"rejete"));
+actions.append(examine,reject);
+}
+const del=document.createElement("button");del.className="btn btn-red";del.type="button";del.textContent="Supprimer l'annonce";
+del.addEventListener("click",()=>deleteReportedProduct(r.produit_id,reportProductName(r)));
+actions.appendChild(del);card.append(title,meta,reason,details,status,actions);list.appendChild(card);
+});
+}
+async function updateReportStatus(id,status){
+if(!id||!confirm("Confirmer cette modification du signalement ?"))return;
+try{
+const response=await fetch(API_URL+"/api/admin/reports/"+encodeURIComponent(id),{
+method:"PATCH",headers:authHeaders(),body:JSON.stringify({statut:status})
+});
+const result=await readResponse(response);
+await loadAdminReports();
+adminMessage("success",result.message||"Le statut du signalement a été mis à jour.");
+}catch(error){adminMessage("error",error.message)}
+}
+async function deleteReportedProduct(id,name){
+if(!id||!confirm("Supprimer définitivement l'annonce « "+name+" » ? Les signalements associés seront également supprimés."))return;
+try{
+const response=await fetch(API_URL+"/api/admin/products/"+encodeURIComponent(id),{
+method:"DELETE",headers:authHeaders(false)
+});
+const result=await readResponse(response);
+await loadAdminReports();await loadProducts();
+adminMessage("success",result.message||"L'annonce a été supprimée.");
+}catch(error){adminMessage("error",error.message)}
+}
 
-document.getElementById("searchInput").addEventListener("input",displayProducts);
-
-document.getElementById("sellerModal").addEventListener("click",function(event){
-if(event.target===this)closeSellerForm();
+/* FERMETURE DES FENÊTRES ET DÉMARRAGE */
+byId("searchInput").addEventListener("input",displayProducts);
+["sellerModal","accountModal","reportModal","adminModal"].forEach(id=>{
+byId(id).addEventListener("click",e=>{if(e.target===byId(id))closeModal(id)});
 });
-document.getElementById("accountModal").addEventListener("click",function(event){
-if(event.target===this)closeAccountModal();
-});
-document.getElementById("reportModal").addEventListener("click",function(event){
-if(event.target===this)closeReportModal();
-});
-document.getElementById("adminModal").addEventListener("click",function(event){
-if(event.target===this)closeAdminPanel();
-});
-
-document.addEventListener("DOMContentLoaded",async function(){
+document.addEventListener("DOMContentLoaded",async()=>{
 await restoreAccount();
 await loadProducts();
 });
