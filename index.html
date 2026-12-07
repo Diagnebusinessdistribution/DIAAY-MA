@@ -10,15 +10,9 @@
 
 <style>
 :root{
---blue:#1769c2;
---dark:#104b91;
---light:#eaf3ff;
---text:#172033;
---muted:#687386;
---border:#e2e8f0;
---red:#e53935;
---green:#16834a;
---bg:#f5f7fb;
+--blue:#1769c2;--dark:#104b91;--light:#eaf3ff;
+--text:#172033;--muted:#687386;--border:#e2e8f0;
+--red:#e53935;--green:#16834a;--bg:#f5f7fb;
 --shadow:0 8px 25px rgba(20,50,90,.08)
 }
 *{box-sizing:border-box}
@@ -57,8 +51,7 @@ header{background:#fff;box-shadow:var(--shadow);position:sticky;top:0;z-index:20
 .product-image,.no-photo{width:100%;height:185px;object-fit:cover;display:block}
 .no-photo{display:flex;align-items:center;justify-content:center;font-size:55px}
 .gallery-button{position:absolute;top:50%;transform:translateY(-50%);border:0;background:rgba(0,0,0,.6);color:white;border-radius:50%;width:32px;height:32px;font-size:20px}
-.gallery-prev{left:8px}
-.gallery-next{right:8px}
+.gallery-prev{left:8px}.gallery-next{right:8px}
 .gallery-count{position:absolute;bottom:8px;right:8px;background:rgba(0,0,0,.65);color:white;padding:4px 8px;border-radius:20px;font-size:12px}
 .product-info{padding:13px}
 .product-info h3{margin:0 0 8px;font-size:16px}
@@ -110,6 +103,7 @@ footer p{color:#d5dfed;line-height:1.6}
 .report-card{border:1px solid var(--border);border-radius:12px;padding:15px;margin:12px 0;background:white}
 .report-card h3{margin:0 0 9px;font-size:17px}
 .report-meta{font-size:13px;color:var(--muted);line-height:1.7;overflow-wrap:anywhere}
+.report-seller{background:#f1f6fd;border:1px solid #dce9f8;padding:10px;border-radius:8px;margin:10px 0;font-size:13px;line-height:1.7;overflow-wrap:anywhere}
 .report-reason{font-weight:700;color:#b42318;margin:10px 0}
 .report-details{background:#f5f7fb;border-radius:8px;padding:10px;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
 .report-status{display:inline-block;border-radius:20px;padding:5px 9px;font-size:12px;font-weight:700;margin:8px 0}
@@ -161,7 +155,7 @@ footer p{color:#d5dfed;line-height:1.6}
 <p>La marketplace du Sénégal pour acheter, vendre et trouver les meilleures annonces près de chez vous.</p>
 <div class="search-box">
 <input id="searchInput" type="search" placeholder="Que recherchez-vous ?">
-<button onclick="displayProducts()">Rechercher</button>
+<button type="button" onclick="displayProducts()">Rechercher</button>
 </div>
 </div>
 </section>
@@ -196,7 +190,6 @@ footer p{color:#d5dfed;line-height:1.6}
 <small>© 2026 DIAAY-MA. Tous droits réservés.</small>
 </footer>
 
-<!-- PUBLICATION -->
 <div class="modal" id="sellerModal">
 <div class="modal-content">
 <button class="close-modal" onclick="closeSellerForm()">×</button>
@@ -227,7 +220,6 @@ footer p{color:#d5dfed;line-height:1.6}
 </div>
 </div>
 
-<!-- COMPTE -->
 <div class="modal" id="accountModal">
 <div class="modal-content">
 <button class="close-modal" onclick="closeAccountModal()">×</button>
@@ -258,7 +250,6 @@ footer p{color:#d5dfed;line-height:1.6}
 </div>
 </div>
 
-<!-- SIGNALEMENT -->
 <div class="modal" id="reportModal">
 <div class="modal-content">
 <button class="close-modal" onclick="closeReportModal()">×</button>
@@ -278,7 +269,6 @@ footer p{color:#d5dfed;line-height:1.6}
 </div>
 </div>
 
-<!-- ADMINISTRATION -->
 <div class="modal" id="adminModal">
 <div class="modal-content admin-modal-content">
 <button class="close-modal" onclick="closeAdminPanel()">×</button>
@@ -286,25 +276,21 @@ footer p{color:#d5dfed;line-height:1.6}
 <p class="admin-intro">Gestion des signalements et modération des annonces.</p>
 <div id="adminError" class="admin-error"></div>
 <div id="adminSuccess" class="admin-success"></div>
-
 <div class="admin-stats">
 <div class="admin-stat"><strong id="adminTotal">0</strong><span>Signalements</span></div>
 <div class="admin-stat"><strong id="adminPending">0</strong><span>En attente</span></div>
 <div class="admin-stat"><strong id="adminProcessed">0</strong><span>Traités</span></div>
 </div>
-
 <div class="admin-toolbar">
 <strong>Liste des signalements</strong>
 <button class="btn btn-light" onclick="loadAdminReports()">↻ Actualiser</button>
 </div>
-
 <div class="admin-filters">
 <button class="admin-filter active" data-report-filter="all" onclick="filterAdminReports('all',this)">Tous</button>
 <button class="admin-filter" data-report-filter="en_attente" onclick="filterAdminReports('en_attente',this)">En attente</button>
 <button class="admin-filter" data-report-filter="examine" onclick="filterAdminReports('examine',this)">Examinés</button>
 <button class="admin-filter" data-report-filter="rejete" onclick="filterAdminReports('rejete',this)">Rejetés</button>
 </div>
-
 <div id="adminReportsList"><div class="admin-empty">Chargement...</div></div>
 </div>
 </div>
@@ -343,19 +329,21 @@ return result;
 
 function showMessage(id,message){
 const el=byId(id);
+if(!el)return;
 el.textContent=message;
 el.style.display="block";
 }
 
 function hideMessage(id){
 const el=byId(id);
+if(!el)return;
 el.textContent="";
 el.style.display="none";
 }
 
 function formatPrice(price){
 const n=Number(price);
-return Number.isFinite(n)?n.toLocaleString("fr-FR")+" FCFA":"Prix à négocier";
+return Number.isFinite(n)&&n>0?n.toLocaleString("fr-FR")+" FCFA":"Prix à négocier";
 }
 
 function normalizePhone(phone){
@@ -363,10 +351,18 @@ return String(phone||"").replace(/\D/g,"");
 }
 
 function productImages(product){
-let images=Array.isArray(product.image_urls)
-?product.image_urls.filter(x=>typeof x==="string"&&x.trim())
-:[];
+let images=product.image_urls;
+
+if(typeof images==="string"){
+try{images=JSON.parse(images)}catch(e){images=[]}
+}
+
+if(!Array.isArray(images))images=[];
+
+images=images.filter(x=>typeof x==="string"&&x.trim());
+
 if(!images.length&&product.image_url)images=[product.image_url];
+
 return [...new Set(images)].slice(0,3);
 }
 
@@ -382,11 +378,15 @@ grid.innerHTML='<div class="empty-state">Chargement des annonces...</div>';
 try{
 const response=await fetch(API_URL+"/api/products");
 const result=await readResponse(response);
+
 allProducts=Array.isArray(result)?result:
-(Array.isArray(result.produits)?result.produits:[]);
+(Array.isArray(result.produits)?result.produits:
+(Array.isArray(result.products)?result.products:[]));
+
 displayProducts();
 }catch(error){
 grid.innerHTML='<div class="empty-state">Impossible de charger les annonces. Réessaie dans quelques instants.</div>';
+console.error("Chargement annonces :",error);
 }
 }
 
@@ -416,8 +416,7 @@ category.toLowerCase().includes(search);
 const matchesCategory=!activeCategory||
 category.toLowerCase()===activeCategory.toLowerCase();
 
-const matchesFavorite=!favoritesOnly||
-favoriteIds.has(productId(p));
+const matchesFavorite=!favoritesOnly||favoriteIds.has(productId(p));
 
 return matchesSearch&&matchesCategory&&matchesFavorite;
 });
@@ -567,8 +566,12 @@ return;
 try{
 const response=await fetch(API_URL+"/api/favorites",{headers:authHeaders(false)});
 const result=await readResponse(response);
-const rows=Array.isArray(result.favoris)?result.favoris:[];
-favoriteIds=new Set(rows.map(x=>String(x.id)));
+const rows=Array.isArray(result.favoris)?result.favoris:
+(Array.isArray(result.favorites)?result.favorites:[]);
+
+favoriteIds=new Set(rows.map(x=>String(
+x.produit_id??x.product_id??x.id
+)));
 }catch(error){
 console.warn("Chargement des favoris :",error.message);
 }
@@ -618,10 +621,7 @@ document.querySelectorAll(".category").forEach(x=>x.classList.remove("active"));
 byId("productsHeading").textContent="Mes annonces favorites";
 displayProducts();
 
-window.scrollTo({
-top:document.querySelector("main").offsetTop,
-behavior:"smooth"
-});
+window.scrollTo({top:document.querySelector("main").offsetTop,behavior:"smooth"});
 }
 
 /* SIGNALEMENT */
@@ -674,9 +674,7 @@ button.disabled=true;
 button.textContent="Envoi en cours...";
 
 try{
-const response=await fetch(
-API_URL+"/api/products/"+encodeURIComponent(reportingProductId)+"/report",
-{
+const response=await fetch(API_URL+"/api/products/"+encodeURIComponent(reportingProductId)+"/report",{
 method:"POST",
 headers:authHeaders(),
 body:JSON.stringify({
@@ -689,7 +687,6 @@ const result=await readResponse(response);
 showMessage("reportSuccess",result.message||"Signalement envoyé.");
 button.textContent="Signalement envoyé";
 setTimeout(closeReportModal,1500);
-
 }catch(error){
 showMessage("reportError",error.message);
 button.disabled=false;
@@ -738,7 +735,6 @@ this.value="";
 preview.innerHTML="";
 return;
 }
-
 if(file.size>5*1024*1024){
 alert("Chaque photo doit faire 5 Mo maximum.");
 this.value="";
@@ -750,14 +746,11 @@ return;
 files.forEach((file,i)=>{
 const item=document.createElement("div");
 item.className="preview-item";
-
 const img=document.createElement("img");
 img.alt="Aperçu photo "+(i+1);
 img.src=URL.createObjectURL(file);
-
 const label=document.createElement("span");
 label.textContent="Photo "+(i+1);
-
 item.append(img,label);
 preview.appendChild(item);
 });
@@ -815,7 +808,6 @@ data.append("prix",price);
 data.append("categorie",category);
 data.append("telephone_vendeur",phone);
 photos.forEach(file=>data.append("photos",file));
-
 if(!photos.length&&imageUrl)data.append("image_url",imageUrl);
 
 button.disabled=true;
@@ -830,13 +822,10 @@ body:data
 
 const result=await readResponse(response);
 showMessage("formSuccess",result.message||"Annonce publiée avec succès !");
-
 byId("productForm").reset();
 byId("photoPreviews").innerHTML="";
 await loadProducts();
-
 setTimeout(closeSellerForm,1200);
-
 }catch(error){
 showMessage("formError",error.message||"La publication a échoué.");
 }finally{
@@ -859,9 +848,7 @@ function closeAccountModal(){closeModal("accountModal")}
 function showAccountTab(tab){
 hideMessage("accountError");
 hideMessage("accountSuccess");
-
 const login=tab!=="register";
-
 byId("loginForm").style.display=login?"block":"none";
 byId("registerForm").style.display=login?"none":"block";
 byId("loginTab").classList.toggle("active",login);
@@ -875,7 +862,6 @@ throw new Error("Réponse du serveur incomplète.");
 
 localStorage.setItem(TOKEN_KEY,data.token);
 localStorage.setItem(USER_KEY,JSON.stringify(data.user));
-
 currentAccount=data.user;
 updateAccountDisplay();
 checkAdminAccess();
@@ -923,10 +909,8 @@ mot_de_passe:byId("registerPassword").value,
 role:byId("registerRole").value
 })
 });
-
 saveAccount(await readResponse(response));
 showMessage("accountSuccess","Ton compte a été créé avec succès.");
-
 }catch(error){
 showMessage("accountError",error.message);
 }finally{
@@ -954,10 +938,8 @@ telephone:byId("loginPhone").value.trim(),
 mot_de_passe:byId("loginPassword").value
 })
 });
-
 saveAccount(await readResponse(response));
 showMessage("accountSuccess","Connexion réussie.");
-
 }catch(error){
 showMessage("accountError",error.message);
 }finally{
@@ -974,24 +956,16 @@ return;
 }
 
 try{
-const response=await fetch(API_URL+"/api/auth/me",{
-headers:authHeaders(false)
-});
-
+const response=await fetch(API_URL+"/api/auth/me",{headers:authHeaders(false)});
 const result=await readResponse(response);
 
 if(!result.user)throw new Error("Session invalide");
 
 currentAccount=result.user;
 localStorage.setItem(USER_KEY,JSON.stringify(result.user));
-
 updateAccountDisplay();
 
-await Promise.all([
-checkAdminAccess(),
-loadFavorites()
-]);
-
+await Promise.all([checkAdminAccess(),loadFavorites()]);
 }catch(error){
 localStorage.removeItem(TOKEN_KEY);
 localStorage.removeItem(USER_KEY);
@@ -1004,17 +978,15 @@ updateAccountDisplay();
 function logout(){
 localStorage.removeItem(TOKEN_KEY);
 localStorage.removeItem(USER_KEY);
-
 currentAccount=null;
 favoriteIds.clear();
 adminReports=[];
 favoritesOnly=false;
-
+activeCategory="";
 updateAccountDisplay();
 displayProducts();
 closeAccountModal();
 closeAdminPanel();
-
 alert("Tu es déconnecté de DIAAY-MA.");
 }
 
@@ -1027,15 +999,10 @@ button.style.display="none";
 if(!getToken()||!currentAccount)return false;
 
 try{
-const response=await fetch(API_URL+"/api/admin/me",{
-headers:authHeaders(false)
-});
-
+const response=await fetch(API_URL+"/api/admin/me",{headers:authHeaders(false)});
 if(!response.ok)return false;
-
 button.style.display="inline-block";
 return true;
-
 }catch(error){
 return false;
 }
@@ -1046,7 +1013,6 @@ if(!getToken()){
 alert("Connecte-toi pour accéder à l'administration.");
 return;
 }
-
 byId("adminModal").classList.add("open");
 loadAdminReports();
 }
@@ -1056,10 +1022,8 @@ function closeAdminPanel(){closeModal("adminModal")}
 function adminMessage(type,message){
 const error=byId("adminError");
 const success=byId("adminSuccess");
-
 error.style.display="none";
 success.style.display="none";
-
 const el=type==="error"?error:success;
 el.textContent=message;
 el.style.display="block";
@@ -1076,38 +1040,34 @@ return value===null||value===undefined||value===""
 }
 
 function reportProductName(r){
-return r.produit_nom||
-r.nom_produit||
-r.product_name||
-(r.produit&&r.produit.nom)||
-"Annonce";
+return r.produit_nom||r.nom_produit||r.product_name||
+(r.produit&&r.produit.nom)||"Annonce";
 }
 
 function reportUserName(r){
-return r.nom_signaleur||
-r.signaleur_nom||
-r.utilisateur_nom||
-r.reporter_nom||
-r.nom_utilisateur||
-(r.utilisateur&&r.utilisateur.nom)||
-"Utilisateur";
+return r.nom_signaleur||r.signaleur_nom||r.utilisateur_nom||
+r.reporter_nom||r.nom_utilisateur||
+(r.utilisateur&&r.utilisateur.nom)||"Utilisateur";
+}
+
+function reportSellerName(r){
+return r.nom_vendeur||r.vendeur_nom||r.seller_name||
+(r.vendeur&&r.vendeur.nom)||"Non renseigné";
+}
+
+function reportSellerPhone(r){
+return r.telephone_vendeur||r.telephone_contact_vendeur||
+r.vendeur_telephone||r.seller_phone||
+(r.vendeur&&r.vendeur.telephone)||"Non renseigné";
 }
 
 function reportDate(r){
-const value=
-r.date_signalement||
-r.created_at||
-r.date_creation||
-r.createdAt||
-r.date;
+const value=r.date_signalement||r.created_at||r.date_creation||
+r.createdAt||r.date;
 
 if(!value)return "Date non disponible";
-
 const d=new Date(value);
-
-return Number.isNaN(d.getTime())
-?"Date non disponible"
-:d.toLocaleString("fr-FR");
+return Number.isNaN(d.getTime())?"Date non disponible":d.toLocaleString("fr-FR");
 }
 
 function statusLabel(s){
@@ -1125,24 +1085,17 @@ return "status-pending";
 async function loadAdminReports(){
 const list=byId("adminReportsList");
 list.innerHTML='<div class="admin-empty">Chargement des signalements...</div>';
-
 hideAdminMessages();
 
 try{
-const response=await fetch(API_URL+"/api/admin/reports",{
-headers:authHeaders(false)
-});
-
+const response=await fetch(API_URL+"/api/admin/reports",{headers:authHeaders(false)});
 const result=await readResponse(response);
 
-adminReports=Array.isArray(result.signalements)
-?result.signalements
-:(Array.isArray(result.reports)
-?result.reports
-:(Array.isArray(result)?result:[]));
+adminReports=Array.isArray(result.signalements)?result.signalements:
+(Array.isArray(result.reports)?result.reports:
+(Array.isArray(result)?result:[]));
 
 renderAdminReports();
-
 }catch(error){
 list.innerHTML='<div class="admin-empty">Impossible de charger les signalements.</div>';
 adminMessage("error",error.message||"Accès administrateur refusé.");
@@ -1151,10 +1104,7 @@ adminMessage("error",error.message||"Accès administrateur refusé.");
 
 function filterAdminReports(filter,button){
 currentReportFilter=filter;
-
-document.querySelectorAll(".admin-filter").forEach(btn=>{
-btn.classList.remove("active");
-});
+document.querySelectorAll(".admin-filter").forEach(btn=>btn.classList.remove("active"));
 
 if(button){
 button.classList.add("active");
@@ -1169,10 +1119,7 @@ renderAdminReports();
 function renderAdminReports(){
 const list=byId("adminReportsList");
 
-const pending=adminReports.filter(r=>
-(r.statut||"en_attente")==="en_attente"
-).length;
-
+const pending=adminReports.filter(r=>(r.statut||"en_attente")==="en_attente").length;
 const examined=adminReports.filter(r=>r.statut==="examine").length;
 const rejected=adminReports.filter(r=>r.statut==="rejete").length;
 
@@ -1182,7 +1129,6 @@ byId("adminProcessed").textContent=examined+rejected;
 
 const filteredReports=adminReports.filter(r=>{
 const status=r.statut||"en_attente";
-
 if(currentReportFilter==="all")return true;
 return status===currentReportFilter;
 });
@@ -1192,14 +1138,12 @@ list.innerHTML="";
 if(!filteredReports.length){
 const empty=document.createElement("div");
 empty.className="admin-empty";
-
 const messages={
 all:"Aucun signalement pour le moment.",
 en_attente:"Aucun signalement en attente.",
 examine:"Aucun signalement examiné.",
 rejete:"Aucun signalement rejeté."
 };
-
 empty.textContent=messages[currentReportFilter]||"Aucun résultat.";
 list.appendChild(empty);
 return;
@@ -1214,10 +1158,14 @@ title.textContent=reportProductName(r);
 
 const meta=document.createElement("div");
 meta.className="report-meta";
-meta.textContent=
-"Signalé par : "+reportUserName(r)+
+meta.textContent="Signalé par : "+reportUserName(r)+
 " • Date : "+reportDate(r)+
 " • Annonce n° "+safeText(r.produit_id);
+
+const seller=document.createElement("div");
+seller.className="report-seller";
+seller.textContent="Vendeur : "+reportSellerName(r)+
+" • Téléphone : "+reportSellerPhone(r);
 
 const reason=document.createElement("div");
 reason.className="report-reason";
@@ -1239,17 +1187,13 @@ const examine=document.createElement("button");
 examine.className="btn btn-green";
 examine.type="button";
 examine.textContent="✓ Marquer examiné";
-examine.addEventListener("click",()=>{
-updateReportStatus(r.id,"examine");
-});
+examine.addEventListener("click",()=>updateReportStatus(r.id,"examine"));
 
 const reject=document.createElement("button");
 reject.className="btn btn-light";
 reject.type="button";
 reject.textContent="Rejeter le signalement";
-reject.addEventListener("click",()=>{
-updateReportStatus(r.id,"rejete");
-});
+reject.addEventListener("click",()=>updateReportStatus(r.id,"rejete"));
 
 actions.append(examine,reject);
 }
@@ -1258,13 +1202,10 @@ const del=document.createElement("button");
 del.className="btn btn-red";
 del.type="button";
 del.textContent="Supprimer l'annonce";
-del.addEventListener("click",()=>{
-deleteReportedProduct(r.produit_id,reportProductName(r));
-});
+del.addEventListener("click",()=>deleteReportedProduct(r.produit_id,reportProductName(r)));
 
 actions.appendChild(del);
-
-card.append(title,meta,reason,details,status,actions);
+card.append(title,meta,seller,reason,details,status,actions);
 list.appendChild(card);
 });
 }
@@ -1273,52 +1214,34 @@ async function updateReportStatus(id,status){
 if(!id||!confirm("Confirmer cette modification du signalement ?"))return;
 
 try{
-const response=await fetch(
-API_URL+"/api/admin/reports/"+encodeURIComponent(id),
-{
+const response=await fetch(API_URL+"/api/admin/reports/"+encodeURIComponent(id),{
 method:"PATCH",
 headers:authHeaders(),
 body:JSON.stringify({statut:status})
 });
 
 const result=await readResponse(response);
-
 await loadAdminReports();
-
-adminMessage(
-"success",
-result.message||"Le statut du signalement a été mis à jour."
-);
-
+adminMessage("success",result.message||"Le statut du signalement a été mis à jour.");
 }catch(error){
 adminMessage("error",error.message);
 }
 }
 
 async function deleteReportedProduct(id,name){
-if(!id||!confirm(
-"Supprimer définitivement l'annonce « "+name+
-" » ? Les signalements associés seront également supprimés."
-))return;
+if(!id||!confirm("Supprimer définitivement l'annonce « "+name+
+" » ? Les signalements associés seront également supprimés."))return;
 
 try{
-const response=await fetch(
-API_URL+"/api/admin/products/"+encodeURIComponent(id),
-{
+const response=await fetch(API_URL+"/api/admin/products/"+encodeURIComponent(id),{
 method:"DELETE",
 headers:authHeaders(false)
 });
 
 const result=await readResponse(response);
-
 await loadAdminReports();
 await loadProducts();
-
-adminMessage(
-"success",
-result.message||"L'annonce a été supprimée."
-);
-
+adminMessage("success",result.message||"L'annonce a été supprimée.");
 }catch(error){
 adminMessage("error",error.message);
 }
@@ -1332,6 +1255,12 @@ byId("searchInput").addEventListener("input",displayProducts);
 byId(id).addEventListener("click",e=>{
 if(e.target===byId(id))closeModal(id);
 });
+});
+
+document.addEventListener("keydown",e=>{
+if(e.key==="Escape"){
+["sellerModal","accountModal","reportModal","adminModal"].forEach(id=>closeModal(id));
+}
 });
 
 document.addEventListener("DOMContentLoaded",async()=>{
