@@ -102,6 +102,7 @@ async function initialiserBaseDeDonnees() {
     ADD COLUMN IF NOT EXISTS image_urls TEXT[] DEFAULT '{}'
   `);
 
+  // TABLE DES SIGNALEMENTS
   await pool.query(`
     CREATE TABLE IF NOT EXISTS signalements (
       id SERIAL PRIMARY KEY,
@@ -115,6 +116,18 @@ async function initialiserBaseDeDonnees() {
         CHECK (statut IN ('en_attente', 'examine', 'rejete')),
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
       UNIQUE (produit_id, utilisateur_id)
+    )
+  `);
+
+  // TABLE DES FAVORIS
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS favoris (
+      utilisateur_id INTEGER NOT NULL
+        REFERENCES utilisateurs(id) ON DELETE CASCADE,
+      produit_id INTEGER NOT NULL
+        REFERENCES produits(id) ON DELETE CASCADE,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      PRIMARY KEY (utilisateur_id, produit_id)
     )
   `);
 
@@ -403,6 +416,7 @@ app.get("/api/health", async (req, res) => {
     accounts: "activés",
     maxPhotosParAnnonce: 3,
     reports: "activés",
+    favorites: "activés",
     administration: process.env.ADMIN_TELEPHONE
       ? "configurée"
       : "non configurée",
@@ -470,7 +484,134 @@ app.get("/api/products", async (req, res) => {
 });
 
 // =====================================
-// 13. ENVOI PHOTO CLOUDINARY
+// 13. FAVORIS
+// =====================================
+
+// Consulter mes favoris
+app.get(
+  "/api/favorites",
+  authentifier,
+  async (req, res) => {
+    try {
+      const result = await pool.query(
+        `SELECT
+          p.*,
+          f.created_at AS date_ajout_favori
+         FROM favoris f
+         INNER JOIN produits p
+           ON p.id = f.produit_id
+         WHERE f.utilisateur_id = $1
+         ORDER BY f.created_at DESC`,
+        [req.utilisateur.id]
+      );
+
+      res.json({
+        total: result.rows.length,
+        favoris: result.rows
+      });
+
+    } catch (error) {
+      console.error("Erreur favoris :", error.message);
+
+      res.status(500).json({
+        error: "Impossible de charger tes favoris."
+      });
+    }
+  }
+);
+
+// Ajouter une annonce aux favoris
+app.post(
+  "/api/products/:id/favorite",
+  authentifier,
+  async (req, res) => {
+    try {
+      const productId = Number(req.params.id);
+
+      if (!Number.isInteger(productId) || productId <= 0) {
+        return res.status(400).json({
+          error: "Identifiant d'annonce invalide."
+        });
+      }
+
+      const produit = await pool.query(
+        `SELECT id
+         FROM produits
+         WHERE id = $1`,
+        [productId]
+      );
+
+      if (produit.rows.length === 0) {
+        return res.status(404).json({
+          error: "Cette annonce n'existe plus."
+        });
+      }
+
+      const result = await pool.query(
+        `INSERT INTO favoris
+         (utilisateur_id, produit_id)
+         VALUES ($1, $2)
+         ON CONFLICT (utilisateur_id, produit_id)
+         DO NOTHING
+         RETURNING produit_id`,
+        [req.utilisateur.id, productId]
+      );
+
+      res.json({
+        message: result.rows.length > 0
+          ? "Annonce ajoutée à tes favoris."
+          : "Cette annonce est déjà dans tes favoris.",
+        favori: true
+      });
+
+    } catch (error) {
+      console.error("Erreur ajout favori :", error.message);
+
+      res.status(500).json({
+        error: "Impossible d'ajouter cette annonce aux favoris."
+      });
+    }
+  }
+);
+
+// Retirer une annonce des favoris
+app.delete(
+  "/api/products/:id/favorite",
+  authentifier,
+  async (req, res) => {
+    try {
+      const productId = Number(req.params.id);
+
+      if (!Number.isInteger(productId) || productId <= 0) {
+        return res.status(400).json({
+          error: "Identifiant d'annonce invalide."
+        });
+      }
+
+      await pool.query(
+        `DELETE FROM favoris
+         WHERE utilisateur_id = $1
+         AND produit_id = $2`,
+        [req.utilisateur.id, productId]
+      );
+
+      res.json({
+        message: "Annonce retirée de tes favoris.",
+        favori: false
+      });
+
+    } catch (error) {
+      console.error("Erreur suppression favori :", error.message);
+
+      res.status(500).json({
+        error: "Impossible de retirer cette annonce des favoris."
+      });
+    }
+  }
+);
+
+// =====================================
+// 14. ENVOI PHOTO CLOUDINARY
 // =====================================
 
 async function envoyerPhotoCloudinary(
@@ -530,7 +671,7 @@ async function envoyerPhotoCloudinary(
 }
 
 // =====================================
-// 14. PUBLICATION D'UNE ANNONCE
+// 15. PUBLICATION D'UNE ANNONCE
 // =====================================
 
 app.post(
@@ -647,7 +788,7 @@ app.post(
 );
 
 // =====================================
-// 15. SIGNALER UNE ANNONCE
+// 16. SIGNALER UNE ANNONCE
 // =====================================
 
 app.post(
@@ -751,7 +892,7 @@ app.post(
 );
 
 // =====================================
-// 16. ESPACE ADMINISTRATEUR
+// 17. ESPACE ADMINISTRATEUR
 // =====================================
 
 // Vérifier l'accès administrateur
@@ -934,7 +1075,7 @@ app.delete(
 );
 
 // =====================================
-// 17. GESTION DES ERREURS
+// 18. GESTION DES ERREURS
 // =====================================
 
 app.use((error, req, res, next) => {
@@ -973,7 +1114,7 @@ app.use((error, req, res, next) => {
 });
 
 // =====================================
-// 18. SITE WEB
+// 19. SITE WEB
 // =====================================
 
 app.get("/", (req, res) => {
@@ -983,7 +1124,7 @@ app.get("/", (req, res) => {
 });
 
 // =====================================
-// 19. DÉMARRAGE
+// 20. DÉMARRAGE
 // =====================================
 
 async function demarrerServeur() {
