@@ -486,7 +486,7 @@ document.getElementById("verifyRegistrationForm").addEventListener("submit", asy
     message.style.display = "block";
     return;
   }
-  if (!/^\\d{6}$/.test(code)) {
+  if (!/^\d{6}$/.test(code)) {
     message.textContent = "Saisis les 6 chiffres du code affiché.";
     message.style.display = "block";
     return;
