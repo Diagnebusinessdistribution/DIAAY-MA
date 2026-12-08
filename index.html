@@ -589,3 +589,457 @@ button.textContent=editingProductId?"Enregistrer les modifications":"Publier le 
 
 /* FIN DE LA PARTIE 2 */
 </script>
+<script>
+/* =========================================
+   COMPTE UTILISATEUR
+========================================= */
+
+function accountRequest(path,options={}){
+const headers={
+...(options.headers||{})
+};
+
+if(getToken()){
+headers.Authorization="Bearer "+getToken();
+}
+
+return fetch(API_URL+path,{
+...options,
+headers
+});
+}
+
+function openAccountModal(){
+const modal=document.getElementById("accountModal");
+if(modal)modal.classList.add("open");
+updateAccountDisplay();
+}
+
+function closeAccountModal(){
+const modal=document.getElementById("accountModal");
+if(modal)modal.classList.remove("open");
+}
+
+function showAccountTab(tab){
+document.querySelectorAll(".account-tab").forEach(item=>{
+item.classList.remove("active");
+});
+
+document.querySelectorAll(".account-form-panel").forEach(item=>{
+item.style.display="none";
+});
+
+const selectedTab=document.querySelector('[data-account-tab="'+tab+'"]');
+const selectedPanel=document.getElementById(tab+"Panel");
+
+if(selectedTab)selectedTab.classList.add("active");
+if(selectedPanel)selectedPanel.style.display="block";
+}
+
+function updateAccountDisplay(){
+const loggedIn=document.getElementById("accountLoggedIn");
+const loggedOut=document.getElementById("accountLoggedOut");
+const myProductsButton=document.getElementById("myProductsButton");
+const myProductsPanel=document.getElementById("myProductsPanel");
+
+if(currentAccount){
+if(loggedIn)loggedIn.style.display="block";
+if(loggedOut)loggedOut.style.display="none";
+
+const name=document.getElementById("accountUserName");
+const phone=document.getElementById("accountUserPhone");
+const role=document.getElementById("accountUserRole");
+
+if(name)name.textContent=currentAccount.nom||currentAccount.name||"Utilisateur";
+if(phone)phone.textContent=currentAccount.telephone||currentAccount.phone||"";
+if(role)role.textContent=currentAccount.role==="vendeur"?"Vendeur":"Acheteur";
+
+if(myProductsButton){
+myProductsButton.style.display=currentAccount.role==="vendeur"?"block":"none";
+}
+}else{
+if(loggedIn)loggedIn.style.display="none";
+if(loggedOut)loggedOut.style.display="block";
+if(myProductsButton)myProductsButton.style.display="none";
+if(myProductsPanel)myProductsPanel.style.display="none";
+}
+}
+
+function saveAccount(user,token){
+if(token)localStorage.setItem(TOKEN_KEY,token);
+
+currentAccount=user||null;
+
+if(user)localStorage.setItem(USER_KEY,JSON.stringify(user));
+else localStorage.removeItem(USER_KEY);
+
+updateAccountDisplay();
+}
+
+function logoutAccount(){
+localStorage.removeItem(TOKEN_KEY);
+localStorage.removeItem(USER_KEY);
+currentAccount=null;
+
+const panel=document.getElementById("myProductsPanel");
+if(panel)panel.style.display="none";
+
+updateAccountDisplay();
+closeAccountModal();
+
+alert("Tu es maintenant déconnecté de DIAAY-MA.");
+}
+
+async function restoreAccount(){
+const token=getToken();
+
+if(!token){
+currentAccount=null;
+updateAccountDisplay();
+return;
+}
+
+try{
+const response=await accountRequest("/api/auth/me");
+
+if(!response.ok)throw new Error("Session expirée");
+
+const result=await response.json();
+currentAccount=result.user||result;
+localStorage.setItem(USER_KEY,JSON.stringify(currentAccount));
+}catch(error){
+localStorage.removeItem(TOKEN_KEY);
+localStorage.removeItem(USER_KEY);
+currentAccount=null;
+}
+
+updateAccountDisplay();
+}
+
+/* =========================================
+   CONNEXION
+========================================= */
+
+const loginForm=document.getElementById("loginForm");
+
+if(loginForm){
+loginForm.addEventListener("submit",async event=>{
+event.preventDefault();
+
+const button=loginForm.querySelector('[type="submit"]');
+const phone=loginForm.querySelector('[name="telephone"]')?.value.trim();
+const password=loginForm.querySelector('[name="mot_de_passe"]')?.value;
+
+if(!phone||!password){
+alert("Entre ton numéro de téléphone et ton mot de passe.");
+return;
+}
+
+if(button){
+button.disabled=true;
+button.textContent="Connexion...";
+}
+
+try{
+const response=await fetch(API_URL+"/api/auth/login",{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({
+telephone:phone,
+mot_de_passe:password
+})
+});
+
+const result=await response.json();
+
+if(!response.ok)throw new Error(result.error||"Connexion impossible.");
+
+if(!result.token||!result.user){
+throw new Error("Réponse du serveur incomplète.");
+}
+
+saveAccount(result.user,result.token);
+closeAccountModal();
+loginForm.reset();
+
+alert("Connexion réussie. Bienvenue sur DIAAY-MA !");
+}catch(error){
+alert(error.message);
+}finally{
+if(button){
+button.disabled=false;
+button.textContent="Se connecter";
+}
+}
+});
+}
+
+/* =========================================
+   INSCRIPTION
+========================================= */
+
+const registerForm=document.getElementById("registerForm");
+
+if(registerForm){
+registerForm.addEventListener("submit",async event=>{
+event.preventDefault();
+
+const button=registerForm.querySelector('[type="submit"]');
+
+const nom=registerForm.querySelector('[name="nom"]')?.value.trim();
+const telephone=registerForm.querySelector('[name="telephone"]')?.value.trim();
+const password=registerForm.querySelector('[name="mot_de_passe"]')?.value;
+const role=registerForm.querySelector('[name="role"]:checked')?.value||
+registerForm.querySelector('[name="role"]')?.value||
+"acheteur";
+
+if(!nom||!telephone||!password){
+alert("Remplis tous les champs obligatoires.");
+return;
+}
+
+if(password.length<6){
+alert("Le mot de passe doit contenir au moins 6 caractères.");
+return;
+}
+
+if(button){
+button.disabled=true;
+button.textContent="Préparation...";
+}
+
+try{
+const response=await fetch(API_URL+"/api/auth/register/start",{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({
+nom,
+telephone,
+mot_de_passe:password,
+role
+})
+});
+
+const result=await response.json();
+
+if(!response.ok)throw new Error(result.error||"Inscription impossible.");
+
+pendingRegistrationPhone=telephone;
+
+const codeBox=document.getElementById("demoCode");
+const notice=document.getElementById("demoNotice");
+
+if(codeBox){
+codeBox.textContent=result.demo_code||"";
+codeBox.style.display="block";
+}
+
+if(notice){
+notice.textContent=result.demo_notice||
+"Code de démonstration : aucun SMS n'a été envoyé.";
+notice.style.display="block";
+}
+
+showAccountTab("verify");
+
+const phoneInput=document.querySelector('#verifyForm [name="telephone"]');
+if(phoneInput)phoneInput.value=telephone;
+
+alert("Inscription commencée. Utilise le code de démonstration affiché pour vérifier ton compte.");
+}catch(error){
+alert(error.message);
+}finally{
+if(button){
+button.disabled=false;
+button.textContent="Créer mon compte";
+}
+}
+});
+}
+
+/* =========================================
+   VÉRIFICATION DU CODE
+========================================= */
+
+const verifyForm=document.getElementById("verifyForm");
+
+if(verifyForm){
+verifyForm.addEventListener("submit",async event=>{
+event.preventDefault();
+
+const button=verifyForm.querySelector('[type="submit"]');
+const telephone=
+verifyForm.querySelector('[name="telephone"]')?.value.trim()||
+pendingRegistrationPhone;
+
+const code=verifyForm.querySelector('[name="code"]')?.value.trim();
+
+if(!telephone||!code){
+alert("Entre ton numéro et le code de vérification.");
+return;
+}
+
+if(button){
+button.disabled=true;
+button.textContent="Vérification...";
+}
+
+try{
+const response=await fetch(API_URL+"/api/auth/register/verify",{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({telephone,code})
+});
+
+const result=await response.json();
+
+if(!response.ok)throw new Error(result.error||"Code incorrect ou expiré.");
+
+if(!result.token||!result.user){
+throw new Error("Réponse du serveur incomplète.");
+}
+
+saveAccount(result.user,result.token);
+closeAccountModal();
+verifyForm.reset();
+
+alert("Ton compte DIAAY-MA est activé !");
+}catch(error){
+alert(error.message);
+}finally{
+if(button){
+button.disabled=false;
+button.textContent="Vérifier mon compte";
+}
+}
+});
+}
+
+function backToRegister(){
+showAccountTab("register");
+}
+
+/* =========================================
+   MES ANNONCES
+========================================= */
+
+let myProductsCache=[];
+
+async function openMyProducts(){
+if(!currentAccount||currentAccount.role!=="vendeur"){
+alert("Connecte-toi avec un compte vendeur pour consulter tes annonces.");
+return;
+}
+
+const panel=document.getElementById("myProductsPanel");
+
+if(panel)panel.style.display="block";
+
+await loadMyProducts();
+}
+
+async function loadMyProducts(){
+const status=document.getElementById("myProductsStatus");
+const list=document.getElementById("myProductsList");
+
+if(!status||!list)return;
+
+status.style.display="block";
+status.textContent="Chargement de tes annonces...";
+list.replaceChildren();
+
+try{
+const response=await accountRequest("/api/my-products");
+
+if(!response.ok){
+if(response.status===404){
+throw new Error("Les fonctions Mes annonces ne sont pas encore disponibles sur le serveur. Vérifie que Render a terminé le déploiement.");
+}
+throw new Error("Impossible de récupérer tes annonces. Vérifie ta connexion et reconnecte-toi si nécessaire.");
+}
+
+const result=await response.json();
+
+myProductsCache=Array.isArray(result)
+?result
+:Array.isArray(result.products)
+?result.products
+:Array.isArray(result.annonces)
+?result.annonces
+:[];
+
+status.style.display=myProductsCache.length?"none":"block";
+
+if(!myProductsCache.length){
+status.textContent="Tu n'as pas encore publié d'annonce.";
+return;
+}
+
+myProductsCache.forEach(product=>{
+const card=document.createElement("div");
+card.className="my-product-card";
+
+const picture=document.createElement("div");
+picture.className="my-product-picture-placeholder";
+
+const imageUrl=safeImageUrl(product.image_url);
+
+if(imageUrl){
+const image=document.createElement("img");
+image.src=imageUrl;
+image.alt=product.nom||"Annonce";
+image.loading="lazy";
+image.style.width="100%";
+image.style.height="100%";
+image.style.objectFit="cover";
+picture.replaceChildren(image);
+}else{
+picture.textContent="📦";
+}
+
+const details=document.createElement("div");
+details.className="my-product-details";
+
+const name=document.createElement("strong");
+name.textContent=product.nom||"Annonce sans titre";
+
+const price=document.createElement("div");
+price.textContent=formatPrice(product.prix);
+
+const category=document.createElement("small");
+category.textContent=product.categorie||"Autre";
+
+details.append(name,price,category);
+
+const actions=document.createElement("div");
+actions.className="my-product-actions";
+
+const editButton=document.createElement("button");
+editButton.type="button";
+editButton.className="btn btn-blue";
+editButton.textContent="Modifier";
+editButton.addEventListener("click",()=>editMyProduct(product.id));
+
+const deleteButton=document.createElement("button");
+deleteButton.type="button";
+deleteButton.className="btn btn-danger";
+deleteButton.textContent="Supprimer";
+deleteButton.addEventListener("click",()=>deleteMyProduct(product.id));
+
+actions.append(editButton,deleteButton);
+card.append(picture,details,actions);
+list.appendChild(card);
+});
+
+}catch(error){
+status.style.display="block";
+status.textContent=error.message;
+}
+}
+
+/* =========================================
+   MODIFIER UNE ANNONCE
+========================================= */
+
+function editMyProduct(id){
+const product=myProductsCache.find(item=>String(item.id)===String(id));
