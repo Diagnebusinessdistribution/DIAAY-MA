@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -6,51 +7,65 @@
 <meta name="theme-color" content="#1769c2">
 <meta name="description" content="DIAAY-MA, la marketplace sénégalaise pour acheter et vendre.">
 <title>DIAAY-MA | Acheter et vendre au Sénégal</title>
+
 <style>
 :root{--blue:#1769c2;--dark:#103d70;--light:#eaf3ff;--bg:#f5f8fc;--white:#fff;--text:#182b42;--muted:#718096;--border:#e3eaf2;--green:#13834b}
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial,sans-serif;background:var(--bg);color:var(--text)}
-button,input,textarea,select{font:inherit}button{cursor:pointer}
+button,input,textarea,select{font:inherit}
+button{cursor:pointer}
 .topbar{background:var(--dark);color:white;padding:9px 5%;text-align:center;font-size:12px}
 header{background:white;position:sticky;top:0;z-index:10;border-bottom:1px solid var(--border)}
 .header{max-width:1200px;margin:auto;padding:15px 20px;display:flex;align-items:center;justify-content:space-between;gap:15px}
-.logo{font-size:27px;font-weight:900;color:var(--blue);letter-spacing:-1px}.logo span{color:var(--dark)}
+.logo{font-size:27px;font-weight:900;color:var(--blue);letter-spacing:-1px}
+.logo span{color:var(--dark)}
 .search{flex:1;max-width:490px;display:flex;background:var(--bg);border:1px solid var(--border);border-radius:10px;overflow:hidden}
 .search input{width:100%;padding:13px;border:0;outline:0;background:transparent}
 .search button{background:var(--blue);color:white;border:0;padding:0 19px}
 .header-actions{display:flex;gap:9px}
 .btn{padding:11px 16px;border:0;border-radius:9px;font-weight:bold}
-.btn-blue{background:var(--blue);color:white}.btn-light{background:var(--light);color:var(--blue)}
-.btn:disabled{opacity:.6;cursor:not-allowed}
+.btn-blue{background:var(--blue);color:white}
+.btn-light{background:var(--light);color:var(--blue)}
 .btn-danger{background:#fff0f0;color:#b42323;border:1px solid #ffd2d2}
+.btn:disabled{opacity:.6;cursor:not-allowed}
 nav{background:white;border-top:1px solid var(--border)}
 .nav{max-width:1200px;margin:auto;padding:12px 20px;display:flex;gap:25px;overflow-x:auto;white-space:nowrap}
 .nav a{color:var(--text);text-decoration:none;font-size:13px;font-weight:bold}
 main{max-width:1200px;margin:25px auto;padding:0 20px}
 .hero{background:linear-gradient(120deg,#10477f,#2186e5);color:white;padding:45px 35px;border-radius:18px;display:flex;align-items:center;justify-content:space-between;gap:25px;overflow:hidden}
-.hero h1{font-size:38px;margin:0 0 13px}.hero p{line-height:1.6;max-width:510px;color:#e5f1ff}
-.hero .btn{background:white;color:var(--blue);margin-top:10px}.hero-icon{font-size:100px}
-.section{margin-top:35px}.section-title{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:18px}
-.section-title h2{font-size:21px;margin:0}.section-title a{color:var(--blue);text-decoration:none;font-size:13px}
+.hero h1{font-size:38px;margin:0 0 13px}
+.hero p{line-height:1.6;max-width:510px;color:#e5f1ff}
+.hero .btn{background:white;color:var(--blue);margin-top:10px}
+.hero-icon{font-size:100px}
+.section{margin-top:35px}
+.section-title{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:18px}
+.section-title h2{font-size:21px;margin:0}
+.section-title a{color:var(--blue);text-decoration:none;font-size:13px}
 .categories{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
 .category{background:white;padding:18px 8px;text-align:center;border:1px solid var(--border);border-radius:12px;cursor:pointer;transition:.2s}
 .category:hover,.category.active{border-color:var(--blue);background:var(--light);transform:translateY(-2px)}
-.category .emoji{font-size:30px}.category p{margin:9px 0 0;font-size:12px;font-weight:bold}
+.category .emoji{font-size:30px}
+.category p{margin:9px 0 0;font-size:12px;font-weight:bold}
 .products{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
 .product{background:white;border:1px solid var(--border);border-radius:13px;overflow:hidden;min-width:0}
 .product-picture{height:165px;background:var(--light);display:flex;align-items:center;justify-content:center;font-size:65px;overflow:hidden}
 .product-picture img{width:100%;height:100%;object-fit:cover}
-.product-info{padding:13px}.product-info h3{font-size:14px;margin:0 0 8px;overflow-wrap:anywhere}
-.price{font-weight:900;color:var(--blue);font-size:17px}.product-info p{font-size:12px;color:var(--muted);line-height:1.45;overflow-wrap:anywhere}
+.product-info{padding:13px}
+.product-info h3{font-size:14px;margin:0 0 8px;overflow-wrap:anywhere}
+.price{font-weight:900;color:var(--blue);font-size:17px}
+.product-info p{font-size:12px;color:var(--muted);line-height:1.45;overflow-wrap:anywhere}
 .product-meta{font-size:11px;color:var(--muted);margin:8px 0}
 .product-info button{width:100%;margin-top:7px}
+.message-action{background:#eaf3ff;color:#1769c2;border:1px solid #c9dfff}
 .notice{background:#fff7df;color:#805c08;border-radius:10px;padding:12px;font-size:12px;margin-top:15px}
 .status-message{padding:13px;background:white;border:1px solid var(--border);border-radius:10px;color:var(--muted);font-size:13px}
 .seller-banner{background:var(--light);border:1px solid #d5e7ff;border-radius:15px;padding:25px;display:flex;align-items:center;justify-content:space-between;gap:15px}
-.seller-banner h2{color:var(--dark);margin-top:0}.seller-banner p{font-size:13px;color:#526b85}
+.seller-banner h2{color:var(--dark);margin-top:0}
+.seller-banner p{font-size:13px;color:#526b85}
 footer{background:#103d70;color:white;margin-top:50px;padding:35px 20px}
 .footer-inner{max-width:1200px;margin:auto;display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
-footer p{font-size:12px;color:#d1e2f5}footer a{color:white;text-decoration:none;font-size:12px}
+footer p{font-size:12px;color:#d1e2f5}
+footer a{color:white;text-decoration:none;font-size:12px}
 .mobile-nav{display:none}
 .modal-backdrop{display:none;position:fixed;inset:0;background:#0b1c30aa;z-index:50;padding:18px;overflow-y:auto;align-items:center;justify-content:center}
 .modal-backdrop.open{display:flex}
@@ -69,49 +84,84 @@ footer p{font-size:12px;color:#d1e2f5}footer a{color:white;text-decoration:none;
 .form-success{display:none;background:#eaf8ef;color:#176b3e;padding:10px;border-radius:8px;font-size:12px;margin:10px 0}
 .my-products-panel{display:none;margin-top:18px}
 .my-product-card{background:#f8fbff;border:1px solid var(--border);border-radius:11px;padding:12px;display:flex;gap:12px;align-items:center}
-.my-product-card img{width:75px;height:75px;object-fit:cover;border-radius:9px;background:var(--light);flex-shrink:0}
-.my-product-picture-placeholder{width:75px;height:75px;display:grid;place-items:center;background:var(--light);border-radius:9px;font-size:30px;flex-shrink:0}
+.my-product-card img,.my-product-picture-placeholder{width:75px;height:75px;object-fit:cover;border-radius:9px;background:var(--light);flex-shrink:0}
+.my-product-picture-placeholder{display:grid;place-items:center;font-size:30px}
 .my-product-details{flex:1;min-width:0}
 .my-product-details strong{display:block;font-size:13px;overflow-wrap:anywhere}
 .my-product-details small{display:block;color:var(--muted);font-size:11px;margin-top:5px}
 .my-product-actions{display:flex;gap:6px;margin-top:9px;flex-wrap:wrap}
 .my-product-actions button{font-size:11px;padding:8px 10px}
+.message-modal{width:min(100%,650px);max-height:90vh;overflow-y:auto}
+.message-list{display:grid;gap:9px;margin:15px 0}
+.message-conversation{width:100%;text-align:left;border:1px solid var(--border);background:#f8fbff;border-radius:10px;padding:12px}
+.message-conversation strong{display:block;color:var(--dark);font-size:13px}
+.message-conversation small{display:block;color:var(--muted);margin-top:5px}
+.unread-count{display:inline-block;background:#d92332;color:white;border-radius:20px;padding:3px 8px;font-size:11px;margin-top:7px}
+.message-thread{display:grid;gap:10px;margin:15px 0;max-height:320px;overflow-y:auto;padding:10px;background:var(--bg);border-radius:10px}
+.message-bubble{max-width:85%;padding:10px 12px;border-radius:12px;background:white;border:1px solid var(--border);font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+.message-bubble.mine{justify-self:end;background:var(--light);border-color:#c9dfff}
+.message-date{display:block;color:var(--muted);font-size:10px;margin-top:5px}
+.message-compose{display:grid;gap:9px}
+.message-compose textarea{width:100%;min-height:75px;border:1px solid var(--border);border-radius:9px;padding:12px;resize:vertical}
 @media(max-width:750px){
-.header{flex-wrap:wrap}.logo{font-size:24px}.search{order:3;max-width:none;flex-basis:100%}
-.header-actions .btn{padding:9px;font-size:11px}.nav{gap:18px}main{padding:0 13px;margin-top:15px}
+.header{flex-wrap:wrap}.logo{font-size:24px}
+.search{order:3;max-width:none;flex-basis:100%}
+.header-actions .btn{padding:9px;font-size:11px}
+.nav{gap:18px}main{padding:0 13px;margin-top:15px}
 .hero{padding:27px 20px}.hero h1{font-size:27px}.hero-icon{font-size:60px}
-.categories{grid-template-columns:repeat(3,1fr);gap:9px}.category{padding:13px 5px}.category p{font-size:10px}
-.products{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.product-picture{height:125px}
-.product-info{padding:10px}.product-info h3{font-size:12px}.price{font-size:15px}
+.categories{grid-template-columns:repeat(3,1fr);gap:9px}
+.category{padding:13px 5px}.category p{font-size:10px}
+.products{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.product-picture{height:125px}.product-info{padding:10px}
+.product-info h3{font-size:12px}.price{font-size:15px}
 .seller-banner{align-items:flex-start;flex-direction:column}
 .mobile-nav{display:flex;position:sticky;bottom:0;background:white;border-top:1px solid var(--border);justify-content:space-around;padding:11px 4px;z-index:20}
 .mobile-nav a{text-decoration:none;color:var(--dark);font-size:11px;text-align:center}
 }
-@media(max-width:420px){.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.hero-icon{display:none}.my-product-card{align-items:flex-start}.my-product-card img,.my-product-picture-placeholder{width:62px;height:62px}}
+@media(max-width:420px){
+.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}
+.hero-icon{display:none}
+.my-product-card{align-items:flex-start}
+.my-product-card img,.my-product-picture-placeholder{width:62px;height:62px}
+.message-modal{padding:15px}
+}
 </style>
 </head>
+
 <body>
 <div class="topbar">🇸🇳 DIAAY-MA — La marketplace du Sénégal</div>
+
 <header>
 <div class="header">
 <div class="logo">DIAAY<span>-MA</span></div>
-<div class="search"><input id="searchInput" type="search" placeholder="Que recherchez-vous ?" aria-label="Rechercher un produit"><button id="searchButton" type="button">⌕</button></div>
+<div class="search">
+<input id="searchInput" type="search" placeholder="Que recherchez-vous ?" aria-label="Rechercher un produit">
+<button id="searchButton" type="button">⌕</button>
+</div>
 <div class="header-actions">
 <button class="btn btn-light" id="accountButton" type="button" onclick="openAccountModal()">Mon compte</button>
 <button class="btn btn-blue" type="button" onclick="openSellerForm()">+ Vendre</button>
 </div>
 </div>
 <nav><div class="nav">
-<a href="#">Accueil</a><a href="#categories">Catégories</a><a href="#products">Produits</a><a href="#seller">Devenir vendeur</a><a href="#footer">Contact</a>
+<a href="#">Accueil</a>
+<a href="#categories">Catégories</a>
+<a href="#products">Produits</a>
+<a href="#seller">Devenir vendeur</a>
+<a href="#footer">Contact</a>
 </div></nav>
 </header>
+
 <main>
 <section class="hero">
-<div><h1>Achetez et vendez<br>en toute simplicité !</h1>
+<div>
+<h1>Achetez et vendez<br>en toute simplicité !</h1>
 <p>Découvrez des produits près de chez vous. Achetez auprès des commerçants et développez votre activité partout au Sénégal.</p>
 <button class="btn" type="button" onclick="document.getElementById('products').scrollIntoView({behavior:'smooth'})">Découvrir les produits →</button>
-</div><div class="hero-icon">🛍️</div>
+</div>
+<div class="hero-icon">🛍️</div>
 </section>
+
 <section class="section" id="categories">
 <div class="section-title"><h2>Explorer les catégories</h2></div>
 <div class="categories">
@@ -129,18 +179,27 @@ footer p{font-size:12px;color:#d1e2f5}footer a{color:white;text-decoration:none;
 <div class="category" data-category="Autres produits" onclick="filterCategory('Autres produits')"><div class="emoji">📦</div><p>Autres</p></div>
 </div>
 </section>
+
 <section class="section" id="products">
-<div class="section-title"><h2 id="productsTitle">Les dernières annonces</h2><a href="#products" id="showAllLink">Voir tout</a></div>
+<div class="section-title">
+<h2 id="productsTitle">Les dernières annonces</h2>
+<a href="#products" id="showAllLink">Voir tout</a>
+</div>
 <div id="productStatus" class="status-message">Chargement des annonces...</div>
 <div class="products" id="productList"></div>
 </section>
+
 <section class="section" id="seller">
 <div class="seller-banner">
-<div><h2>Vous êtes commerçant ?</h2><p>Publiez votre première annonce et présentez vos produits aux acheteurs partout au Sénégal.</p></div>
+<div>
+<h2>Vous êtes commerçant ?</h2>
+<p>Publiez votre première annonce et présentez vos produits aux acheteurs partout au Sénégal.</p>
+</div>
 <button class="btn btn-blue" type="button" onclick="openSellerForm()">Publier un produit →</button>
 </div>
 </section>
 </main>
+
 <footer id="footer">
 <div class="footer-inner">
 <div><h2>DIAAY-MA 🇸🇳</h2><p>Acheter • Vendre • Prospérer</p><p>La marketplace du Sénégal.</p></div>
@@ -148,47 +207,71 @@ footer p{font-size:12px;color:#d1e2f5}footer a{color:white;text-decoration:none;
 </div>
 <p style="text-align:center;margin-top:25px">© 2026 DIAAY-MA — Tous droits réservés.</p>
 </footer>
+
 <div class="mobile-nav">
-<a href="#">🏠<br>Accueil</a><a href="#categories">📂<br>Catégories</a><a href="#products">🛍️<br>Produits</a><a href="#seller" onclick="openSellerForm()">🏪<br>Vendre</a><a href="#footer">ℹ️<br>Infos</a>
+<a href="#">🏠<br>Accueil</a>
+<a href="#categories">📂<br>Catégories</a>
+<a href="#products">🛍️<br>Produits</a>
+<a href="#seller" onclick="openSellerForm()">🏪<br>Vendre</a>
+<a href="#footer">ℹ️<br>Infos</a>
 </div>
 
+<!-- FORMULAIRE DE PUBLICATION ET MODIFICATION -->
 <div class="modal-backdrop" id="sellerModal" role="dialog" aria-modal="true" aria-labelledby="sellerModalTitle">
 <div class="modal">
-<div class="modal-head"><h2 id="sellerModalTitle">Publier une annonce</h2><button class="close-btn" type="button" onclick="closeSellerForm()" aria-label="Fermer">×</button></div>
+<div class="modal-head">
+<h2 id="sellerModalTitle">Publier une annonce</h2>
+<button class="close-btn" type="button" onclick="closeSellerForm()" aria-label="Fermer">×</button>
+</div>
 <p class="form-help">Remplis les informations de ton produit. Ton numéro permettra aux acheteurs de te contacter directement.</p>
 <form id="productForm">
 <div class="form-grid">
 <div class="field full"><label for="productName">Nom du produit *</label><input id="productName" name="nom" maxlength="200" required placeholder="Ex. Téléphone Samsung"></div>
 <div class="field"><label for="productPrice">Prix en FCFA *</label><input id="productPrice" name="prix" type="number" min="1" step="1" required placeholder="Ex. 75000"></div>
-<div class="field"><label for="productCategory">Catégorie *</label><select id="productCategory" name="categorie" required>
+<div class="field"><label for="productCategory">Catégorie *</label>
+<select id="productCategory" name="categorie" required>
 <option value="">Choisir une catégorie</option>
 <option>Téléphones et informatique</option><option>Mode et chaussures</option><option>Véhicules et motos</option><option>Immobilier</option><option>Maison et meubles</option><option>Électroménager</option><option>Beauté et santé</option><option>Alimentation</option><option>Agriculture</option><option>Services</option><option>Matériaux de construction</option><option>Autres produits</option>
-</select></div>
+</select>
+</div>
 <div class="field full"><label for="sellerPhone">Téléphone / WhatsApp *</label><input id="sellerPhone" name="telephone_vendeur" type="tel" maxlength="30" required placeholder="Ex. 77 123 45 67"></div>
 <div class="field full"><label for="productDescription">Description</label><textarea id="productDescription" name="description" maxlength="3000" placeholder="Décris l'état, la taille, la marque ou les détails utiles..."></textarea></div>
-<div class="field full"><label for="productImage">Photo du produit (facultatif)</label><input id="productImage" name="photo" type="file" accept="image/jpeg,image/png,image/webp"><span class="form-help">Choisis une photo depuis ta galerie. Formats acceptés : JPG, PNG ou WebP. Taille maximale : 5 Mo. En modification, laisse vide pour conserver la photo actuelle.</span><img id="productImagePreview" alt="Aperçu de la photo sélectionnée" style="display:none;max-width:100%;max-height:190px;object-fit:contain;border-radius:10px;margin-top:8px"></div>
+<div class="field full">
+<label for="productImage">Photo du produit (facultatif)</label>
+<input id="productImage" name="photo" type="file" accept="image/jpeg,image/png,image/webp">
+<span class="form-help">Formats JPG, PNG ou WebP. Taille maximale : 5 Mo. En modification, laisse vide pour conserver la photo actuelle.</span>
+<img id="productImagePreview" alt="Aperçu de la photo sélectionnée" style="display:none;max-width:100%;max-height:190px;object-fit:contain;border-radius:10px;margin-top:8px">
+</div>
 <div class="field full"><label for="productImageUrl">Ou lien de photo déjà hébergée (facultatif)</label><input id="productImageUrl" name="image_url" type="url" maxlength="1500" placeholder="https://..."></div>
 </div>
-<div id="formError" class="form-error" role="alert"></div><div id="formSuccess" class="form-success" role="status"></div>
+<div id="formError" class="form-error" role="alert"></div>
+<div id="formSuccess" class="form-success" role="status"></div>
 <button class="btn btn-blue" id="submitProductButton" type="submit" style="width:100%">Publier le produit</button>
 </form>
 </div>
 </div>
 
+<!-- COMPTE UTILISATEUR -->
 <div class="modal-backdrop" id="accountModal" role="dialog" aria-modal="true" aria-labelledby="accountTitle">
 <div class="modal">
-<div class="modal-head"><h2 id="accountTitle">Mon compte DIAAY-MA</h2><button class="close-btn" type="button" onclick="closeAccountModal()" aria-label="Fermer">×</button></div>
+<div class="modal-head">
+<h2 id="accountTitle">Mon compte DIAAY-MA</h2>
+<button class="close-btn" type="button" onclick="closeAccountModal()" aria-label="Fermer">×</button>
+</div>
+
 <div id="accountLoggedOut">
 <div style="display:flex;gap:8px;margin-bottom:16px">
 <button class="btn btn-blue" id="loginTab" type="button" onclick="showAccountTab('login')">Se connecter</button>
 <button class="btn btn-light" id="registerTab" type="button" onclick="showAccountTab('register')">Créer un compte</button>
 </div>
+
 <form id="loginForm">
 <div class="field"><label for="loginPhone">Téléphone</label><input id="loginPhone" type="tel" autocomplete="tel" placeholder="Ex. 77 123 45 67" required></div>
 <div class="field"><label for="loginPassword">Mot de passe</label><input id="loginPassword" type="password" autocomplete="current-password" required></div>
 <div id="loginMessage" class="form-error" role="alert"></div>
 <button class="btn btn-blue" id="loginSubmit" type="submit" style="width:100%">Se connecter</button>
 </form>
+
 <form id="registerForm" style="display:none">
 <div class="field"><label for="registerName">Nom complet</label><input id="registerName" type="text" maxlength="100" autocomplete="name" required></div>
 <div class="field"><label for="registerPhone">Téléphone</label><input id="registerPhone" type="tel" autocomplete="tel" placeholder="Ex. 77 123 45 67" required></div>
@@ -197,10 +280,11 @@ footer p{font-size:12px;color:#d1e2f5}footer a{color:white;text-decoration:none;
 <div id="registerMessage" class="form-error" role="alert"></div>
 <button class="btn btn-blue" id="registerSubmit" type="submit" style="width:100%">Continuer</button>
 </form>
+
 <div id="verifyRegistrationPanel" style="display:none">
 <p style="font-size:13px;line-height:1.6;color:var(--text)">Ton code de démonstration :</p>
 <div id="demoCodeDisplay" style="font-size:30px;letter-spacing:7px;font-weight:900;text-align:center;color:var(--blue);background:var(--light);padding:16px;border-radius:10px;margin:10px 0"></div>
-<p class="form-help">Ce code est valable pendant 5 minutes. Aucun SMS n'est envoyé. Ce code de démonstration ne confirme pas que tu es propriétaire du numéro de téléphone.</p>
+<p class="form-help">Ce code est valable pendant 5 minutes. Aucun SMS n'est envoyé. Ce code de démonstration ne confirme pas que tu es propriétaire du numéro.</p>
 <form id="verifyRegistrationForm">
 <div class="field"><label for="verificationCode">Saisis le code à 6 chiffres</label><input id="verificationCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="000000" required></div>
 <div id="verifyMessage" class="form-error" role="alert"></div>
@@ -210,10 +294,12 @@ footer p{font-size:12px;color:#d1e2f5}footer a{color:white;text-decoration:none;
 </div>
 <p class="form-help">Tes informations servent à créer ton compte sur DIAAY-MA. Ne partage jamais ton mot de passe.</p>
 </div>
+
 <div id="accountLoggedIn" style="display:none">
 <p style="font-size:13px;color:var(--muted)">Tu es connecté(e) à DIAAY-MA.</p>
 <h3 id="accountUserName" style="margin-bottom:5px"></h3>
 <p id="accountUserDetails" style="font-size:13px;color:var(--muted)"></p>
+<button class="btn btn-light" type="button" id="messagingAccountButton" onclick="openMessaging()" style="width:100%;margin-bottom:10px">💬 Ma messagerie</button>
 <button class="btn btn-blue" type="button" id="myProductsButton" onclick="openMyProducts()" style="width:100%;margin-bottom:10px">📦 Mes annonces</button>
 <div id="myProductsPanel" class="my-products-panel">
 <h3 style="color:var(--dark)">Mes annonces</h3>
@@ -225,71 +311,177 @@ footer p{font-size:12px;color:#d1e2f5}footer a{color:white;text-decoration:none;
 </div>
 </div>
 
+<!-- MESSAGERIE PRIVÉE -->
+<div class="modal-backdrop" id="messagingModal" role="dialog" aria-modal="true" aria-labelledby="messagingTitle">
+<div class="modal message-modal">
+<div class="modal-head">
+<h2 id="messagingTitle">Ma messagerie</h2>
+<button class="close-btn" type="button" id="closeMessaging" aria-label="Fermer">×</button>
+</div>
+<div id="messagingNotice" class="form-error" role="alert"></div>
+
+<div id="messagingInbox">
+<button class="btn btn-light" type="button" id="refreshConversations">Actualiser les conversations</button>
+<div id="conversationList" class="message-list">
+<div class="status-message">Chargement des conversations...</div>
+</div>
+</div>
+
+<div id="messagingThread" style="display:none">
+<button class="btn btn-light" type="button" id="backToInbox">← Retour aux conversations</button>
+<div id="threadMessages" class="message-thread"></div>
+<form id="replyMessageForm" class="message-compose">
+<textarea id="replyMessageText" maxlength="3000" required placeholder="Écris ton message..."></textarea>
+<button class="btn btn-blue" id="sendReplyButton" type="submit">Envoyer le message</button>
+</form>
+</div>
+
+<div id="newMessagePanel" style="display:none">
+<p id="newMessageProduct" class="form-help"></p>
+<form id="newMessageForm" class="message-compose">
+<textarea id="newMessageText" maxlength="3000" required placeholder="Bonjour, je suis intéressé(e) par votre annonce..."></textarea>
+<button class="btn btn-blue" id="sendFirstMessageButton" type="submit">Envoyer le message</button>
+</form>
+</div>
+</div>
+</div>
+
 <script>
+"use strict";
+
 const API_URL = "";
 const TOKEN_KEY = "diaay_ma_token";
 const USER_KEY = "diaay_ma_user";
+
 let allProducts = [];
 let activeCategory = "";
 let currentAccount = null;
 let pendingRegistrationPhone = "";
 let editingProductId = null;
+let activeConversationId = null;
+let pendingMessageProduct = null;
 
+const $ = id => document.getElementById(id);
 const formatPrice = value => new Intl.NumberFormat("fr-FR").format(Number(value)||0)+" FCFA";
-const safeImageUrl = value => {
+
+function safeImageUrl(value){
 if(!value)return "";
-try{const url=new URL(value);return ["https:","http:"].includes(url.protocol)?url.href:""}catch{return ""}
-};
-
-function getToken(){return localStorage.getItem(TOKEN_KEY)||"";}
-
-async function loadProducts(){
-const status=document.getElementById("productStatus");
-status.style.display="block";status.textContent="Chargement des annonces...";
 try{
-const response=await fetch(API_URL+"/api/products");
-if(!response.ok)throw new Error();
-const result=await response.json();
+const url=new URL(value);
+return ["https:","http:"].includes(url.protocol)?url.href:"";
+}catch{return "";}
+}
+
+function getToken(){
+return localStorage.getItem(TOKEN_KEY)||"";
+}
+
+async function apiRequest(path,options={}){
+const headers={...(options.headers||{})};
+if(getToken())headers.Authorization="Bearer "+getToken();
+if(options.body && !(options.body instanceof FormData)){
+headers["Content-Type"]="application/json";
+}
+const response=await fetch(API_URL+path,{...options,headers});
+const result=await response.json().catch(()=>({}));
+if(!response.ok){
+if(response.status===401||response.status===403){
+throw new Error("Ta session a expiré ou tu n'as pas l'autorisation. Reconnecte-toi.");
+}
+throw new Error(result.error||"Une erreur est survenue.");
+}
+return result;
+}
+
+/* ANNONCES */
+async function loadProducts(){
+const status=$("productStatus");
+status.style.display="block";
+status.textContent="Chargement des annonces...";
+try{
+const result=await apiRequest("/api/products");
 allProducts=Array.isArray(result)?result:
 Array.isArray(result.products)?result.products:
 Array.isArray(result.annonces)?result.annonces:[];
 renderProducts();
 }catch(error){
 status.textContent="Impossible de charger les annonces pour le moment. Vérifie ta connexion puis actualise la page.";
-document.getElementById("productList").replaceChildren();
+$("productList").replaceChildren();
 }
 }
 
 function renderProducts(){
-const list=document.getElementById("productList");
-const status=document.getElementById("productStatus");
-const query=document.getElementById("searchInput").value.trim().toLocaleLowerCase("fr");
+const list=$("productList");
+const status=$("productStatus");
+const query=$("searchInput").value.trim().toLocaleLowerCase("fr");
+
 const filtered=allProducts.filter(product=>{
 const categoryMatch=!activeCategory||product.categorie===activeCategory;
 const text=[product.nom||"",product.description||"",product.categorie||""].join(" ").toLocaleLowerCase("fr");
 return categoryMatch&&(!query||text.includes(query));
 });
+
 list.replaceChildren();
 status.style.display=filtered.length?"none":"block";
-if(!filtered.length)status.textContent=allProducts.length?"Aucune annonce ne correspond à ta recherche.":"Aucune annonce pour le moment. Sois le premier à publier un produit !";
-document.getElementById("productsTitle").textContent=activeCategory?activeCategory:"Les dernières annonces";
+if(!filtered.length){
+status.textContent=allProducts.length
+?"Aucune annonce ne correspond à ta recherche."
+:"Aucune annonce pour le moment. Sois le premier à publier un produit !";
+}
+
+$("productsTitle").textContent=activeCategory?activeCategory:"Les dernières annonces";
+
 filtered.forEach(product=>{
-const card=document.createElement("article");card.className="product";
-const picture=document.createElement("div");picture.className="product-picture";
+const card=document.createElement("article");
+card.className="product";
+
+const picture=document.createElement("div");
+picture.className="product-picture";
 const imageUrl=safeImageUrl(product.image_url);
+
 if(imageUrl){
-const img=document.createElement("img");img.src=imageUrl;img.alt=product.nom||"Produit";img.loading="lazy";
+const img=document.createElement("img");
+img.src=imageUrl;
+img.alt=product.nom||"Produit";
+img.loading="lazy";
 img.onerror=()=>picture.replaceChildren(document.createTextNode("📦"));
 picture.appendChild(img);
-}else picture.textContent="📦";
-const info=document.createElement("div");info.className="product-info";
-const name=document.createElement("h3");name.textContent=product.nom||"Produit";
-const price=document.createElement("div");price.className="price";price.textContent=formatPrice(product.prix);
-const description=document.createElement("p");description.textContent=product.description||"Contacte le vendeur pour plus d'informations.";
-const meta=document.createElement("div");meta.className="product-meta";meta.textContent=(product.categorie||"Autre")+" • "+(product.telephone_vendeur||"");
-const contact=document.createElement("button");contact.className="btn btn-blue";contact.type="button";contact.textContent="Contacter le vendeur";
+}else{
+picture.textContent="📦";
+}
+
+const info=document.createElement("div");
+info.className="product-info";
+
+const name=document.createElement("h3");
+name.textContent=product.nom||"Produit";
+
+const price=document.createElement("div");
+price.className="price";
+price.textContent=formatPrice(product.prix);
+
+const description=document.createElement("p");
+description.textContent=product.description||"Contacte le vendeur pour plus d'informations.";
+
+const meta=document.createElement("div");
+meta.className="product-meta";
+meta.textContent=(product.categorie||"Autre")+" • "+(product.telephone_vendeur||"");
+
+const privateButton=document.createElement("button");
+privateButton.className="btn message-action";
+privateButton.type="button";
+privateButton.textContent="💬 Envoyer un message";
+privateButton.addEventListener("click",()=>startProductMessage(product));
+
+const contact=document.createElement("button");
+contact.className="btn btn-blue";
+contact.type="button";
+contact.textContent="Contacter le vendeur";
 contact.addEventListener("click",()=>contactSeller(product.telephone_vendeur,product.nom));
-info.append(name,price,description,meta,contact);card.append(picture,info);list.appendChild(card);
+
+info.append(name,price,description,meta,privateButton,contact);
+card.append(picture,info);
+list.appendChild(card);
 });
 }
 
@@ -303,58 +495,80 @@ window.open("https://wa.me/"+international+"?text="+encodeURIComponent(message),
 
 function filterCategory(category){
 activeCategory=activeCategory===category?"":category;
-document.querySelectorAll(".category").forEach(item=>item.classList.toggle("active",item.dataset.category===activeCategory));
-renderProducts();document.getElementById("products").scrollIntoView({behavior:"smooth"});
+document.querySelectorAll(".category").forEach(item=>{
+item.classList.toggle("active",item.dataset.category===activeCategory);
+});
+renderProducts();
+$("products").scrollIntoView({behavior:"smooth"});
 }
-document.getElementById("searchButton").addEventListener("click",renderProducts);
-document.getElementById("searchInput").addEventListener("input",renderProducts);
-document.getElementById("showAllLink").addEventListener("click",event=>{
-event.preventDefault();activeCategory="";document.getElementById("searchInput").value="";
-document.querySelectorAll(".category").forEach(item=>item.classList.remove("active"));renderProducts();
+
+$("searchButton").addEventListener("click",renderProducts);
+$("searchInput").addEventListener("input",renderProducts);
+$("showAllLink").addEventListener("click",event=>{
+event.preventDefault();
+activeCategory="";
+$("searchInput").value="";
+document.querySelectorAll(".category").forEach(item=>item.classList.remove("active"));
+renderProducts();
 });
 
+/* PUBLICATION ET MODIFICATION */
 function openSellerForm(){
 if(!getToken()){
 alert("Connecte-toi à ton compte DIAAY-MA avant de publier une annonce.");
-openAccountModal();return;
+openAccountModal();
+return;
 }
 editingProductId=null;
-document.getElementById("productForm").reset();
-document.getElementById("sellerModalTitle").textContent="Publier une annonce";
-document.getElementById("submitProductButton").textContent="Publier le produit";
-document.getElementById("productImagePreview").style.display="none";
-document.getElementById("productImagePreview").removeAttribute("src");
-document.getElementById("formError").style.display="none";
-document.getElementById("formSuccess").style.display="none";
-document.getElementById("sellerModal").classList.add("open");
+$("productForm").reset();
+$("sellerModalTitle").textContent="Publier une annonce";
+$("submitProductButton").textContent="Publier le produit";
+$("productImagePreview").style.display="none";
+$("productImagePreview").removeAttribute("src");
+$("formError").style.display="none";
+$("formSuccess").style.display="none";
+$("sellerModal").classList.add("open");
 }
-function closeSellerForm(){document.getElementById("sellerModal").classList.remove("open");}
-document.getElementById("sellerModal").addEventListener("click",event=>{if(event.target.id==="sellerModal")closeSellerForm();});
-document.addEventListener("keydown",event=>{if(event.key==="Escape"){closeSellerForm();closeAccountModal();}});
 
-const photoInput=document.getElementById("productImage");
-const photoPreview=document.getElementById("productImagePreview");
-photoInput.addEventListener("change",()=>{
-const file=photoInput.files&&photoInput.files[0];
-if(!file)return;
-if(!["image/jpeg","image/png","image/webp"].includes(file.type)){alert("Choisis une image JPG, PNG ou WebP.");photoInput.value="";return;}
-if(file.size>5*1024*1024){alert("La photo ne doit pas dépasser 5 Mo.");photoInput.value="";return;}
-photoPreview.src=URL.createObjectURL(file);photoPreview.style.display="block";
+function closeSellerForm(){
+$("sellerModal").classList.remove("open");
+}
+
+$("sellerModal").addEventListener("click",event=>{
+if(event.target.id==="sellerModal")closeSellerForm();
 });
 
-/* PUBLICATION ET MODIFICATION : le jeton est transmis au serveur */
-document.getElementById("productForm").addEventListener("submit",async event=>{
+$("productImage").addEventListener("change",()=>{
+const file=$("productImage").files&&$("productImage").files[0];
+if(!file)return;
+if(!["image/jpeg","image/png","image/webp"].includes(file.type)){
+alert("Choisis une image JPG, PNG ou WebP.");
+$("productImage").value="";
+return;
+}
+if(file.size>5*1024*1024){
+alert("La photo ne doit pas dépasser 5 Mo.");
+$("productImage").value="";
+return;
+}
+$("productImagePreview").src=URL.createObjectURL(file);
+$("productImagePreview").style.display="block";
+});
+
+$("productForm").addEventListener("submit",async event=>{
 event.preventDefault();
 const form=event.currentTarget;
-const button=document.getElementById("submitProductButton");
-const errorBox=document.getElementById("formError");
-const successBox=document.getElementById("formSuccess");
-errorBox.style.display="none";successBox.style.display="none";
+const button=$("submitProductButton");
+const errorBox=$("formError");
+const successBox=$("formSuccess");
+errorBox.style.display="none";
+successBox.style.display="none";
 
-const token=getToken();
-if(!token){
+if(!getToken()){
 errorBox.textContent="Ta session n'est pas reconnue. Connecte-toi à nouveau.";
-errorBox.style.display="block";openAccountModal();return;
+errorBox.style.display="block";
+openAccountModal();
+return;
 }
 
 const data=new FormData(form);
@@ -366,49 +580,54 @@ categorie:String(data.get("categorie")||"").trim(),
 telephone_vendeur:String(data.get("telephone_vendeur")||"").trim(),
 image_url:String(data.get("image_url")||"").trim()
 };
-const photo=photoInput.files&&photoInput.files[0];
+const photo=$("productImage").files&&$("productImage").files[0];
 
 if(!payload.nom||!payload.categorie||!payload.telephone_vendeur||!Number.isFinite(payload.prix)||payload.prix<=0){
 errorBox.textContent="Vérifie le nom, la catégorie, le téléphone et le prix.";
-errorBox.style.display="block";return;
+errorBox.style.display="block";
+return;
 }
 if(payload.image_url&&!safeImageUrl(payload.image_url)){
 errorBox.textContent="Le lien de la photo doit commencer par http:// ou https://.";
-errorBox.style.display="block";return;
+errorBox.style.display="block";
+return;
 }
 if(photo&&(!["image/jpeg","image/png","image/webp"].includes(photo.type)||photo.size>5*1024*1024)){
 errorBox.textContent="Choisis une photo JPG, PNG ou WebP de 5 Mo maximum.";
-errorBox.style.display="block";return;
+errorBox.style.display="block";
+return;
 }
 
-button.disabled=true;button.textContent=editingProductId?"Enregistrement...":"Publication en cours...";
-try{
+button.disabled=true;
 const wasEditing=Boolean(editingProductId);
+button.textContent=wasEditing?"Enregistrement...":"Publication en cours...";
+
+try{
 const url=wasEditing
-?API_URL+"/api/products/"+encodeURIComponent(editingProductId)
-:API_URL+"/api/products";
-const response=await fetch(url,{
+?"/api/products/"+encodeURIComponent(editingProductId)
+:"/api/products";
+
+await apiRequest(url,{
 method:wasEditing?"PATCH":"POST",
-headers:{"Authorization":"Bearer "+token},
 body:data
 });
-const result=await response.json().catch(()=>({}));
-if(!response.ok){
-if(response.status===401||response.status===403){
-throw new Error("Ta session a expiré ou n'est pas reconnue. Déconnecte-toi puis reconnecte-toi.");
-}
-throw new Error(result.error||"L'opération a échoué. Réessaie.");
-}
+
 successBox.textContent=wasEditing
 ?"Modifications enregistrées avec succès !"
 :"Annonce publiée et enregistrée !";
 successBox.style.display="block";
+
 editingProductId=null;
-form.reset();photoPreview.style.display="none";photoPreview.removeAttribute("src");
+form.reset();
+$("productImagePreview").style.display="none";
+$("productImagePreview").removeAttribute("src");
+
 await loadProducts();
 if(wasEditing)await loadMyProducts();
+
 setTimeout(closeSellerForm,1200);
-document.getElementById("products").scrollIntoView({behavior:"smooth"});
+$("products").scrollIntoView({behavior:"smooth"});
+
 }catch(error){
 errorBox.textContent=error.message||"Impossible d'enregistrer l'annonce.";
 errorBox.style.display="block";
@@ -418,37 +637,31 @@ button.textContent="Publier le produit";
 }
 });
 
-/* GESTION DES ANNONCES DU VENDEUR */
+/* MES ANNONCES */
 async function openMyProducts(){
 if(!getToken()){
 alert("Connecte-toi pour consulter tes annonces.");
 openAccountModal();
 return;
 }
-document.getElementById("myProductsPanel").style.display="block";
+$("myProductsPanel").style.display="block";
 await loadMyProducts();
 }
 
 async function loadMyProducts(){
-const status=document.getElementById("myProductsStatus");
-const list=document.getElementById("myProductsList");
-const token=getToken();
+const status=$("myProductsStatus");
+const list=$("myProductsList");
 status.style.display="block";
 status.textContent="Chargement de tes annonces...";
 list.replaceChildren();
 
-if(!token){
+if(!getToken()){
 status.textContent="Connecte-toi pour consulter tes annonces.";
 return;
 }
 
 try{
-const response=await fetch(API_URL+"/api/my-products",{
-headers:{"Authorization":"Bearer "+token}
-});
-const result=await response.json().catch(()=>({}));
-if(!response.ok)throw new Error(result.error||"Impossible de récupérer tes annonces.");
-
+const result=await apiRequest("/api/my-products");
 const products=Array.isArray(result)?result:
 Array.isArray(result.products)?result.products:
 Array.isArray(result.annonces)?result.annonces:[];
@@ -464,11 +677,17 @@ const card=document.createElement("div");
 card.className="my-product-card";
 const imageUrl=safeImageUrl(product.image_url);
 let picture;
+
 if(imageUrl){
 picture=document.createElement("img");
 picture.src=imageUrl;
 picture.alt=product.nom||"Produit";
-picture.onerror=()=>{const placeholder=document.createElement("div");placeholder.className="my-product-picture-placeholder";placeholder.textContent="📦";picture.replaceWith(placeholder);};
+picture.onerror=()=>{
+const placeholder=document.createElement("div");
+placeholder.className="my-product-picture-placeholder";
+placeholder.textContent="📦";
+picture.replaceWith(placeholder);
+};
 }else{
 picture=document.createElement("div");
 picture.className="my-product-picture-placeholder";
@@ -477,26 +696,37 @@ picture.textContent="📦";
 
 const details=document.createElement("div");
 details.className="my-product-details";
+
 const name=document.createElement("strong");
 name.textContent=product.nom||"Annonce sans nom";
+
 const price=document.createElement("small");
 price.textContent=formatPrice(product.prix);
+
 const category=document.createElement("small");
 category.textContent=product.categorie||"Autre catégorie";
 
 const actions=document.createElement("div");
 actions.className="my-product-actions";
+
 const edit=document.createElement("button");
-edit.type="button";edit.className="btn btn-blue";edit.textContent="Modifier";
+edit.type="button";
+edit.className="btn btn-blue";
+edit.textContent="Modifier";
 edit.addEventListener("click",()=>editMyProduct(product));
+
 const remove=document.createElement("button");
-remove.type="button";remove.className="btn btn-danger";remove.textContent="Supprimer";
+remove.type="button";
+remove.className="btn btn-danger";
+remove.textContent="Supprimer";
 remove.addEventListener("click",()=>deleteMyProduct(product));
+
 actions.append(edit,remove);
 details.append(name,price,category,actions);
 card.append(picture,details);
 list.appendChild(card);
 });
+
 }catch(error){
 status.textContent=error.message||"Erreur lors du chargement de tes annonces.";
 }
@@ -507,16 +737,17 @@ if(!product||product.id===undefined||product.id===null){
 alert("Impossible d'identifier cette annonce.");
 return;
 }
-editingProductId=product.id;
-document.getElementById("productForm").reset();
-document.getElementById("productName").value=product.nom||"";
-document.getElementById("productPrice").value=product.prix??"";
-document.getElementById("productCategory").value=product.categorie||"";
-document.getElementById("sellerPhone").value=product.telephone_vendeur||currentAccount?.telephone||"";
-document.getElementById("productDescription").value=product.description||"";
-document.getElementById("productImageUrl").value=product.image_url||"";
 
-const preview=document.getElementById("productImagePreview");
+editingProductId=product.id;
+$("productForm").reset();
+$("productName").value=product.nom||"";
+$("productPrice").value=product.prix??"";
+$("productCategory").value=product.categorie||"";
+$("sellerPhone").value=product.telephone_vendeur||currentAccount?.telephone||"";
+$("productDescription").value=product.description||"";
+$("productImageUrl").value=product.image_url||"";
+
+const preview=$("productImagePreview");
 if(product.image_url&&safeImageUrl(product.image_url)){
 preview.src=product.image_url;
 preview.style.display="block";
@@ -524,30 +755,23 @@ preview.style.display="block";
 preview.style.display="none";
 preview.removeAttribute("src");
 }
-document.getElementById("sellerModalTitle").textContent="Modifier mon annonce";
-document.getElementById("submitProductButton").textContent="Enregistrer les modifications";
-document.getElementById("formError").style.display="none";
-document.getElementById("formSuccess").style.display="none";
+
+$("sellerModalTitle").textContent="Modifier mon annonce";
+$("submitProductButton").textContent="Enregistrer les modifications";
+$("formError").style.display="none";
+$("formSuccess").style.display="none";
 closeAccountModal();
-document.getElementById("sellerModal").classList.add("open");
+$("sellerModal").classList.add("open");
 }
 
 async function deleteMyProduct(product){
 if(!product||product.id===undefined||product.id===null)return;
+
 const confirmed=confirm("Veux-tu vraiment supprimer l'annonce « "+(product.nom||"ce produit")+" » ? Cette action est définitive.");
 if(!confirmed)return;
 
-const token=getToken();
 try{
-const response=await fetch(API_URL+"/api/products/"+encodeURIComponent(product.id),{
-method:"DELETE",
-headers:{"Authorization":"Bearer "+token}
-});
-const result=await response.json().catch(()=>({}));
-if(!response.ok){
-if(response.status===401||response.status===403)throw new Error("Ta session a expiré. Reconnecte-toi puis réessaie.");
-throw new Error(result.error||"La suppression a échoué.");
-}
+await apiRequest("/api/products/"+encodeURIComponent(product.id),{method:"DELETE"});
 alert("Annonce supprimée.");
 await loadMyProducts();
 await loadProducts();
@@ -558,35 +782,40 @@ alert(error.message||"Impossible de supprimer cette annonce.");
 
 /* COMPTE UTILISATEUR */
 function openAccountModal(){
- document.getElementById("accountModal").classList.add("open");
- updateAccountDisplay();
- if(!currentAccount)showAccountTab("login");
+$("accountModal").classList.add("open");
+updateAccountDisplay();
+if(!currentAccount)showAccountTab("login");
 }
-function closeAccountModal(){document.getElementById("accountModal").classList.remove("open");}
+
+function closeAccountModal(){
+$("accountModal").classList.remove("open");
+}
+
 function showAccountTab(tab){
 const login=tab==="login";
-document.getElementById("loginForm").style.display=login?"block":"none";
-document.getElementById("registerForm").style.display=login?"none":"block";
-document.getElementById("verifyRegistrationPanel").style.display="none";
-document.getElementById("loginTab").className=login?"btn btn-blue":"btn btn-light";
-document.getElementById("registerTab").className=login?"btn btn-light":"btn btn-blue";
-document.getElementById("loginMessage").style.display="none";
-document.getElementById("registerMessage").style.display="none";
-document.getElementById("verifyMessage").style.display="none";
+$("loginForm").style.display=login?"block":"none";
+$("registerForm").style.display=login?"none":"block";
+$("verifyRegistrationPanel").style.display="none";
+$("loginTab").className=login?"btn btn-blue":"btn btn-light";
+$("registerTab").className=login?"btn btn-light":"btn btn-blue";
+$("loginMessage").style.display="none";
+$("registerMessage").style.display="none";
+$("verifyMessage").style.display="none";
 }
 
 function updateAccountDisplay(){
 const loggedIn=!!currentAccount;
-document.getElementById("accountLoggedOut").style.display=loggedIn?"none":"block";
-document.getElementById("accountLoggedIn").style.display=loggedIn?"block":"none";
-document.getElementById("accountButton").textContent=loggedIn?"Mon profil":"Mon compte";
+$("accountLoggedOut").style.display=loggedIn?"none":"block";
+$("accountLoggedIn").style.display=loggedIn?"block":"none";
+$("accountButton").textContent=loggedIn?"Mon profil":"Mon compte";
+
 if(loggedIn){
-document.getElementById("accountUserName").textContent=currentAccount.nom||"Membre DIAAY-MA";
+$("accountUserName").textContent=currentAccount.nom||"Membre DIAAY-MA";
 const role=currentAccount.role==="vendeur"?"Vendeur":"Acheteur";
-document.getElementById("accountUserDetails").textContent=role+" • "+(currentAccount.telephone||"");
-document.getElementById("myProductsButton").style.display=currentAccount.role==="vendeur"?"block":"none";
+$("accountUserDetails").textContent=role+" • "+(currentAccount.telephone||"");
+$("myProductsButton").style.display=currentAccount.role==="vendeur"?"block":"none";
 }else{
-document.getElementById("myProductsPanel").style.display="none";
+$("myProductsPanel").style.display="none";
 }
 }
 
@@ -599,16 +828,21 @@ updateAccountDisplay();
 }
 
 function logoutAccount(){
-localStorage.removeItem(TOKEN_KEY);localStorage.removeItem(USER_KEY);
+localStorage.removeItem(TOKEN_KEY);
+localStorage.removeItem(USER_KEY);
 currentAccount=null;
-document.getElementById("myProductsList").replaceChildren();
-document.getElementById("myProductsPanel").style.display="none";
-updateAccountDisplay();showAccountTab("login");
+$("myProductsList").replaceChildren();
+$("myProductsPanel").style.display="none";
+updateAccountDisplay();
+showAccountTab("login");
+closeAccountModal();
+closeMessaging();
 }
 
 async function accountRequest(path,payload){
 const response=await fetch(API_URL+path,{
-method:"POST",headers:{"Content-Type":"application/json"},
+method:"POST",
+headers:{"Content-Type":"application/json"},
 body:JSON.stringify(payload)
 });
 const result=await response.json().catch(()=>({}));
@@ -616,115 +850,502 @@ if(!response.ok)throw new Error(result.error||"Impossible de traiter la demande.
 return result;
 }
 
-document.getElementById("loginForm").addEventListener("submit",async event=>{
+$("loginForm").addEventListener("submit",async event=>{
 event.preventDefault();
-const button=document.getElementById("loginSubmit");
-const message=document.getElementById("loginMessage");
-message.style.display="none";button.disabled=true;button.textContent="Connexion...";
+const button=$("loginSubmit");
+const message=$("loginMessage");
+message.style.display="none";
+button.disabled=true;
+button.textContent="Connexion...";
+
 try{
 const result=await accountRequest("/api/auth/login",{
-telephone:document.getElementById("loginPhone").value.trim(),
-mot_de_passe:document.getElementById("loginPassword").value
+telephone:$("loginPhone").value.trim(),
+mot_de_passe:$("loginPassword").value
 });
-if(!result.user&&result.utilisateur)result.user=result.utilisateur;
- saveAccount(result);event.currentTarget.reset();
-}catch(error){message.textContent=error.message;message.style.display="block";}
-finally{button.disabled=false;button.textContent="Se connecter";}
-});
-
-document.getElementById("registerForm").addEventListener("submit",async event=>{
-event.preventDefault();
-const button=document.getElementById("registerSubmit");
-const message=document.getElementById("registerMessage");
-message.style.display="none";button.disabled=true;button.textContent="Préparation...";
-const telephone=document.getElementById("registerPhone").value.trim();
-try{
-const result=await accountRequest("/api/auth/register/start",{
-nom:document.getElementById("registerName").value.trim(),
-telephone,
-mot_de_passe:document.getElementById("registerPassword").value,
-role:document.getElementById("registerRole").value
-});
-if(!result.demo_code)throw new Error("Le serveur n'a pas renvoyé le code de démonstration. Réessaie.");
-pendingRegistrationPhone=telephone;
-document.getElementById("demoCodeDisplay").textContent=String(result.demo_code);
-document.getElementById("verificationCode").value="";
-document.getElementById("registerForm").style.display="none";
-document.getElementById("verifyRegistrationPanel").style.display="block";
-document.getElementById("registerMessage").style.display="none";
-document.getElementById("verificationCode").focus();
-}catch(error){message.textContent=error.message||"Impossible de démarrer l'inscription.";message.style.display="block";}
-finally{button.disabled=false;button.textContent="Continuer";}
-});
-
-document.getElementById("verifyRegistrationForm").addEventListener("submit",async event=>{
-event.preventDefault();
-const button=document.getElementById("verifySubmit");
-const message=document.getElementById("verifyMessage");
-const code=document.getElementById("verificationCode").value.trim();
-message.style.display="none";
-if(!pendingRegistrationPhone){message.textContent="Recommence l'inscription pour obtenir un nouveau code.";message.style.display="block";return;}
-if(!/^\d{6}$/.test(code)){message.textContent="Saisis les 6 chiffres du code affiché.";message.style.display="block";return;}
-button.disabled=true;button.textContent="Vérification...";
-try{
-const result=await accountRequest("/api/auth/register/verify",{telephone:pendingRegistrationPhone,code});
 if(!result.user&&result.utilisateur)result.user=result.utilisateur;
 saveAccount(result);
-document.getElementById("registerForm").reset();
-document.getElementById("verifyRegistrationForm").reset();
-document.getElementById("demoCodeDisplay").textContent="";
-document.getElementById("verifyRegistrationPanel").style.display="none";
-pendingRegistrationPhone="";
-}catch(error){message.textContent=error.message||"Code incorrect ou expiré. Vérifie le code et réessaie.";message.style.display="block";}
-finally{button.disabled=false;button.textContent="Vérifier et créer mon compte";}
+event.currentTarget.reset();
+}catch(error){
+message.textContent=error.message;
+message.style.display="block";
+}finally{
+button.disabled=false;
+button.textContent="Se connecter";
+}
 });
 
-document.getElementById("backToRegister").addEventListener("click",()=>{
-document.getElementById("verifyRegistrationPanel").style.display="none";
-document.getElementById("registerForm").style.display="block";
-document.getElementById("verificationCode").value="";
-document.getElementById("verifyMessage").style.display="none";
+$("registerForm").addEventListener("submit",async event=>{
+event.preventDefault();
+const button=$("registerSubmit");
+const message=$("registerMessage");
+message.style.display="none";
+button.disabled=true;
+button.textContent="Préparation...";
+const telephone=$("registerPhone").value.trim();
+
+try{
+const result=await accountRequest("/api/auth/register/start",{
+nom:$("registerName").value.trim(),
+telephone,
+mot_de_passe:$("registerPassword").value,
+role:$("registerRole").value
 });
-document.getElementById("accountModal").addEventListener("click",event=>{
+
+if(!result.demo_code)throw new Error("Le serveur n'a pas renvoyé le code de démonstration. Réessaie.");
+
+pendingRegistrationPhone=telephone;
+$("demoCodeDisplay").textContent=String(result.demo_code);
+$("verificationCode").value="";
+$("registerForm").style.display="none";
+$("verifyRegistrationPanel").style.display="block";
+$("registerMessage").style.display="none";
+$("verificationCode").focus();
+
+}catch(error){
+message.textContent=error.message||"Impossible de démarrer l'inscription.";
+message.style.display="block";
+}finally{
+button.disabled=false;
+button.textContent="Continuer";
+}
+});
+
+$("verifyRegistrationForm").addEventListener("submit",async event=>{
+event.preventDefault();
+const button=$("verifySubmit");
+const message=$("verifyMessage");
+const code=$("verificationCode").value.trim();
+message.style.display="none";
+
+if(!pendingRegistrationPhone){
+message.textContent="Recommence l'inscription pour obtenir un nouveau code.";
+message.style.display="block";
+return;
+}
+if(!/^\d{6}$/.test(code)){
+message.textContent="Saisis les 6 chiffres du code affiché.";
+message.style.display="block";
+return;
+}
+
+button.disabled=true;
+button.textContent="Vérification...";
+
+try{
+const result=await accountRequest("/api/auth/register/verify",{
+telephone:pendingRegistrationPhone,
+code
+});
+if(!result.user&&result.utilisateur)result.user=result.utilisateur;
+saveAccount(result);
+$("registerForm").reset();
+$("verifyRegistrationForm").reset();
+$("demoCodeDisplay").textContent="";
+$("verifyRegistrationPanel").style.display="none";
+pendingRegistrationPhone="";
+}catch(error){
+message.textContent=error.message||"Code incorrect ou expiré. Vérifie le code et réessaie.";
+message.style.display="block";
+}finally{
+button.disabled=false;
+button.textContent="Vérifier et créer mon compte";
+}
+});
+
+$("backToRegister").addEventListener("click",()=>{
+$("verifyRegistrationPanel").style.display="none";
+$("registerForm").style.display="block";
+$("verificationCode").value="";
+$("verifyMessage").style.display="none";
+});
+
+$("accountModal").addEventListener("click",event=>{
 if(event.target.id==="accountModal")closeAccountModal();
 });
 
 async function restoreAccount(){
- const token=getToken();
- if(!token){
- currentAccount=null;
- updateAccountDisplay();
- return;
- }
-
- // Affiche le profil mémorisé pendant la vérification du jeton.
- try{
- const savedUser=JSON.parse(localStorage.getItem(USER_KEY)||"null");
- if(savedUser&&typeof savedUser==="object"){
- currentAccount=savedUser;
- updateAccountDisplay();
- }
- }catch(error){
- localStorage.removeItem(USER_KEY);
- }
-
- try{
- const response=await fetch(API_URL+"/api/auth/me",{
- headers:{"Authorization":"Bearer "+token}
- });
- const result=await response.json().catch(()=>({}));
- const user=result.user||result.utilisateur||null;
- if(!response.ok||!user)throw new Error("Session expirée");
- currentAccount=user;
- localStorage.setItem(USER_KEY,JSON.stringify(user));
- }catch(error){
- localStorage.removeItem(TOKEN_KEY);
- localStorage.removeItem(USER_KEY);
- currentAccount=null;
- }
- updateAccountDisplay();
+const token=getToken();
+if(!token){
+currentAccount=null;
+updateAccountDisplay();
+return;
 }
 
+try{
+const savedUser=JSON.parse(localStorage.getItem(USER_KEY)||"null");
+if(savedUser&&typeof savedUser==="object"){
+currentAccount=savedUser;
+updateAccountDisplay();
+}
+}catch(error){
+localStorage.removeItem(USER_KEY);
+}
+
+try{
+const response=await fetch(API_URL+"/api/auth/me",{
+headers:{"Authorization":"Bearer "+token}
+});
+const result=await response.json().catch(()=>({}));
+const user=result.user||result.utilisateur||null;
+if(!response.ok||!user)throw new Error("Session expirée");
+currentAccount=user;
+localStorage.setItem(USER_KEY,JSON.stringify(user));
+}catch(error){
+localStorage.removeItem(TOKEN_KEY);
+localStorage.removeItem(USER_KEY);
+currentAccount=null;
+}
+updateAccountDisplay();
+}
+
+/* ==========================================
+   MESSAGERIE PRIVÉE
+   ========================================== */
+
+function showMessagingPanel(panel){
+$("messagingInbox").style.display=panel==="inbox"?"block":"none";
+$("messagingThread").style.display=panel==="thread"?"block":"none";
+$("newMessagePanel").style.display=panel==="new"?"block":"none";
+}
+
+function messagingError(message){
+$("messagingNotice").textContent=message;
+$("messagingNotice").style.display="block";
+}
+
+function clearMessagingError(){
+$("messagingNotice").textContent="";
+$("messagingNotice").style.display="none";
+}
+
+function closeMessaging(){
+$("messagingModal").classList.remove("open");
+activeConversationId=null;
+pendingMessageProduct=null;
+}
+
+function openMessaging(){
+if(!getToken()){
+alert("Connecte-toi à ton compte pour accéder à la messagerie.");
+openAccountModal();
+return;
+}
+clearMessagingError();
+$("messagingTitle").textContent="Ma messagerie";
+showMessagingPanel("inbox");
+$("messagingModal").classList.add("open");
+loadConversations();
+}
+
+async function messagingFetch(path,options={}){
+if(!getToken())throw new Error("Connecte-toi pour utiliser la messagerie.");
+
+const headers={
+...(options.headers||{}),
+"Authorization":"Bearer "+getToken()
+};
+if(options.body)headers["Content-Type"]="application/json";
+
+const response=await fetch(API_URL+path,{...options,headers});
+const result=await response.json().catch(()=>({}));
+
+if(!response.ok){
+if(response.status===401||response.status===403){
+throw new Error("Ta session a expiré ou tu n'as pas accès à cette conversation. Reconnecte-toi.");
+}
+throw new Error(result.error||"Une erreur est survenue.");
+}
+return result;
+}
+
+function getConversationArray(result){
+if(Array.isArray(result))return result;
+if(Array.isArray(result.conversations))return result.conversations;
+if(Array.isArray(result.data))return result.data;
+return [];
+}
+
+function conversationIdOf(item){
+return item.id??item.conversation_id??item.conversationId??null;
+}
+
+function conversationProductName(item){
+return item.produit_nom||item.nom_produit||item.product_name||item.nom||"Annonce DIAAY-MA";
+}
+
+function conversationOtherName(item){
+return item.autre_utilisateur||item.interlocuteur_nom||item.nom_interlocuteur||
+item.autre_participant||item.nom_vendeur||item.nom_acheteur||"Membre DIAAY-MA";
+}
+
+function conversationLastMessage(item){
+return item.dernier_message||item.last_message||item.contenu||"Ouvrir la conversation";
+}
+
+function conversationUnread(item){
+return Number(item.unread_count??item.messages_non_lus??item.non_lus??0);
+}
+
+async function loadConversations(){
+const list=$("conversationList");
+list.replaceChildren();
+
+const loading=document.createElement("div");
+loading.className="status-message";
+loading.textContent="Chargement des conversations...";
+list.appendChild(loading);
+
+try{
+const result=await messagingFetch("/api/conversations");
+const conversations=getConversationArray(result);
+list.replaceChildren();
+
+if(!conversations.length){
+const empty=document.createElement("div");
+empty.className="status-message";
+empty.textContent="Tu n'as pas encore de conversation. Envoie un message depuis une annonce pour commencer.";
+list.appendChild(empty);
+return;
+}
+
+conversations.forEach(item=>{
+const id=conversationIdOf(item);
+const button=document.createElement("button");
+button.type="button";
+button.className="message-conversation";
+
+const title=document.createElement("strong");
+title.textContent=conversationProductName(item)+" — "+conversationOtherName(item);
+
+const last=document.createElement("small");
+last.textContent=conversationLastMessage(item);
+
+button.append(title,last);
+
+const unread=conversationUnread(item);
+if(unread>0){
+const badge=document.createElement("span");
+badge.className="unread-count";
+badge.textContent=unread+" message(s) non lu(s)";
+button.appendChild(badge);
+}
+
+button.addEventListener("click",()=>{
+if(id===null){
+messagingError("Impossible d'identifier cette conversation.");
+return;
+}
+openConversation(id);
+});
+
+list.appendChild(button);
+});
+
+}catch(error){
+list.replaceChildren();
+const message=document.createElement("div");
+message.className="status-message";
+message.textContent=error.message||"Impossible de charger les conversations.";
+list.appendChild(message);
+}
+}
+
+function startProductMessage(product){
+if(!getToken()){
+alert("Connecte-toi à ton compte DIAAY-MA pour envoyer un message privé.");
+openAccountModal();
+return;
+}
+
+if(!product||product.id===undefined||product.id===null){
+alert("Cette annonce ne possède pas d'identifiant valide.");
+return;
+}
+
+pendingMessageProduct=product;
+clearMessagingError();
+$("messagingTitle").textContent="Écrire au vendeur";
+$("newMessageProduct").textContent="Annonce : "+(product.nom||"Produit")+" — "+formatPrice(product.prix);
+$("newMessageText").value="";
+showMessagingPanel("new");
+$("messagingModal").classList.add("open");
+}
+
+function extractConversationId(result){
+const conversation=result.conversation||result.data?.conversation||result.data||result;
+return conversation.id??conversation.conversation_id??conversation.conversationId??
+result.conversationId??result.conversation_id??null;
+}
+
+$("newMessageForm").addEventListener("submit",async event=>{
+event.preventDefault();
+
+if(!pendingMessageProduct){
+messagingError("Aucune annonce sélectionnée.");
+return;
+}
+
+const text=$("newMessageText").value.trim();
+if(!text){
+messagingError("Écris ton message avant de l'envoyer.");
+return;
+}
+
+const button=$("sendFirstMessageButton");
+button.disabled=true;
+button.textContent="Envoi en cours...";
+clearMessagingError();
+
+try{
+const result=await messagingFetch(
+"/api/products/"+encodeURIComponent(pendingMessageProduct.id)+"/messages",
+{method:"POST",body:JSON.stringify({contenu:text})}
+);
+
+const id=extractConversationId(result);
+pendingMessageProduct=null;
+
+if(id!==null){
+await openConversation(id);
+}else{
+$("messagingTitle").textContent="Ma messagerie";
+showMessagingPanel("inbox");
+await loadConversations();
+messagingError("Le message a été envoyé. Sélectionne la conversation dans la liste pour la consulter.");
+}
+
+}catch(error){
+messagingError(error.message||"Impossible d'envoyer le message.");
+}finally{
+button.disabled=false;
+button.textContent="Envoyer le message";
+}
+});
+
+async function openConversation(id){
+activeConversationId=id;
+clearMessagingError();
+$("messagingTitle").textContent="Conversation";
+showMessagingPanel("thread");
+
+const container=$("threadMessages");
+container.replaceChildren();
+
+const loading=document.createElement("div");
+loading.className="status-message";
+loading.textContent="Chargement des messages...";
+container.appendChild(loading);
+
+try{
+const result=await messagingFetch(
+"/api/conversations/"+encodeURIComponent(id)+"/messages"
+);
+
+const messages=Array.isArray(result)?result:
+Array.isArray(result.messages)?result.messages:
+Array.isArray(result.data)?result.data:[];
+
+container.replaceChildren();
+
+if(!messages.length){
+const empty=document.createElement("div");
+empty.className="status-message";
+empty.textContent="Aucun message dans cette conversation.";
+container.appendChild(empty);
+}
+
+messages.forEach(message=>{
+const bubble=document.createElement("div");
+const senderId=message.expediteur_id??message.sender_id??message.utilisateur_id??null;
+const myId=currentAccount?.id??currentAccount?.user_id??currentAccount?.utilisateur_id??null;
+const mine=senderId!==null&&myId!==null&&String(senderId)===String(myId);
+
+bubble.className="message-bubble"+(mine?" mine":"");
+
+const content=document.createElement("div");
+content.textContent=message.contenu||message.content||message.message||"";
+
+const date=document.createElement("small");
+date.className="message-date";
+const rawDate=message.created_at||message.date_creation||message.createdAt;
+
+if(rawDate){
+const parsedDate=new Date(rawDate);
+date.textContent=Number.isNaN(parsedDate.getTime())?"":parsedDate.toLocaleString("fr-FR");
+}
+
+bubble.append(content,date);
+container.appendChild(bubble);
+});
+
+container.scrollTop=container.scrollHeight;
+
+}catch(error){
+container.replaceChildren();
+const message=document.createElement("div");
+message.className="status-message";
+message.textContent=error.message||"Impossible de charger les messages.";
+container.appendChild(message);
+}
+}
+
+$("replyMessageForm").addEventListener("submit",async event=>{
+event.preventDefault();
+if(activeConversationId===null)return;
+
+const textarea=$("replyMessageText");
+const text=textarea.value.trim();
+if(!text){
+messagingError("Écris ton message avant de l'envoyer.");
+return;
+}
+
+const button=$("sendReplyButton");
+button.disabled=true;
+button.textContent="Envoi...";
+clearMessagingError();
+
+try{
+await messagingFetch(
+"/api/conversations/"+encodeURIComponent(activeConversationId)+"/messages",
+{method:"POST",body:JSON.stringify({contenu:text})}
+);
+textarea.value="";
+await openConversation(activeConversationId);
+}catch(error){
+messagingError(error.message||"Impossible d'envoyer la réponse.");
+}finally{
+button.disabled=false;
+button.textContent="Envoyer le message";
+}
+});
+
+$("closeMessaging").addEventListener("click",closeMessaging);
+$("refreshConversations").addEventListener("click",loadConversations);
+
+$("backToInbox").addEventListener("click",()=>{
+activeConversationId=null;
+clearMessagingError();
+$("messagingTitle").textContent="Ma messagerie";
+showMessagingPanel("inbox");
+loadConversations();
+});
+
+$("messagingModal").addEventListener("click",event=>{
+if(event.target.id==="messagingModal")closeMessaging();
+});
+
+/* FERMETURE DES FENÊTRES */
+document.addEventListener("keydown",event=>{
+if(event.key==="Escape"){
+closeSellerForm();
+closeAccountModal();
+closeMessaging();
+}
+});
+
+/* DÉMARRAGE */
 restoreAccount();
 loadProducts();
 </script>
