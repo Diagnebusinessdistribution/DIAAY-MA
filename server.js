@@ -25,8 +25,8 @@ const pool = new Pool({
     : false
 });
 
-pool.on("error", (error) => {
-  console.error("Erreur PostgreSQL inattendue :", error.message);
+pool.on("error", error => {
+  console.error("Erreur PostgreSQL :", error.message);
 });
 
 // =====================================
@@ -40,7 +40,7 @@ const imageStorageConfigured = Boolean(
 );
 
 // =====================================
-// 3. PHOTOS : 3 MAXIMUM, 5 MO CHACUNE
+// 3. PHOTOS
 // =====================================
 
 const upload = multer({
@@ -87,6 +87,7 @@ function textePropre(value) {
 // =====================================
 
 async function initialiserBaseDeDonnees() {
+
   await pool.query(`
     CREATE TABLE IF NOT EXISTS utilisateurs (
       id SERIAL PRIMARY KEY,
@@ -186,6 +187,40 @@ async function initialiserBaseDeDonnees() {
     )
   `);
 
+  // =====================================
+  // MESSAGERIE : CONVERSATIONS
+  // =====================================
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS conversations (
+      id SERIAL PRIMARY KEY,
+      produit_id INTEGER REFERENCES produits(id)
+        ON DELETE SET NULL,
+      acheteur_id INTEGER NOT NULL
+        REFERENCES utilisateurs(id) ON DELETE CASCADE,
+      vendeur_id INTEGER NOT NULL
+        REFERENCES utilisateurs(id) ON DELETE CASCADE,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE (produit_id, acheteur_id),
+      CHECK (acheteur_id <> vendeur_id)
+    )
+  `);
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS messages (
+      id SERIAL PRIMARY KEY,
+      conversation_id INTEGER NOT NULL
+        REFERENCES conversations(id) ON DELETE CASCADE,
+      expediteur_id INTEGER NOT NULL
+        REFERENCES utilisateurs(id) ON DELETE CASCADE,
+      contenu TEXT NOT NULL,
+      lu_at TIMESTAMP NULL,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+
+  // Index
   await pool.query(`
     CREATE INDEX IF NOT EXISTS idx_produits_created_at
     ON produits(created_at DESC)
@@ -216,6 +251,26 @@ async function initialiserBaseDeDonnees() {
     ON inscriptions_en_attente(expires_at)
   `);
 
+  await pool.query(`
+    CREATE INDEX IF NOT EXISTS idx_messages_conversation
+    ON messages(conversation_id, created_at)
+  `);
+
+  await pool.query(`
+    CREATE INDEX IF NOT EXISTS idx_messages_non_lus
+    ON messages(conversation_id, lu_at)
+  `);
+
+  await pool.query(`
+    CREATE INDEX IF NOT EXISTS idx_conversations_acheteur
+    ON conversations(acheteur_id, updated_at DESC)
+  `);
+
+  await pool.query(`
+    CREATE INDEX IF NOT EXISTS idx_conversations_vendeur
+    ON conversations(vendeur_id, updated_at DESC)
+  `);
+
   console.log("Base de données DIAAY-MA initialisée.");
 }
 
@@ -225,9 +280,7 @@ async function initialiserBaseDeDonnees() {
 
 function creerToken(utilisateur) {
   if (!process.env.JWT_SECRET) {
-    throw new Error(
-      "La variable JWT_SECRET manque dans Render."
-    );
+    throw new Error("JWT_SECRET manque dans Render.");
   }
 
   return jwt.sign(
@@ -247,13 +300,13 @@ async function authentifier(req, res, next) {
       });
     }
 
-    const token = authorization.slice(7);
-
     if (!process.env.JWT_SECRET) {
       return res.status(500).json({
         error: "Configuration de sécurité manquante."
       });
     }
+
+    const token = authorization.slice(7);
 
     const decoded = jwt.verify(
       token,
@@ -275,7 +328,7 @@ async function authentifier(req, res, next) {
 
     req.utilisateur = result.rows[0];
 
-    return next();
+    next();
 
   } catch (error) {
     return res.status(401).json({
@@ -291,11 +344,11 @@ function vendeurSeulement(req, res, next) {
     });
   }
 
-  return next();
+  next();
 }
 
 // =====================================
-// 7. SÉCURITÉ ADMINISTRATEUR
+// 7. ADMINISTRATEUR
 // =====================================
 
 function administrateurSeulement(req, res, next) {
@@ -318,42 +371,33 @@ function administrateurSeulement(req, res, next) {
     });
   }
 
-  return next();
+  next();
 }
 
 // =====================================
-// 8. INSCRIPTION EN DEUX ÉTAPES
+// 8. INSCRIPTION : ÉTAPE 1
 // =====================================
 
 app.post("/api/auth/register/start", async (req, res) => {
   try {
-    const {
-      nom,
-      telephone,
-      mot_de_passe,
-      role
-    } = req.body;
+    const nom = textePropre(req.body.nom);
+    const telephone = textePropre(req.body.telephone);
+    const motDePasse = String(req.body.mot_de_passe || "");
+    const role = req.body.role;
 
-    const nomPropre = textePropre(nom);
-    const telephonePropre = textePropre(telephone);
-    const motDePasse = String(mot_de_passe || "");
-
-    if (!nomPropre || !telephonePropre || !motDePasse || !role) {
+    if (!nom || !telephone || !motDePasse || !role) {
       return res.status(400).json({
         error: "Tous les champs sont obligatoires."
       });
     }
 
-    if (nomPropre.length > 100) {
+    if (nom.length > 100) {
       return res.status(400).json({
         error: "Le nom est trop long."
       });
     }
 
-    if (
-      telephonePropre.length < 6 ||
-      telephonePropre.length > 30
-    ) {
+    if (telephone.length < 6 || telephone.length > 30) {
       return res.status(400).json({
         error: "Le numéro de téléphone est invalide."
       });
@@ -371,14 +415,14 @@ app.post("/api/auth/register/start", async (req, res) => {
       });
     }
 
-    const compteExistant = await pool.query(
+    const compte = await pool.query(
       `SELECT id FROM utilisateurs WHERE telephone = $1`,
-      [telephonePropre]
+      [telephone]
     );
 
-    if (compteExistant.rows.length > 0) {
+    if (compte.rows.length > 0) {
       return res.status(409).json({
-        error: "Ce numéro de téléphone possède déjà un compte."
+        error: "Ce numéro possède déjà un compte."
       });
     }
 
@@ -387,7 +431,7 @@ app.post("/api/auth/register/start", async (req, res) => {
        FROM inscriptions_en_attente
        WHERE telephone = $1
        AND created_at > NOW() - INTERVAL '30 seconds'`,
-      [telephonePropre]
+      [telephone]
     );
 
     if (demandeRecente.rows.length > 0) {
@@ -409,21 +453,10 @@ app.post("/api/auth/register/start", async (req, res) => {
 
     await pool.query(
       `INSERT INTO inscriptions_en_attente
-       (
-         telephone,
-         nom,
-         mot_de_passe,
-         role,
-         code_hash,
-         tentatives,
-         expires_at,
-         created_at
-       )
-       VALUES (
-         $1, $2, $3, $4, $5, 0,
-         NOW() + INTERVAL '5 minutes',
-         NOW()
-       )
+       (telephone, nom, mot_de_passe, role, code_hash,
+        tentatives, expires_at, created_at)
+       VALUES ($1, $2, $3, $4, $5, 0,
+        NOW() + INTERVAL '5 minutes', NOW())
        ON CONFLICT (telephone)
        DO UPDATE SET
          nom = EXCLUDED.nom,
@@ -434,27 +467,24 @@ app.post("/api/auth/register/start", async (req, res) => {
          expires_at = EXCLUDED.expires_at,
          created_at = NOW()`,
       [
-        telephonePropre,
-        nomPropre,
+        telephone,
+        nom,
         motDePasseHash,
         role,
         codeHash
       ]
     );
 
-    return res.status(200).json({
+    return res.json({
       message: "Code de démonstration généré.",
       demo_code: code,
       expires_in_seconds: 300,
       demo_notice:
-        "Mode démonstration : aucun SMS envoyé. Ce code ne prouve pas la propriété du numéro de téléphone."
+        "Mode démonstration : aucun SMS envoyé. Ce code ne prouve pas la propriété du numéro."
     });
 
   } catch (error) {
-    console.error(
-      "Erreur début inscription :",
-      error.message
-    );
+    console.error("Erreur inscription :", error.message);
 
     return res.status(500).json({
       error: "Impossible de commencer l'inscription."
@@ -462,11 +492,12 @@ app.post("/api/auth/register/start", async (req, res) => {
   }
 });
 
-// Vérifier le code et créer le compte.
+// =====================================
+// 9. INSCRIPTION : ÉTAPE 2
+// =====================================
 
 app.post("/api/auth/register/verify", async (req, res) => {
   const client = await pool.connect();
-
   let transactionOuverte = false;
 
   try {
@@ -495,7 +526,7 @@ app.post("/api/auth/register/verify", async (req, res) => {
       transactionOuverte = false;
 
       return res.status(404).json({
-        error: "Aucune inscription en attente. Recommence l'inscription."
+        error: "Aucune inscription en attente. Recommence."
       });
     }
 
@@ -503,8 +534,7 @@ app.post("/api/auth/register/verify", async (req, res) => {
 
     if (new Date(inscription.expires_at).getTime() <= Date.now()) {
       await client.query(
-        `DELETE FROM inscriptions_en_attente
-         WHERE telephone = $1`,
+        `DELETE FROM inscriptions_en_attente WHERE telephone = $1`,
         [telephone]
       );
 
@@ -518,8 +548,7 @@ app.post("/api/auth/register/verify", async (req, res) => {
 
     if (Number(inscription.tentatives) >= 5) {
       await client.query(
-        `DELETE FROM inscriptions_en_attente
-         WHERE telephone = $1`,
+        `DELETE FROM inscriptions_en_attente WHERE telephone = $1`,
         [telephone]
       );
 
@@ -537,13 +566,11 @@ app.post("/api/auth/register/verify", async (req, res) => {
     );
 
     if (!codeValide) {
-      const nouvellesTentatives =
-        Number(inscription.tentatives) + 1;
+      const tentatives = Number(inscription.tentatives) + 1;
 
-      if (nouvellesTentatives >= 5) {
+      if (tentatives >= 5) {
         await client.query(
-          `DELETE FROM inscriptions_en_attente
-           WHERE telephone = $1`,
+          `DELETE FROM inscriptions_en_attente WHERE telephone = $1`,
           [telephone]
         );
 
@@ -559,7 +586,7 @@ app.post("/api/auth/register/verify", async (req, res) => {
         `UPDATE inscriptions_en_attente
          SET tentatives = $1
          WHERE telephone = $2`,
-        [nouvellesTentatives, telephone]
+        [tentatives, telephone]
       );
 
       await client.query("COMMIT");
@@ -567,7 +594,7 @@ app.post("/api/auth/register/verify", async (req, res) => {
 
       return res.status(400).json({
         error: "Code incorrect.",
-        tentatives_restantes: 5 - nouvellesTentatives
+        tentatives_restantes: 5 - tentatives
       });
     }
 
@@ -578,8 +605,7 @@ app.post("/api/auth/register/verify", async (req, res) => {
 
     if (compteExistant.rows.length > 0) {
       await client.query(
-        `DELETE FROM inscriptions_en_attente
-         WHERE telephone = $1`,
+        `DELETE FROM inscriptions_en_attente WHERE telephone = $1`,
         [telephone]
       );
 
@@ -607,8 +633,7 @@ app.post("/api/auth/register/verify", async (req, res) => {
     const utilisateur = resultat.rows[0];
 
     await client.query(
-      `DELETE FROM inscriptions_en_attente
-       WHERE telephone = $1`,
+      `DELETE FROM inscriptions_en_attente WHERE telephone = $1`,
       [telephone]
     );
 
@@ -628,14 +653,11 @@ app.post("/api/auth/register/verify", async (req, res) => {
       await client.query("ROLLBACK").catch(() => {});
     }
 
-    console.error(
-      "Erreur vérification inscription :",
-      error.message
-    );
+    console.error("Erreur vérification inscription :", error.message);
 
     if (error.code === "23505") {
       return res.status(409).json({
-        error: "Ce numéro de téléphone possède déjà un compte."
+        error: "Ce numéro possède déjà un compte."
       });
     }
 
@@ -650,22 +672,20 @@ app.post("/api/auth/register/verify", async (req, res) => {
 
 app.post("/api/auth/register", (req, res) => {
   return res.status(410).json({
-    error: "L'inscription directe est désactivée. Utilise le système de vérification en deux étapes."
+    error: "L'inscription directe est désactivée. Utilise la vérification en deux étapes."
   });
 });
 
 // =====================================
-// 9. CONNEXION
+// 10. CONNEXION
 // =====================================
 
 app.post("/api/auth/login", async (req, res) => {
   try {
-    const {
-      telephone,
-      mot_de_passe
-    } = req.body;
+    const telephone = textePropre(req.body.telephone);
+    const motDePasse = String(req.body.mot_de_passe || "");
 
-    if (!telephone || !mot_de_passe) {
+    if (!telephone || !motDePasse) {
       return res.status(400).json({
         error: "Téléphone et mot de passe obligatoires."
       });
@@ -675,7 +695,7 @@ app.post("/api/auth/login", async (req, res) => {
       `SELECT id, nom, telephone, mot_de_passe, role
        FROM utilisateurs
        WHERE telephone = $1`,
-      [textePropre(telephone)]
+      [telephone]
     );
 
     if (result.rows.length === 0) {
@@ -686,12 +706,12 @@ app.post("/api/auth/login", async (req, res) => {
 
     const utilisateur = result.rows[0];
 
-    const motDePasseValide = await bcrypt.compare(
-      String(mot_de_passe),
+    const valide = await bcrypt.compare(
+      motDePasse,
       utilisateur.mot_de_passe
     );
 
-    if (!motDePasseValide) {
+    if (!valide) {
       return res.status(401).json({
         error: "Téléphone ou mot de passe incorrect."
       });
@@ -704,11 +724,9 @@ app.post("/api/auth/login", async (req, res) => {
       role: utilisateur.role
     };
 
-    const token = creerToken(user);
-
     return res.json({
       message: "Connexion réussie.",
-      token,
+      token: creerToken(user),
       user
     });
 
@@ -722,7 +740,7 @@ app.post("/api/auth/login", async (req, res) => {
 });
 
 // =====================================
-// 10. COMPTE CONNECTÉ
+// 11. COMPTE CONNECTÉ
 // =====================================
 
 app.get("/api/auth/me", authentifier, (req, res) => {
@@ -732,7 +750,7 @@ app.get("/api/auth/me", authentifier, (req, res) => {
 });
 
 // =====================================
-// 11. SANTÉ DU SERVEUR
+// 12. SANTÉ DU SERVEUR
 // =====================================
 
 app.get("/api/health", async (req, res) => {
@@ -757,6 +775,7 @@ app.get("/api/health", async (req, res) => {
     maxPhotosParAnnonce: 3,
     reports: "activés",
     favorites: "activés",
+    messaging: "activée",
     administration: process.env.ADMIN_TELEPHONE
       ? "configurée"
       : "non configurée",
@@ -765,7 +784,7 @@ app.get("/api/health", async (req, res) => {
 });
 
 // =====================================
-// 12. CATÉGORIES
+// 13. CATÉGORIES
 // =====================================
 
 app.get("/api/categories", async (req, res) => {
@@ -778,96 +797,80 @@ app.get("/api/categories", async (req, res) => {
        ORDER BY categorie`
     );
 
-    return res.json(
-      result.rows.map(row => row.categorie)
-    );
+    res.json(result.rows.map(row => row.categorie));
 
   } catch (error) {
     console.error("Erreur catégories :", error.message);
 
-    return res.status(500).json({
+    res.status(500).json({
       error: "Impossible de charger les catégories."
     });
   }
 });
 
 // =====================================
-// 13. LISTE DES ANNONCES
+// 14. LISTE DES ANNONCES
 // =====================================
 
 app.get("/api/products", async (req, res) => {
   try {
     const result = await pool.query(
       `SELECT
-        id,
-        nom,
-        description,
-        prix,
-        categorie,
-        telephone_vendeur,
-        image_url,
-        image_urls,
-        utilisateur_id,
-        created_at
+        id, nom, description, prix, categorie,
+        telephone_vendeur, image_url, image_urls,
+        utilisateur_id, created_at
        FROM produits
        ORDER BY created_at DESC`
     );
 
-    return res.json(result.rows);
+    res.json(result.rows);
 
   } catch (error) {
     console.error("Erreur produits :", error.message);
 
-    return res.status(500).json({
+    res.status(500).json({
       error: "Impossible de charger les annonces."
     });
   }
 });
 
 // =====================================
-// 14. FAVORIS
+// 15. FAVORIS
 // =====================================
 
-app.get(
-  "/api/favorites",
-  authentifier,
-  async (req, res) => {
-    try {
-      const result = await pool.query(
-        `SELECT
-          p.*,
-          f.created_at AS date_ajout_favori
-         FROM favoris f
-         INNER JOIN produits p
-           ON p.id = f.produit_id
-         WHERE f.utilisateur_id = $1
-         ORDER BY f.created_at DESC`,
-        [req.utilisateur.id]
-      );
+app.get("/api/favorites", authentifier, async (req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT p.*, f.created_at AS date_ajout_favori
+       FROM favoris f
+       INNER JOIN produits p ON p.id = f.produit_id
+       WHERE f.utilisateur_id = $1
+       ORDER BY f.created_at DESC`,
+      [req.utilisateur.id]
+    );
 
-      return res.json({
-        total: result.rows.length,
-        favoris: result.rows
-      });
+    res.json({
+      total: result.rows.length,
+      favoris: result.rows
+    });
 
-    } catch (error) {
-      console.error("Erreur favoris :", error.message);
+  } catch (error) {
+    console.error("Erreur favoris :", error.message);
 
-      return res.status(500).json({
-        error: "Impossible de charger tes favoris."
-      });
-    }
+    res.status(500).json({
+      error: "Impossible de charger tes favoris."
+    });
   }
-);
+});
 
 app.post(
   "/api/products/:id/favorite",
   authentifier,
   async (req, res) => {
     try {
-      const productId = nombreValide(req.params.id);
+      const id = nombreValide(req.params.id);
 
-      if (!productId) {
+      if (!id) {
         return res.status(400).json({
           error: "Identifiant d'annonce invalide."
         });
@@ -875,7 +878,7 @@ app.post(
 
       const produit = await pool.query(
         `SELECT id FROM produits WHERE id = $1`,
-        [productId]
+        [id]
       );
 
       if (produit.rows.length === 0) {
@@ -890,11 +893,11 @@ app.post(
          ON CONFLICT (utilisateur_id, produit_id)
          DO NOTHING
          RETURNING produit_id`,
-        [req.utilisateur.id, productId]
+        [req.utilisateur.id, id]
       );
 
-      return res.json({
-        message: result.rows.length > 0
+      res.json({
+        message: result.rows.length
           ? "Annonce ajoutée à tes favoris."
           : "Cette annonce est déjà dans tes favoris.",
         favori: true
@@ -903,7 +906,7 @@ app.post(
     } catch (error) {
       console.error("Erreur ajout favori :", error.message);
 
-      return res.status(500).json({
+      res.status(500).json({
         error: "Impossible d'ajouter cette annonce aux favoris."
       });
     }
@@ -915,9 +918,9 @@ app.delete(
   authentifier,
   async (req, res) => {
     try {
-      const productId = nombreValide(req.params.id);
+      const id = nombreValide(req.params.id);
 
-      if (!productId) {
+      if (!id) {
         return res.status(400).json({
           error: "Identifiant d'annonce invalide."
         });
@@ -925,12 +928,11 @@ app.delete(
 
       await pool.query(
         `DELETE FROM favoris
-         WHERE utilisateur_id = $1
-         AND produit_id = $2`,
-        [req.utilisateur.id, productId]
+         WHERE utilisateur_id = $1 AND produit_id = $2`,
+        [req.utilisateur.id, id]
       );
 
-      return res.json({
+      res.json({
         message: "Annonce retirée de tes favoris.",
         favori: false
       });
@@ -938,7 +940,7 @@ app.delete(
     } catch (error) {
       console.error("Erreur suppression favori :", error.message);
 
-      return res.status(500).json({
+      res.status(500).json({
         error: "Impossible de retirer cette annonce des favoris."
       });
     }
@@ -946,7 +948,7 @@ app.delete(
 );
 
 // =====================================
-// 15. ENVOI PHOTO CLOUDINARY
+// 16. ENVOI PHOTO CLOUDINARY
 // =====================================
 
 async function envoyerPhotoCloudinary(
@@ -957,9 +959,7 @@ async function envoyerPhotoCloudinary(
   const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
 
   if (!cloudName) {
-    throw new Error(
-      "Nom du nuage Cloudinary manquant dans Render."
-    );
+    throw new Error("Nom du nuage Cloudinary manquant dans Render.");
   }
 
   const formulaire = new FormData();
@@ -997,16 +997,14 @@ async function envoyerPhotoCloudinary(
   }
 
   if (!resultat.secure_url) {
-    throw new Error(
-      "Cloudinary n'a pas retourné de lien pour la photo."
-    );
+    throw new Error("Cloudinary n'a pas retourné de lien pour la photo.");
   }
 
   return resultat.secure_url;
 }
 
 // =====================================
-// 16. PUBLICATION D'UNE ANNONCE
+// 17. PUBLICATION D'UNE ANNONCE
 // =====================================
 
 app.post(
@@ -1019,46 +1017,32 @@ app.post(
   ]),
   async (req, res) => {
     try {
-      const {
-        nom,
-        description,
-        prix,
-        categorie,
-        image_url
-      } = req.body;
+      const nom = textePropre(req.body.nom);
+      const description = textePropre(req.body.description);
+      const categorie = textePropre(req.body.categorie);
+      const prix = Number(req.body.prix);
 
-      const nomPropre = textePropre(nom);
-      const categoriePropre = textePropre(categorie);
-
-      if (!nomPropre || !prix || !categoriePropre) {
+      if (!nom || !req.body.prix || !categorie) {
         return res.status(400).json({
           error: "Nom, prix et catégorie sont obligatoires."
         });
       }
 
-      if (nomPropre.length > 120) {
+      if (nom.length > 120 || categorie.length > 100) {
         return res.status(400).json({
-          error: "Le nom de l'annonce est trop long."
+          error: "Le nom ou la catégorie est trop long."
         });
       }
 
-      if (categoriePropre.length > 100) {
-        return res.status(400).json({
-          error: "La catégorie est trop longue."
-        });
-      }
-
-      if (String(description || "").length > 5000) {
+      if (description.length > 5000) {
         return res.status(400).json({
           error: "La description ne doit pas dépasser 5 000 caractères."
         });
       }
 
-      const prixNombre = Number(prix);
-
-      if (!Number.isFinite(prixNombre) || prixNombre <= 0) {
+      if (!Number.isFinite(prix) || prix <= 0) {
         return res.status(400).json({
-          error: "Le prix doit être un nombre supérieur à zéro."
+          error: "Le prix doit être supérieur à zéro."
         });
       }
 
@@ -1069,7 +1053,7 @@ app.post(
 
       if (fichiers.length > 3) {
         return res.status(400).json({
-          error: "Tu peux ajouter 3 photos maximum par annonce."
+          error: "3 photos maximum par annonce."
         });
       }
 
@@ -1092,39 +1076,29 @@ app.post(
           )
         );
 
-      } else if (image_url) {
-        images = [String(image_url)];
+      } else if (req.body.image_url) {
+        images = [String(req.body.image_url)];
       }
-
-      const imagePrincipale = images[0] || null;
 
       const result = await pool.query(
         `INSERT INTO produits
-         (
-           nom,
-           description,
-           prix,
-           categorie,
-           telephone_vendeur,
-           image_url,
-           image_urls,
-           utilisateur_id
-         )
+         (nom, description, prix, categorie,
+          telephone_vendeur, image_url, image_urls, utilisateur_id)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
          RETURNING *`,
         [
-          nomPropre,
-          textePropre(description),
-          prixNombre,
-          categoriePropre,
+          nom,
+          description,
+          prix,
+          categorie,
           req.utilisateur.telephone,
-          imagePrincipale,
+          images[0] || null,
           images,
           req.utilisateur.id
         ]
       );
 
-      return res.status(201).json({
+      res.status(201).json({
         message: "Annonce publiée avec succès.",
         product: result.rows[0]
       });
@@ -1132,22 +1106,16 @@ app.post(
     } catch (error) {
       console.error("Erreur publication :", error.message);
 
-      return res.status(500).json({
-        error: error.message ||
-          "Impossible de publier cette annonce."
+      res.status(500).json({
+        error: error.message || "Impossible de publier cette annonce."
       });
     }
   }
 );
 
 // =====================================
-// 16 BIS. MES ANNONCES
+// 18. MES ANNONCES
 // =====================================
-
-// Récupérer les annonces du vendeur connecté.
-// Les anciennes annonces sans utilisateur_id sont
-// rattachées si leur numéro correspond exactement
-// au téléphone du compte connecté.
 
 app.get(
   "/api/my-products",
@@ -1156,12 +1124,7 @@ app.get(
   async (req, res) => {
     try {
       const utilisateurId = req.utilisateur.id;
-      const telephone = textePropre(
-        req.utilisateur.telephone
-      );
-
-      // Récupération des anciennes annonces non rattachées.
-      // Ne modifie jamais une annonce déjà attribuée à un compte.
+      const telephone = textePropre(req.utilisateur.telephone);
 
       await pool.query(
         `UPDATE produits
@@ -1171,8 +1134,6 @@ app.get(
         [utilisateurId, telephone]
       );
 
-      // Charger les annonces du vendeur.
-
       const result = await pool.query(
         `SELECT *
          FROM produits
@@ -1181,7 +1142,7 @@ app.get(
         [utilisateurId]
       );
 
-      return res.json({
+      res.json({
         total: result.rows.length,
         products: result.rows,
         annonces: result.rows,
@@ -1191,7 +1152,7 @@ app.get(
     } catch (error) {
       console.error("Erreur mes annonces :", error.message);
 
-      return res.status(500).json({
+      res.status(500).json({
         error: "Impossible de charger tes annonces."
       });
     }
@@ -1199,7 +1160,7 @@ app.get(
 );
 
 // =====================================
-// MODIFICATION D'UNE ANNONCE
+// 19. MODIFICATION D'UNE ANNONCE
 // =====================================
 
 async function modifierMonAnnonce(req, res) {
@@ -1215,14 +1176,13 @@ async function modifierMonAnnonce(req, res) {
     const annonce = await pool.query(
       `SELECT *
        FROM produits
-       WHERE id = $1
-       AND utilisateur_id = $2`,
+       WHERE id = $1 AND utilisateur_id = $2`,
       [productId, req.utilisateur.id]
     );
 
     if (annonce.rows.length === 0) {
       return res.status(404).json({
-        error: "Annonce introuvable ou tu ne possèdes pas cette annonce."
+        error: "Annonce introuvable ou accès refusé."
       });
     }
 
@@ -1283,7 +1243,7 @@ async function modifierMonAnnonce(req, res) {
 
     if (fichiers.length > 3) {
       return res.status(400).json({
-        error: "Tu peux ajouter 3 photos maximum."
+        error: "3 photos maximum."
       });
     }
 
@@ -1309,8 +1269,6 @@ async function modifierMonAnnonce(req, res) {
       images = nouvelleImage ? [nouvelleImage] : [];
     }
 
-    const imagePrincipale = images[0] || null;
-
     const result = await pool.query(
       `UPDATE produits
        SET nom = $1,
@@ -1319,15 +1277,14 @@ async function modifierMonAnnonce(req, res) {
            categorie = $4,
            image_url = $5,
            image_urls = $6
-       WHERE id = $7
-       AND utilisateur_id = $8
+       WHERE id = $7 AND utilisateur_id = $8
        RETURNING *`,
       [
         nom,
         description,
         prix,
         categorie,
-        imagePrincipale,
+        images[0] || null,
         images,
         productId,
         req.utilisateur.id
@@ -1340,7 +1297,7 @@ async function modifierMonAnnonce(req, res) {
       });
     }
 
-    return res.json({
+    res.json({
       message: "Ton annonce a été modifiée avec succès.",
       product: result.rows[0]
     });
@@ -1348,13 +1305,11 @@ async function modifierMonAnnonce(req, res) {
   } catch (error) {
     console.error("Erreur modification annonce :", error.message);
 
-    return res.status(500).json({
+    res.status(500).json({
       error: "Impossible de modifier cette annonce."
     });
   }
 }
-
-// Modifier avec PATCH ou PUT.
 
 app.patch(
   "/api/products/:id",
@@ -1379,7 +1334,7 @@ app.put(
 );
 
 // =====================================
-// SUPPRIMER UNE ANNONCE
+// 20. SUPPRESSION D'UNE ANNONCE
 // =====================================
 
 app.delete(
@@ -1388,9 +1343,9 @@ app.delete(
   vendeurSeulement,
   async (req, res) => {
     try {
-      const productId = nombreValide(req.params.id);
+      const id = nombreValide(req.params.id);
 
-      if (!productId) {
+      if (!id) {
         return res.status(400).json({
           error: "Identifiant d'annonce invalide."
         });
@@ -1398,19 +1353,18 @@ app.delete(
 
       const result = await pool.query(
         `DELETE FROM produits
-         WHERE id = $1
-         AND utilisateur_id = $2
+         WHERE id = $1 AND utilisateur_id = $2
          RETURNING id, nom`,
-        [productId, req.utilisateur.id]
+        [id, req.utilisateur.id]
       );
 
       if (result.rows.length === 0) {
         return res.status(404).json({
-          error: "Annonce introuvable ou tu ne possèdes pas cette annonce."
+          error: "Annonce introuvable ou accès refusé."
         });
       }
 
-      return res.json({
+      res.json({
         message: "Ton annonce a été supprimée avec succès.",
         produit: result.rows[0]
       });
@@ -1418,7 +1372,7 @@ app.delete(
     } catch (error) {
       console.error("Erreur suppression annonce :", error.message);
 
-      return res.status(500).json({
+      res.status(500).json({
         error: "Impossible de supprimer cette annonce."
       });
     }
@@ -1426,7 +1380,360 @@ app.delete(
 );
 
 // =====================================
-// 17. SIGNALER UNE ANNONCE
+// 21. MESSAGERIE : NOUVELLE CONVERSATION
+// =====================================
+
+app.post(
+  "/api/products/:id/messages",
+  authentifier,
+  async (req, res) => {
+    const client = await pool.connect();
+
+    try {
+      const produitId = nombreValide(req.params.id);
+      const contenu = textePropre(req.body.contenu);
+
+      if (!produitId) {
+        return res.status(400).json({
+          error: "Identifiant d'annonce invalide."
+        });
+      }
+
+      if (!contenu || contenu.length > 3000) {
+        return res.status(400).json({
+          error: "Le message doit contenir entre 1 et 3 000 caractères."
+        });
+      }
+
+      await client.query("BEGIN");
+
+      const produit = await client.query(
+        `SELECT id, nom, utilisateur_id
+         FROM produits
+         WHERE id = $1`,
+        [produitId]
+      );
+
+      if (produit.rows.length === 0) {
+        await client.query("ROLLBACK");
+
+        return res.status(404).json({
+          error: "Cette annonce n'existe plus."
+        });
+      }
+
+      const vendeurId = produit.rows[0].utilisateur_id;
+      const acheteurId = req.utilisateur.id;
+
+      if (!vendeurId) {
+        await client.query("ROLLBACK");
+
+        return res.status(400).json({
+          error: "Le vendeur de cette annonce n'est pas associé à un compte."
+        });
+      }
+
+      if (Number(vendeurId) === Number(acheteurId)) {
+        await client.query("ROLLBACK");
+
+        return res.status(403).json({
+          error: "Tu ne peux pas envoyer un message à propos de ta propre annonce."
+        });
+      }
+
+      const conversation = await client.query(
+        `INSERT INTO conversations
+         (produit_id, acheteur_id, vendeur_id)
+         VALUES ($1, $2, $3)
+         ON CONFLICT (produit_id, acheteur_id)
+         DO UPDATE SET updated_at = NOW()
+         RETURNING id, produit_id, acheteur_id, vendeur_id`,
+        [produitId, acheteurId, vendeurId]
+      );
+
+      const conversationId = conversation.rows[0].id;
+
+      const message = await client.query(
+        `INSERT INTO messages
+         (conversation_id, expediteur_id, contenu)
+         VALUES ($1, $2, $3)
+         RETURNING id, conversation_id, expediteur_id,
+                   contenu, lu_at, created_at`,
+        [conversationId, acheteurId, contenu]
+      );
+
+      await client.query(
+        `UPDATE conversations
+         SET updated_at = NOW()
+         WHERE id = $1`,
+        [conversationId]
+      );
+
+      await client.query("COMMIT");
+
+      res.status(201).json({
+        message: "Message envoyé.",
+        conversation_id: conversationId,
+        message_data: message.rows[0]
+      });
+
+    } catch (error) {
+      await client.query("ROLLBACK").catch(() => {});
+
+      console.error("Erreur nouveau message :", error.message);
+
+      res.status(500).json({
+        error: "Impossible d'envoyer ce message."
+      });
+
+    } finally {
+      client.release();
+    }
+  }
+);
+
+// =====================================
+// 22. MESSAGERIE : LISTE DES CONVERSATIONS
+// =====================================
+
+app.get(
+  "/api/conversations",
+  authentifier,
+  async (req, res) => {
+    try {
+      const utilisateurId = req.utilisateur.id;
+
+      const result = await pool.query(
+        `SELECT
+          c.id,
+          c.produit_id,
+          c.created_at,
+          c.updated_at,
+          p.nom AS produit_nom,
+
+          CASE
+            WHEN c.acheteur_id = $1 THEN vendeur.nom
+            ELSE acheteur.nom
+          END AS autre_nom,
+
+          CASE
+            WHEN c.acheteur_id = $1 THEN vendeur.telephone
+            ELSE acheteur.telephone
+          END AS autre_telephone,
+
+          dernier.contenu AS dernier_message,
+          dernier.created_at AS date_dernier_message,
+
+          (
+            SELECT COUNT(*)::INTEGER
+            FROM messages m
+            WHERE m.conversation_id = c.id
+              AND m.expediteur_id <> $1
+              AND m.lu_at IS NULL
+          ) AS non_lus
+
+         FROM conversations c
+
+         LEFT JOIN produits p
+           ON p.id = c.produit_id
+
+         INNER JOIN utilisateurs acheteur
+           ON acheteur.id = c.acheteur_id
+
+         INNER JOIN utilisateurs vendeur
+           ON vendeur.id = c.vendeur_id
+
+         LEFT JOIN LATERAL (
+           SELECT contenu, created_at
+           FROM messages
+           WHERE conversation_id = c.id
+           ORDER BY created_at DESC, id DESC
+           LIMIT 1
+         ) dernier ON TRUE
+
+         WHERE c.acheteur_id = $1
+            OR c.vendeur_id = $1
+
+         ORDER BY c.updated_at DESC`,
+        [utilisateurId]
+      );
+
+      const totalNonLus = result.rows.reduce(
+        (total, conversation) =>
+          total + Number(conversation.non_lus || 0),
+        0
+      );
+
+      res.json({
+        total: result.rows.length,
+        non_lus: totalNonLus,
+        conversations: result.rows
+      });
+
+    } catch (error) {
+      console.error("Erreur liste conversations :", error.message);
+
+      res.status(500).json({
+        error: "Impossible de charger tes conversations."
+      });
+    }
+  }
+);
+
+// =====================================
+// 23. MESSAGERIE : LIRE UNE CONVERSATION
+// =====================================
+
+app.get(
+  "/api/conversations/:id/messages",
+  authentifier,
+  async (req, res) => {
+    try {
+      const conversationId = nombreValide(req.params.id);
+      const utilisateurId = req.utilisateur.id;
+
+      if (!conversationId) {
+        return res.status(400).json({
+          error: "Identifiant de conversation invalide."
+        });
+      }
+
+      const conversation = await pool.query(
+        `SELECT
+          c.id,
+          c.produit_id,
+          c.acheteur_id,
+          c.vendeur_id,
+          c.created_at,
+          c.updated_at,
+          p.nom AS produit_nom
+         FROM conversations c
+         LEFT JOIN produits p ON p.id = c.produit_id
+         WHERE c.id = $1
+           AND (c.acheteur_id = $2 OR c.vendeur_id = $2)`,
+        [conversationId, utilisateurId]
+      );
+
+      if (conversation.rows.length === 0) {
+        return res.status(404).json({
+          error: "Conversation introuvable."
+        });
+      }
+
+      await pool.query(
+        `UPDATE messages
+         SET lu_at = NOW()
+         WHERE conversation_id = $1
+           AND expediteur_id <> $2
+           AND lu_at IS NULL`,
+        [conversationId, utilisateurId]
+      );
+
+      const messages = await pool.query(
+        `SELECT
+          m.id,
+          m.conversation_id,
+          m.expediteur_id,
+          m.contenu,
+          m.lu_at,
+          m.created_at,
+          u.nom AS expediteur_nom
+         FROM messages m
+         INNER JOIN utilisateurs u
+           ON u.id = m.expediteur_id
+         WHERE m.conversation_id = $1
+         ORDER BY m.created_at ASC, m.id ASC`,
+        [conversationId]
+      );
+
+      res.json({
+        conversation: conversation.rows[0],
+        total: messages.rows.length,
+        messages: messages.rows
+      });
+
+    } catch (error) {
+      console.error("Erreur lecture messages :", error.message);
+
+      res.status(500).json({
+        error: "Impossible de charger les messages."
+      });
+    }
+  }
+);
+
+// =====================================
+// 24. MESSAGERIE : RÉPONDRE
+// =====================================
+
+app.post(
+  "/api/conversations/:id/messages",
+  authentifier,
+  async (req, res) => {
+    try {
+      const conversationId = nombreValide(req.params.id);
+      const contenu = textePropre(req.body.contenu);
+      const utilisateurId = req.utilisateur.id;
+
+      if (!conversationId) {
+        return res.status(400).json({
+          error: "Identifiant de conversation invalide."
+        });
+      }
+
+      if (!contenu || contenu.length > 3000) {
+        return res.status(400).json({
+          error: "Le message doit contenir entre 1 et 3 000 caractères."
+        });
+      }
+
+      const conversation = await pool.query(
+        `SELECT id
+         FROM conversations
+         WHERE id = $1
+           AND (acheteur_id = $2 OR vendeur_id = $2)`,
+        [conversationId, utilisateurId]
+      );
+
+      if (conversation.rows.length === 0) {
+        return res.status(404).json({
+          error: "Conversation introuvable."
+        });
+      }
+
+      const message = await pool.query(
+        `INSERT INTO messages
+         (conversation_id, expediteur_id, contenu)
+         VALUES ($1, $2, $3)
+         RETURNING id, conversation_id, expediteur_id,
+                   contenu, lu_at, created_at`,
+        [conversationId, utilisateurId, contenu]
+      );
+
+      await pool.query(
+        `UPDATE conversations
+         SET updated_at = NOW()
+         WHERE id = $1`,
+        [conversationId]
+      );
+
+      res.status(201).json({
+        message: "Réponse envoyée.",
+        message_data: message.rows[0]
+      });
+
+    } catch (error) {
+      console.error("Erreur réponse message :", error.message);
+
+      res.status(500).json({
+        error: "Impossible d'envoyer ta réponse."
+      });
+    }
+  }
+);
+
+// =====================================
+// 25. SIGNALER UNE ANNONCE
 // =====================================
 
 app.post(
@@ -1501,7 +1808,7 @@ app.post(
         ]
       );
 
-      return res.status(201).json({
+      res.status(201).json({
         message: "Merci. Ton signalement a été envoyé à l'équipe DIAAY-MA."
       });
 
@@ -1514,7 +1821,7 @@ app.post(
 
       console.error("Erreur signalement :", error.message);
 
-      return res.status(500).json({
+      res.status(500).json({
         error: "Impossible d'enregistrer le signalement."
       });
     }
@@ -1522,7 +1829,7 @@ app.post(
 );
 
 // =====================================
-// 18. ESPACE ADMINISTRATEUR
+// 26. ESPACE ADMINISTRATEUR
 // =====================================
 
 app.get(
@@ -1606,18 +1913,15 @@ app.get(
           s.created_at DESC
       `);
 
-      return res.json({
+      res.json({
         total: result.rows.length,
         signalements: result.rows
       });
 
     } catch (error) {
-      console.error(
-        "Erreur administration :",
-        error.message
-      );
+      console.error("Erreur administration :", error.message);
 
-      return res.status(500).json({
+      res.status(500).json({
         error: "Impossible de charger les signalements."
       });
     }
@@ -1659,7 +1963,7 @@ app.patch(
         });
       }
 
-      return res.json({
+      res.json({
         message: "Signalement mis à jour.",
         signalement: result.rows[0]
       });
@@ -1667,7 +1971,7 @@ app.patch(
     } catch (error) {
       console.error("Erreur mise à jour :", error.message);
 
-      return res.status(500).json({
+      res.status(500).json({
         error: "Impossible de modifier ce signalement."
       });
     }
@@ -1701,7 +2005,7 @@ app.delete(
         });
       }
 
-      return res.json({
+      res.json({
         message: "Annonce supprimée avec succès.",
         produit: result.rows[0]
       });
@@ -1709,7 +2013,7 @@ app.delete(
     } catch (error) {
       console.error("Erreur suppression :", error.message);
 
-      return res.status(500).json({
+      res.status(500).json({
         error: "Impossible de supprimer cette annonce."
       });
     }
@@ -1717,7 +2021,7 @@ app.delete(
 );
 
 // =====================================
-// 19. GESTION DES ERREURS
+// 27. GESTION DES ERREURS
 // =====================================
 
 app.use((error, req, res, next) => {
@@ -1749,13 +2053,13 @@ app.use((error, req, res, next) => {
     });
   }
 
-  return res.status(500).json({
+  res.status(500).json({
     error: "Une erreur est survenue sur le serveur."
   });
 });
 
 // =====================================
-// 20. SITE WEB
+// 28. SITE WEB
 // =====================================
 
 app.get("/", (req, res) => {
@@ -1765,7 +2069,7 @@ app.get("/", (req, res) => {
 });
 
 // =====================================
-// 21. DÉMARRAGE
+// 29. DÉMARRAGE DU SERVEUR
 // =====================================
 
 async function demarrerServeur() {
