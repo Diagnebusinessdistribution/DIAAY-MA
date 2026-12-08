@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -83,467 +84,450 @@ footer p{font-size:12px;color:#d1e2f5}footer a{color:white;text-decoration:none;
 <body>
 <div class="topbar">🇸🇳 DIAAY-MA — La marketplace du Sénégal</div>
 <header>
-  <div class="header">
-    <div class="logo">DIAAY<span>-MA</span></div>
-    <div class="search"><input id="searchInput" type="search" placeholder="Que recherchez-vous ?" aria-label="Rechercher un produit"><button id="searchButton" type="button">⌕</button></div>
-    <div class="header-actions">
-      <button class="btn btn-light" id="accountButton" type="button" onclick="openAccountModal()">Mon compte</button>
-      <button class="btn btn-blue" type="button" onclick="openSellerForm()">+ Vendre</button>
-    </div>
-  </div>
-  <nav><div class="nav">
-    <a href="#">Accueil</a><a href="#categories">Catégories</a><a href="#products">Produits</a><a href="#seller">Devenir vendeur</a><a href="#footer">Contact</a>
-  </div></nav>
+<div class="header">
+<div class="logo">DIAAY<span>-MA</span></div>
+<div class="search"><input id="searchInput" type="search" placeholder="Que recherchez-vous ?" aria-label="Rechercher un produit"><button id="searchButton" type="button">⌕</button></div>
+<div class="header-actions">
+<button class="btn btn-light" id="accountButton" type="button" onclick="openAccountModal()">Mon compte</button>
+<button class="btn btn-blue" type="button" onclick="openSellerForm()">+ Vendre</button>
+</div>
+</div>
+<nav><div class="nav">
+<a href="#">Accueil</a><a href="#categories">Catégories</a><a href="#products">Produits</a><a href="#seller">Devenir vendeur</a><a href="#footer">Contact</a>
+</div></nav>
 </header>
 <main>
 <section class="hero">
-  <div><h1>Achetez et vendez<br>en toute simplicité !</h1>
-    <p>Découvrez des produits près de chez vous. Achetez auprès des commerçants et développez votre activité partout au Sénégal.</p>
-    <button class="btn" type="button" onclick="document.getElementById('products').scrollIntoView({behavior:'smooth'})">Découvrir les produits →</button>
-  </div><div class="hero-icon">🛍️</div>
+<div><h1>Achetez et vendez<br>en toute simplicité !</h1>
+<p>Découvrez des produits près de chez vous. Achetez auprès des commerçants et développez votre activité partout au Sénégal.</p>
+<button class="btn" type="button" onclick="document.getElementById('products').scrollIntoView({behavior:'smooth'})">Découvrir les produits →</button>
+</div><div class="hero-icon">🛍️</div>
 </section>
 <section class="section" id="categories">
-  <div class="section-title"><h2>Explorer les catégories</h2></div>
-  <div class="categories">
-    <div class="category" data-category="Téléphones et informatique" onclick="filterCategory('Téléphones et informatique')"><div class="emoji">📱</div><p>Téléphones & informatique</p></div>
-    <div class="category" data-category="Mode et chaussures" onclick="filterCategory('Mode et chaussures')"><div class="emoji">👕</div><p>Mode & chaussures</p></div>
-    <div class="category" data-category="Véhicules et motos" onclick="filterCategory('Véhicules et motos')"><div class="emoji">🚗</div><p>Véhicules & motos</p></div>
-    <div class="category" data-category="Immobilier" onclick="filterCategory('Immobilier')"><div class="emoji">🏠</div><p>Immobilier</p></div>
-    <div class="category" data-category="Maison et meubles" onclick="filterCategory('Maison et meubles')"><div class="emoji">🛋️</div><p>Maison & meubles</p></div>
-    <div class="category" data-category="Électroménager" onclick="filterCategory('Électroménager')"><div class="emoji">🧺</div><p>Électroménager</p></div>
-    <div class="category" data-category="Beauté et santé" onclick="filterCategory('Beauté et santé')"><div class="emoji">💄</div><p>Beauté & santé</p></div>
-    <div class="category" data-category="Alimentation" onclick="filterCategory('Alimentation')"><div class="emoji">🥑</div><p>Alimentation</p></div>
-    <div class="category" data-category="Agriculture" onclick="filterCategory('Agriculture')"><div class="emoji">🌾</div><p>Agriculture</p></div>
-    <div class="category" data-category="Services" onclick="filterCategory('Services')"><div class="emoji">🛠️</div><p>Services</p></div>
-    <div class="category" data-category="Matériaux de construction" onclick="filterCategory('Matériaux de construction')"><div class="emoji">🧱</div><p>Construction</p></div>
-    <div class="category" data-category="Autres produits" onclick="filterCategory('Autres produits')"><div class="emoji">📦</div><p>Autres</p></div>
-  </div>
+<div class="section-title"><h2>Explorer les catégories</h2></div>
+<div class="categories">
+<div class="category" data-category="Téléphones et informatique" onclick="filterCategory('Téléphones et informatique')"><div class="emoji">📱</div><p>Téléphones & informatique</p></div>
+<div class="category" data-category="Mode et chaussures" onclick="filterCategory('Mode et chaussures')"><div class="emoji">👕</div><p>Mode & chaussures</p></div>
+<div class="category" data-category="Véhicules et motos" onclick="filterCategory('Véhicules et motos')"><div class="emoji">🚗</div><p>Véhicules & motos</p></div>
+<div class="category" data-category="Immobilier" onclick="filterCategory('Immobilier')"><div class="emoji">🏠</div><p>Immobilier</p></div>
+<div class="category" data-category="Maison et meubles" onclick="filterCategory('Maison et meubles')"><div class="emoji">🛋️</div><p>Maison & meubles</p></div>
+<div class="category" data-category="Électroménager" onclick="filterCategory('Électroménager')"><div class="emoji">🧺</div><p>Électroménager</p></div>
+<div class="category" data-category="Beauté et santé" onclick="filterCategory('Beauté et santé')"><div class="emoji">💄</div><p>Beauté & santé</p></div>
+<div class="category" data-category="Alimentation" onclick="filterCategory('Alimentation')"><div class="emoji">🥑</div><p>Alimentation</p></div>
+<div class="category" data-category="Agriculture" onclick="filterCategory('Agriculture')"><div class="emoji">🌾</div><p>Agriculture</p></div>
+<div class="category" data-category="Services" onclick="filterCategory('Services')"><div class="emoji">🛠️</div><p>Services</p></div>
+<div class="category" data-category="Matériaux de construction" onclick="filterCategory('Matériaux de construction')"><div class="emoji">🧱</div><p>Construction</p></div>
+<div class="category" data-category="Autres produits" onclick="filterCategory('Autres produits')"><div class="emoji">📦</div><p>Autres</p></div>
+</div>
 </section>
 <section class="section" id="products">
-  <div class="section-title"><h2 id="productsTitle">Les dernières annonces</h2><a href="#products" id="showAllLink">Voir tout</a></div>
-  <div id="productStatus" class="status-message">Chargement des annonces...</div>
-  <div class="products" id="productList"></div>
+<div class="section-title"><h2 id="productsTitle">Les dernières annonces</h2><a href="#products" id="showAllLink">Voir tout</a></div>
+<div id="productStatus" class="status-message">Chargement des annonces...</div>
+<div class="products" id="productList"></div>
 </section>
 <section class="section" id="seller">
-  <div class="seller-banner">
-    <div><h2>Vous êtes commerçant ?</h2><p>Publiez votre première annonce et présentez vos produits aux acheteurs partout au Sénégal.</p></div>
-    <button class="btn btn-blue" type="button" onclick="openSellerForm()">Publier un produit →</button>
-  </div>
+<div class="seller-banner">
+<div><h2>Vous êtes commerçant ?</h2><p>Publiez votre première annonce et présentez vos produits aux acheteurs partout au Sénégal.</p></div>
+<button class="btn btn-blue" type="button" onclick="openSellerForm()">Publier un produit →</button>
+</div>
 </section>
 </main>
 <footer id="footer">
-  <div class="footer-inner">
-    <div><h2>DIAAY-MA 🇸🇳</h2><p>Acheter • Vendre • Prospérer</p><p>La marketplace du Sénégal.</p></div>
-    <div><h3>Informations</h3><p><a href="#categories">Catégories</a></p><p><a href="#seller">Devenir vendeur</a></p><p><a href="#products">Produits</a></p></div>
-  </div>
-  <p style="text-align:center;margin-top:25px">© 2026 DIAAY-MA — Tous droits réservés.</p>
+<div class="footer-inner">
+<div><h2>DIAAY-MA 🇸🇳</h2><p>Acheter • Vendre • Prospérer</p><p>La marketplace du Sénégal.</p></div>
+<div><h3>Informations</h3><p><a href="#categories">Catégories</a></p><p><a href="#seller">Devenir vendeur</a></p><p><a href="#products">Produits</a></p></div>
+</div>
+<p style="text-align:center;margin-top:25px">© 2026 DIAAY-MA — Tous droits réservés.</p>
 </footer>
 <div class="mobile-nav">
-  <a href="#">🏠<br>Accueil</a><a href="#categories">📂<br>Catégories</a><a href="#products">🛍️<br>Produits</a><a href="#seller" onclick="openSellerForm()">🏪<br>Vendre</a><a href="#footer">ℹ️<br>Infos</a>
+<a href="#">🏠<br>Accueil</a><a href="#categories">📂<br>Catégories</a><a href="#products">🛍️<br>Produits</a><a href="#seller" onclick="openSellerForm()">🏪<br>Vendre</a><a href="#footer">ℹ️<br>Infos</a>
 </div>
 
 <div class="modal-backdrop" id="sellerModal" role="dialog" aria-modal="true" aria-labelledby="sellerModalTitle">
-  <div class="modal">
-    <div class="modal-head"><h2 id="sellerModalTitle">Publier une annonce</h2><button class="close-btn" type="button" onclick="closeSellerForm()" aria-label="Fermer">×</button></div>
-    <p class="form-help">Remplis les informations de ton produit. Ton numéro permettra aux acheteurs de te contacter directement.</p>
-    <form id="productForm">
-      <div class="form-grid">
-        <div class="field full"><label for="productName">Nom du produit *</label><input id="productName" name="nom" maxlength="200" required placeholder="Ex. Téléphone Samsung"></div>
-        <div class="field"><label for="productPrice">Prix en FCFA *</label><input id="productPrice" name="prix" type="number" min="1" step="1" required placeholder="Ex. 75000"></div>
-        <div class="field"><label for="productCategory">Catégorie *</label><select id="productCategory" name="categorie" required>
-          <option value="">Choisir une catégorie</option>
-          <option>Téléphones et informatique</option><option>Mode et chaussures</option><option>Véhicules et motos</option><option>Immobilier</option><option>Maison et meubles</option><option>Électroménager</option><option>Beauté et santé</option><option>Alimentation</option><option>Agriculture</option><option>Services</option><option>Matériaux de construction</option><option>Autres produits</option>
-        </select></div>
-        <div class="field full"><label for="sellerPhone">Téléphone / WhatsApp *</label><input id="sellerPhone" name="telephone_vendeur" type="tel" maxlength="30" required placeholder="Ex. 77 123 45 67"></div>
-        <div class="field full"><label for="productDescription">Description</label><textarea id="productDescription" name="description" maxlength="3000" placeholder="Décris l'état, la taille, la marque ou les détails utiles..."></textarea></div>
-        <div class="field full"><label for="productImage">Photo du produit (facultatif)</label><input id="productImage" name="photo" type="file" accept="image/jpeg,image/png,image/webp"><span class="form-help">Choisis une photo depuis ta galerie. Formats acceptés : JPG, PNG ou WebP. Taille maximale : 5 Mo.</span><img id="productImagePreview" alt="Aperçu de la photo sélectionnée" style="display:none;max-width:100%;max-height:190px;object-fit:contain;border-radius:10px;margin-top:8px"></div>
-        <div class="field full"><label for="productImageUrl">Ou lien de photo déjà hébergée (facultatif)</label><input id="productImageUrl" name="image_url" type="url" maxlength="1500" placeholder="https://..."></div>
-      </div>
-      <div id="formError" class="form-error" role="alert"></div><div id="formSuccess" class="form-success" role="status"></div>
-      <button class="btn btn-blue" id="submitProductButton" type="submit" style="width:100%">Publier le produit</button>
-    </form>
-  </div>
+<div class="modal">
+<div class="modal-head"><h2 id="sellerModalTitle">Publier une annonce</h2><button class="close-btn" type="button" onclick="closeSellerForm()" aria-label="Fermer">×</button></div>
+<p class="form-help">Remplis les informations de ton produit. Ton numéro permettra aux acheteurs de te contacter directement.</p>
+<form id="productForm">
+<div class="form-grid">
+<div class="field full"><label for="productName">Nom du produit *</label><input id="productName" name="nom" maxlength="200" required placeholder="Ex. Téléphone Samsung"></div>
+<div class="field"><label for="productPrice">Prix en FCFA *</label><input id="productPrice" name="prix" type="number" min="1" step="1" required placeholder="Ex. 75000"></div>
+<div class="field"><label for="productCategory">Catégorie *</label><select id="productCategory" name="categorie" required>
+<option value="">Choisir une catégorie</option>
+<option>Téléphones et informatique</option><option>Mode et chaussures</option><option>Véhicules et motos</option><option>Immobilier</option><option>Maison et meubles</option><option>Électroménager</option><option>Beauté et santé</option><option>Alimentation</option><option>Agriculture</option><option>Services</option><option>Matériaux de construction</option><option>Autres produits</option>
+</select></div>
+<div class="field full"><label for="sellerPhone">Téléphone / WhatsApp *</label><input id="sellerPhone" name="telephone_vendeur" type="tel" maxlength="30" required placeholder="Ex. 77 123 45 67"></div>
+<div class="field full"><label for="productDescription">Description</label><textarea id="productDescription" name="description" maxlength="3000" placeholder="Décris l'état, la taille, la marque ou les détails utiles..."></textarea></div>
+<div class="field full"><label for="productImage">Photo du produit (facultatif)</label><input id="productImage" name="photo" type="file" accept="image/jpeg,image/png,image/webp"><span class="form-help">Choisis une photo depuis ta galerie. Formats acceptés : JPG, PNG ou WebP. Taille maximale : 5 Mo.</span><img id="productImagePreview" alt="Aperçu de la photo sélectionnée" style="display:none;max-width:100%;max-height:190px;object-fit:contain;border-radius:10px;margin-top:8px"></div>
+<div class="field full"><label for="productImageUrl">Ou lien de photo déjà hébergée (facultatif)</label><input id="productImageUrl" name="image_url" type="url" maxlength="1500" placeholder="https://..."></div>
+</div>
+<div id="formError" class="form-error" role="alert"></div><div id="formSuccess" class="form-success" role="status"></div>
+<button class="btn btn-blue" id="submitProductButton" type="submit" style="width:100%">Publier le produit</button>
+</form>
+</div>
 </div>
 
-<!-- Fenêtre Mon compte -->
 <div class="modal-backdrop" id="accountModal" role="dialog" aria-modal="true" aria-labelledby="accountTitle">
-  <div class="modal">
-    <div class="modal-head"><h2 id="accountTitle">Mon compte DIAAY-MA</h2><button class="close-btn" type="button" onclick="closeAccountModal()" aria-label="Fermer">×</button></div>
-    <div id="accountLoggedOut">
-      <div style="display:flex;gap:8px;margin-bottom:16px">
-        <button class="btn btn-blue" id="loginTab" type="button" onclick="showAccountTab('login')">Se connecter</button>
-        <button class="btn btn-light" id="registerTab" type="button" onclick="showAccountTab('register')">Créer un compte</button>
-      </div>
-      <form id="loginForm">
-        <div class="field"><label for="loginPhone">Téléphone</label><input id="loginPhone" type="tel" autocomplete="tel" placeholder="Ex. 77 123 45 67" required></div>
-        <div class="field"><label for="loginPassword">Mot de passe</label><input id="loginPassword" type="password" autocomplete="current-password" required></div>
-        <div id="loginMessage" class="form-error" role="alert"></div>
-        <button class="btn btn-blue" id="loginSubmit" type="submit" style="width:100%">Se connecter</button>
-      </form>
-      <form id="registerForm" style="display:none">
-        <div class="field"><label for="registerName">Nom complet</label><input id="registerName" type="text" maxlength="100" autocomplete="name" required></div>
-        <div class="field"><label for="registerPhone">Téléphone</label><input id="registerPhone" type="tel" autocomplete="tel" placeholder="Ex. 77 123 45 67" required></div>
-        <div class="field"><label for="registerPassword">Mot de passe (8 caractères minimum)</label><input id="registerPassword" type="password" minlength="8" autocomplete="new-password" required></div>
-        <div class="field"><label for="registerRole">Je souhaite être</label><select id="registerRole" required><option value="acheteur">Acheteur</option><option value="vendeur">Vendeur</option></select></div>
-        <div id="registerMessage" class="form-error" role="alert"></div>
-        <button class="btn btn-blue" id="registerSubmit" type="submit" style="width:100%">Continuer</button>
-      </form>
-
-      <div id="verifyRegistrationPanel" style="display:none">
-        <p style="font-size:13px;line-height:1.6;color:var(--text)">Ton code de démonstration :</p>
-        <div id="demoCodeDisplay" style="font-size:30px;letter-spacing:7px;font-weight:900;text-align:center;color:var(--blue);background:var(--light);padding:16px;border-radius:10px;margin:10px 0"></div>
-        <p class="form-help">Ce code est valable pendant 5 minutes. Aucun SMS n'est envoyé. Ce code de démonstration ne confirme pas que tu es propriétaire du numéro de téléphone.</p>
-        <form id="verifyRegistrationForm">
-          <div class="field"><label for="verificationCode">Saisis le code à 6 chiffres</label><input id="verificationCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="000000" required></div>
-          <div id="verifyMessage" class="form-error" role="alert"></div>
-          <button class="btn btn-blue" id="verifySubmit" type="submit" style="width:100%">Vérifier et créer mon compte</button>
-          <button class="btn btn-light" id="backToRegister" type="button" style="width:100%;margin-top:9px">Retour au formulaire</button>
-        </form>
-      </div>
-      <p class="form-help">Tes informations servent à créer ton compte sur DIAAY-MA. Ne partage jamais ton mot de passe.</p>
-    </div>
-    <div id="accountLoggedIn" style="display:none">
-      <p style="font-size:13px;color:var(--muted)">Tu es connecté(e) à DIAAY-MA.</p>
-      <h3 id="accountUserName" style="margin-bottom:5px"></h3>
-      <p id="accountUserDetails" style="font-size:13px;color:var(--muted)"></p>
-      <button class="btn btn-light" type="button" onclick="logoutAccount()" style="width:100%">Se déconnecter</button>
-    </div>
-  </div>
+<div class="modal">
+<div class="modal-head"><h2 id="accountTitle">Mon compte DIAAY-MA</h2><button class="close-btn" type="button" onclick="closeAccountModal()" aria-label="Fermer">×</button></div>
+<div id="accountLoggedOut">
+<div style="display:flex;gap:8px;margin-bottom:16px">
+<button class="btn btn-blue" id="loginTab" type="button" onclick="showAccountTab('login')">Se connecter</button>
+<button class="btn btn-light" id="registerTab" type="button" onclick="showAccountTab('register')">Créer un compte</button>
+</div>
+<form id="loginForm">
+<div class="field"><label for="loginPhone">Téléphone</label><input id="loginPhone" type="tel" autocomplete="tel" placeholder="Ex. 77 123 45 67" required></div>
+<div class="field"><label for="loginPassword">Mot de passe</label><input id="loginPassword" type="password" autocomplete="current-password" required></div>
+<div id="loginMessage" class="form-error" role="alert"></div>
+<button class="btn btn-blue" id="loginSubmit" type="submit" style="width:100%">Se connecter</button>
+</form>
+<form id="registerForm" style="display:none">
+<div class="field"><label for="registerName">Nom complet</label><input id="registerName" type="text" maxlength="100" autocomplete="name" required></div>
+<div class="field"><label for="registerPhone">Téléphone</label><input id="registerPhone" type="tel" autocomplete="tel" placeholder="Ex. 77 123 45 67" required></div>
+<div class="field"><label for="registerPassword">Mot de passe (8 caractères minimum)</label><input id="registerPassword" type="password" minlength="8" autocomplete="new-password" required></div>
+<div class="field"><label for="registerRole">Je souhaite être</label><select id="registerRole" required><option value="acheteur">Acheteur</option><option value="vendeur">Vendeur</option></select></div>
+<div id="registerMessage" class="form-error" role="alert"></div>
+<button class="btn btn-blue" id="registerSubmit" type="submit" style="width:100%">Continuer</button>
+</form>
+<div id="verifyRegistrationPanel" style="display:none">
+<p style="font-size:13px;line-height:1.6;color:var(--text)">Ton code de démonstration :</p>
+<div id="demoCodeDisplay" style="font-size:30px;letter-spacing:7px;font-weight:900;text-align:center;color:var(--blue);background:var(--light);padding:16px;border-radius:10px;margin:10px 0"></div>
+<p class="form-help">Ce code est valable pendant 5 minutes. Aucun SMS n'est envoyé. Ce code de démonstration ne confirme pas que tu es propriétaire du numéro de téléphone.</p>
+<form id="verifyRegistrationForm">
+<div class="field"><label for="verificationCode">Saisis le code à 6 chiffres</label><input id="verificationCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="000000" required></div>
+<div id="verifyMessage" class="form-error" role="alert"></div>
+<button class="btn btn-blue" id="verifySubmit" type="submit" style="width:100%">Vérifier et créer mon compte</button>
+<button class="btn btn-light" id="backToRegister" type="button" style="width:100%;margin-top:9px">Retour au formulaire</button>
+</form>
+</div>
+<p class="form-help">Tes informations servent à créer ton compte sur DIAAY-MA. Ne partage jamais ton mot de passe.</p>
+</div>
+<div id="accountLoggedIn" style="display:none">
+<p style="font-size:13px;color:var(--muted)">Tu es connecté(e) à DIAAY-MA.</p>
+<h3 id="accountUserName" style="margin-bottom:5px"></h3>
+<p id="accountUserDetails" style="font-size:13px;color:var(--muted)"></p>
+<button class="btn btn-light" type="button" onclick="logoutAccount()" style="width:100%">Se déconnecter</button>
+</div>
+</div>
 </div>
 
 <script>
 const API_URL = "";
-let allProducts = [];
-let activeCategory = "";
-
-const formatPrice = value => new Intl.NumberFormat("fr-FR").format(Number(value) || 0) + " FCFA";
-const safeImageUrl = value => {
-  if (!value) return "";
-  try { const url = new URL(value); return ["https:", "http:"].includes(url.protocol) ? url.href : ""; }
-  catch { return ""; }
-};
-
-async function loadProducts() {
-  const status = document.getElementById("productStatus");
-  status.style.display = "block";
-  status.textContent = "Chargement des annonces...";
-  try {
-    const response = await fetch(API_URL + "/api/products");
-    if (!response.ok) throw new Error("Le serveur n'a pas pu charger les annonces.");
-    allProducts = await response.json();
-    if (!Array.isArray(allProducts)) throw new Error("Réponse inattendue du serveur.");
-    renderProducts();
-  } catch (error) {
-    status.textContent = "Impossible de charger les annonces pour le moment. Vérifie ta connexion puis actualise la page.";
-    document.getElementById("productList").replaceChildren();
-  }
-}
-
-function renderProducts() {
-  const list = document.getElementById("productList");
-  const status = document.getElementById("productStatus");
-  const query = document.getElementById("searchInput").value.trim().toLocaleLowerCase("fr");
-  const filtered = allProducts.filter(product => {
-    const categoryMatch = !activeCategory || product.categorie === activeCategory;
-    const text = [product.nom, product.description, product.categorie].join(" ").toLocaleLowerCase("fr");
-    return categoryMatch && (!query || text.includes(query));
-  });
-  list.replaceChildren();
-  status.style.display = filtered.length ? "none" : "block";
-  if (!filtered.length) {
-    status.textContent = allProducts.length ? "Aucune annonce ne correspond à ta recherche." : "Aucune annonce pour le moment. Sois le premier à publier un produit !";
-  }
-  document.getElementById("productsTitle").textContent = activeCategory ? activeCategory : "Les dernières annonces";
-  filtered.forEach(product => {
-    const card = document.createElement("article"); card.className = "product";
-    const picture = document.createElement("div"); picture.className = "product-picture";
-    const imageUrl = safeImageUrl(product.image_url);
-    if (imageUrl) {
-      const img = document.createElement("img"); img.src = imageUrl; img.alt = product.nom || "Produit";
-      img.loading = "lazy"; img.onerror = () => { picture.replaceChildren(document.createTextNode("📦")); };
-      picture.appendChild(img);
-    } else picture.textContent = "📦";
-    const info = document.createElement("div"); info.className = "product-info";
-    const name = document.createElement("h3"); name.textContent = product.nom || "Produit";
-    const price = document.createElement("div"); price.className = "price"; price.textContent = formatPrice(product.prix);
-    const description = document.createElement("p"); description.textContent = product.description || "Contacte le vendeur pour plus d'informations.";
-    const meta = document.createElement("div"); meta.className = "product-meta"; meta.textContent = (product.categorie || "Autre") + " • " + (product.telephone_vendeur || "");
-    const contact = document.createElement("button"); contact.className = "btn btn-blue"; contact.type = "button"; contact.textContent = "Contacter le vendeur";
-    contact.addEventListener("click", () => contactSeller(product.telephone_vendeur, product.nom));
-    info.append(name, price, description, meta, contact); card.append(picture, info); list.appendChild(card);
-  });
-}
-
-function contactSeller(phone, productName) {
-  const digits = String(phone || "").replace(/\D/g, "");
-  if (!digits) { alert("Le numéro du vendeur n'est pas disponible."); return; }
-  const international = digits.startsWith("221") ? digits : "221" + digits.replace(/^0+/, "");
-  const message = "Bonjour, je suis intéressé(e) par votre annonce : " + (productName || "votre produit") + " sur DIAAY-MA.";
-  window.open("https://wa.me/" + international + "?text=" + encodeURIComponent(message), "_blank", "noopener");
-}
-
-function filterCategory(category) {
-  activeCategory = activeCategory === category ? "" : category;
-  document.querySelectorAll(".category").forEach(item => item.classList.toggle("active", item.dataset.category === activeCategory));
-  renderProducts();
-  document.getElementById("products").scrollIntoView({behavior:"smooth"});
-}
-document.getElementById("searchButton").addEventListener("click", renderProducts);
-document.getElementById("searchInput").addEventListener("input", renderProducts);
-document.getElementById("showAllLink").addEventListener("click", event => {
-  event.preventDefault(); activeCategory = ""; document.getElementById("searchInput").value = "";
-  document.querySelectorAll(".category").forEach(item => item.classList.remove("active")); renderProducts();
-});
-
-function openSellerForm() {
-  document.getElementById("sellerModal").classList.add("open");
-  document.getElementById("formError").style.display = "none";
-  document.getElementById("formSuccess").style.display = "none";
-}
-function closeSellerForm() { document.getElementById("sellerModal").classList.remove("open"); }
-document.getElementById("sellerModal").addEventListener("click", event => {
-  if (event.target.id === "sellerModal") closeSellerForm();
-});
-document.addEventListener("keydown", event => { if (event.key === "Escape") closeSellerForm(); });
-
-const photoInput = document.getElementById("productImage");
-const photoPreview = document.getElementById("productImagePreview");
-photoInput.addEventListener("change", () => {
-  const file = photoInput.files && photoInput.files[0];
-  if (!file) { photoPreview.style.display = "none"; photoPreview.removeAttribute("src"); return; }
-  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-    alert("Choisis une image JPG, PNG ou WebP."); photoInput.value = ""; photoPreview.style.display = "none"; return;
-  }
-  if (file.size > 5 * 1024 * 1024) {
-    alert("La photo ne doit pas dépasser 5 Mo."); photoInput.value = ""; photoPreview.style.display = "none"; return;
-  }
-  photoPreview.src = URL.createObjectURL(file); photoPreview.style.display = "block";
-});
-
-document.getElementById("productForm").addEventListener("submit", async event => {
-  event.preventDefault();
-  const form = event.currentTarget;
-  const button = document.getElementById("submitProductButton");
-  const errorBox = document.getElementById("formError");
-  const successBox = document.getElementById("formSuccess");
-  errorBox.style.display = "none"; successBox.style.display = "none";
-  const data = new FormData(form);
-  const payload = {
-    nom: String(data.get("nom") || "").trim(),
-    description: String(data.get("description") || "").trim(),
-    prix: Number(data.get("prix")),
-    categorie: String(data.get("categorie") || "").trim(),
-    telephone_vendeur: String(data.get("telephone_vendeur") || "").trim(),
-    image_url: String(data.get("image_url") || "").trim()
-  };
-  const photo = photoInput.files && photoInput.files[0];
-  if (!payload.nom || !payload.categorie || !payload.telephone_vendeur || !Number.isFinite(payload.prix) || payload.prix <= 0) {
-    errorBox.textContent = "Vérifie le nom, la catégorie, le téléphone et le prix.";
-    errorBox.style.display = "block"; return;
-  }
-  if (payload.image_url && !safeImageUrl(payload.image_url)) {
-    errorBox.textContent = "Le lien de la photo doit commencer par http:// ou https://.";
-    errorBox.style.display = "block"; return;
-  }
-  if (photo && (!['image/jpeg', 'image/png', 'image/webp'].includes(photo.type) || photo.size > 5 * 1024 * 1024)) {
-    errorBox.textContent = "Choisis une photo JPG, PNG ou WebP de 5 Mo maximum.";
-    errorBox.style.display = "block"; return;
-  }
-  button.disabled = true; button.textContent = "Publication en cours...";
-  try {
-    const response = await fetch(API_URL + "/api/products", { method: "POST", body: data });
-    const result = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(result.error || "La publication a échoué. Réessaie.");
-    successBox.textContent = "Annonce publiée et enregistrée ! Elle apparaît maintenant dans les produits.";
-    successBox.style.display = "block";
-    form.reset(); photoPreview.style.display = "none"; photoPreview.removeAttribute("src");
-    await loadProducts();
-    setTimeout(closeSellerForm, 1400);
-    document.getElementById("products").scrollIntoView({behavior:"smooth"});
-  } catch (error) {
-    errorBox.textContent = error.message || "Impossible de publier l'annonce.";
-    errorBox.style.display = "block";
-  } finally {
-    button.disabled = false; button.textContent = "Publier le produit";
-  }
-});
-
-// Gestion du compte utilisateur DIAAY-MA
 const TOKEN_KEY = "diaay_ma_token";
 const USER_KEY = "diaay_ma_user";
+let allProducts = [];
+let activeCategory = "";
 let currentAccount = null;
 let pendingRegistrationPhone = "";
 
-function openAccountModal() {
-  document.getElementById("accountModal").classList.add("open");
-  updateAccountDisplay();
+const formatPrice = value => new Intl.NumberFormat("fr-FR").format(Number(value)||0)+" FCFA";
+const safeImageUrl = value => {
+if(!value)return "";
+try{const url=new URL(value);return ["https:","http:"].includes(url.protocol)?url.href:""}catch{return ""}
+};
+
+function getToken(){return localStorage.getItem(TOKEN_KEY)||"";}
+
+async function loadProducts(){
+const status=document.getElementById("productStatus");
+status.style.display="block";status.textContent="Chargement des annonces...";
+try{
+const response=await fetch(API_URL+"/api/products");
+if(!response.ok)throw new Error();
+allProducts=await response.json();
+if(!Array.isArray(allProducts))throw new Error();
+renderProducts();
+}catch(error){
+status.textContent="Impossible de charger les annonces pour le moment. Vérifie ta connexion puis actualise la page.";
+document.getElementById("productList").replaceChildren();
 }
-function closeAccountModal() { document.getElementById("accountModal").classList.remove("open"); }
-function showAccountTab(tab) {
-  const login = tab === "login";
-  document.getElementById("loginForm").style.display = login ? "block" : "none";
-  document.getElementById("registerForm").style.display = login ? "none" : "block";
-  document.getElementById("verifyRegistrationPanel").style.display = "none";
-  document.getElementById("loginTab").className = login ? "btn btn-blue" : "btn btn-light";
-  document.getElementById("registerTab").className = login ? "btn btn-light" : "btn btn-blue";
-  document.getElementById("loginMessage").style.display = "none";
-  document.getElementById("registerMessage").style.display = "none";
-  document.getElementById("verifyMessage").style.display = "none";
 }
-function updateAccountDisplay() {
-  const loggedIn = !!currentAccount;
-  document.getElementById("accountLoggedOut").style.display = loggedIn ? "none" : "block";
-  document.getElementById("accountLoggedIn").style.display = loggedIn ? "block" : "none";
-  document.getElementById("accountButton").textContent = loggedIn ? "Mon profil" : "Mon compte";
-  if (loggedIn) {
-    document.getElementById("accountUserName").textContent = currentAccount.nom || "Membre DIAAY-MA";
-    const role = currentAccount.role === "vendeur" ? "Vendeur" : "Acheteur";
-    document.getElementById("accountUserDetails").textContent = role + " • " + (currentAccount.telephone || "");
-  }
-}
-function saveAccount(data) {
-  if (!data || !data.token || !data.user) throw new Error("Réponse du serveur incomplète. Réessaie.");
-  localStorage.setItem(TOKEN_KEY, data.token);
-  localStorage.setItem(USER_KEY, JSON.stringify(data.user));
-  currentAccount = data.user;
-  updateAccountDisplay();
-}
-function logoutAccount() {
-  localStorage.removeItem(TOKEN_KEY);
-  localStorage.removeItem(USER_KEY);
-  currentAccount = null;
-  updateAccountDisplay();
-  showAccountTab("login");
-}
-async function accountRequest(path, payload) {
-  const response = await fetch(API_URL + path, {
-    method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(payload)
-  });
-  const result = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(result.error || "Impossible de traiter la demande. Vérifie les informations.");
-  return result;
-}
-document.getElementById("loginForm").addEventListener("submit", async event => {
-  event.preventDefault();
-  const button = document.getElementById("loginSubmit");
-  const message = document.getElementById("loginMessage");
-  message.style.display = "none"; button.disabled = true; button.textContent = "Connexion...";
-  try {
-    const result = await accountRequest("/api/auth/login", {
-      telephone: document.getElementById("loginPhone").value.trim(),
-      mot_de_passe: document.getElementById("loginPassword").value
-    });
-    saveAccount(result); event.currentTarget.reset();
-  } catch (error) { message.textContent = error.message; message.style.display = "block"; }
-  finally { button.disabled = false; button.textContent = "Se connecter"; }
+
+function renderProducts(){
+const list=document.getElementById("productList");
+const status=document.getElementById("productStatus");
+const query=document.getElementById("searchInput").value.trim().toLocaleLowerCase("fr");
+const filtered=allProducts.filter(product=>{
+const categoryMatch=!activeCategory||product.categorie===activeCategory;
+const text=[product.nom,product.description,product.categorie].join(" ").toLocaleLowerCase("fr");
+return categoryMatch&&(!query||text.includes(query));
 });
-document.getElementById("registerForm").addEventListener("submit", async event => {
-  event.preventDefault();
-  const button = document.getElementById("registerSubmit");
-  const message = document.getElementById("registerMessage");
-  message.style.display = "none";
-  button.disabled = true;
-  button.textContent = "Préparation...";
-  const telephone = document.getElementById("registerPhone").value.trim();
+list.replaceChildren();
+status.style.display=filtered.length?"none":"block";
+if(!filtered.length)status.textContent=allProducts.length?"Aucune annonce ne correspond à ta recherche.":"Aucune annonce pour le moment. Sois le premier à publier un produit !";
+document.getElementById("productsTitle").textContent=activeCategory?activeCategory:"Les dernières annonces";
+filtered.forEach(product=>{
+const card=document.createElement("article");card.className="product";
+const picture=document.createElement("div");picture.className="product-picture";
+const imageUrl=safeImageUrl(product.image_url);
+if(imageUrl){
+const img=document.createElement("img");img.src=imageUrl;img.alt=product.nom||"Produit";img.loading="lazy";
+img.onerror=()=>picture.replaceChildren(document.createTextNode("📦"));
+picture.appendChild(img);
+}else picture.textContent="📦";
+const info=document.createElement("div");info.className="product-info";
+const name=document.createElement("h3");name.textContent=product.nom||"Produit";
+const price=document.createElement("div");price.className="price";price.textContent=formatPrice(product.prix);
+const description=document.createElement("p");description.textContent=product.description||"Contacte le vendeur pour plus d'informations.";
+const meta=document.createElement("div");meta.className="product-meta";meta.textContent=(product.categorie||"Autre")+" • "+(product.telephone_vendeur||"");
+const contact=document.createElement("button");contact.className="btn btn-blue";contact.type="button";contact.textContent="Contacter le vendeur";
+contact.addEventListener("click",()=>contactSeller(product.telephone_vendeur,product.nom));
+info.append(name,price,description,meta,contact);card.append(picture,info);list.appendChild(card);
+});
+}
 
-  try {
-    const result = await accountRequest("/api/auth/register/start", {
-      nom: document.getElementById("registerName").value.trim(),
-      telephone,
-      mot_de_passe: document.getElementById("registerPassword").value,
-      role: document.getElementById("registerRole").value
-    });
+function contactSeller(phone,productName){
+const digits=String(phone||"").replace(/\D/g,"");
+if(!digits){alert("Le numéro du vendeur n'est pas disponible.");return;}
+const international=digits.startsWith("221")?digits:"221"+digits.replace(/^0+/,"");
+const message="Bonjour, je suis intéressé(e) par votre annonce : "+(productName||"votre produit")+" sur DIAAY-MA.";
+window.open("https://wa.me/"+international+"?text="+encodeURIComponent(message),"_blank","noopener");
+}
 
-    if (!result.demo_code) {
-      throw new Error("Le serveur n'a pas renvoyé le code de démonstration. Réessaie.");
-    }
-
-    pendingRegistrationPhone = telephone;
-    document.getElementById("demoCodeDisplay").textContent = String(result.demo_code);
-    document.getElementById("verificationCode").value = "";
-    document.getElementById("registerForm").style.display = "none";
-    document.getElementById("verifyRegistrationPanel").style.display = "block";
-    document.getElementById("registerMessage").style.display = "none";
-    document.getElementById("verificationCode").focus();
-  } catch (error) {
-    message.textContent = error.message || "Impossible de démarrer l'inscription.";
-    message.style.display = "block";
-  } finally {
-    button.disabled = false;
-    button.textContent = "Continuer";
-  }
+function filterCategory(category){
+activeCategory=activeCategory===category?"":category;
+document.querySelectorAll(".category").forEach(item=>item.classList.toggle("active",item.dataset.category===activeCategory));
+renderProducts();document.getElementById("products").scrollIntoView({behavior:"smooth"});
+}
+document.getElementById("searchButton").addEventListener("click",renderProducts);
+document.getElementById("searchInput").addEventListener("input",renderProducts);
+document.getElementById("showAllLink").addEventListener("click",event=>{
+event.preventDefault();activeCategory="";document.getElementById("searchInput").value="";
+document.querySelectorAll(".category").forEach(item=>item.classList.remove("active"));renderProducts();
 });
 
-document.getElementById("verifyRegistrationForm").addEventListener("submit", async event => {
-  event.preventDefault();
-  const button = document.getElementById("verifySubmit");
-  const message = document.getElementById("verifyMessage");
-  const code = document.getElementById("verificationCode").value.trim();
-  message.style.display = "none";
-
-  if (!pendingRegistrationPhone) {
-    message.textContent = "Recommence l'inscription pour obtenir un nouveau code.";
-    message.style.display = "block";
-    return;
-  }
-  if (!/^\d{6}$/.test(code)) {
-    message.textContent = "Saisis les 6 chiffres du code affiché.";
-    message.style.display = "block";
-    return;
-  }
-
-  button.disabled = true;
-  button.textContent = "Vérification...";
-  try {
-    const result = await accountRequest("/api/auth/register/verify", {
-      telephone: pendingRegistrationPhone,
-      code
-    });
-
-    // Le serveur renvoie normalement { token, user }. Cette normalisation
-    // accepte aussi la variante { token, utilisateur } si elle est utilisée.
-    if (!result.user && result.utilisateur) result.user = result.utilisateur;
-    saveAccount(result);
-
-    document.getElementById("registerForm").reset();
-    document.getElementById("verifyRegistrationForm").reset();
-    document.getElementById("demoCodeDisplay").textContent = "";
-    document.getElementById("verifyRegistrationPanel").style.display = "none";
-    pendingRegistrationPhone = "";
-  } catch (error) {
-    message.textContent = error.message || "Code incorrect ou expiré. Vérifie le code et réessaie.";
-    message.style.display = "block";
-  } finally {
-    button.disabled = false;
-    button.textContent = "Vérifier et créer mon compte";
-  }
-});
-
-document.getElementById("backToRegister").addEventListener("click", () => {
-  document.getElementById("verifyRegistrationPanel").style.display = "none";
-  document.getElementById("registerForm").style.display = "block";
-  document.getElementById("verificationCode").value = "";
-  document.getElementById("verifyMessage").style.display = "none";
-});
-document.getElementById("accountModal").addEventListener("click", event => {
-  if (event.target.id === "accountModal") closeAccountModal();
-});
-async function restoreAccount() {
-  const token = localStorage.getItem(TOKEN_KEY);
-  if (!token) { updateAccountDisplay(); return; }
-  try {
-    const response = await fetch(API_URL + "/api/auth/me", {headers:{"Authorization":"Bearer " + token}});
-    const result = await response.json().catch(() => ({}));
-    if (!response.ok || !result.user) throw new Error("Session expirée");
-    currentAccount = result.user;
-    localStorage.setItem(USER_KEY, JSON.stringify(result.user));
-  } catch (error) {
-    localStorage.removeItem(TOKEN_KEY); localStorage.removeItem(USER_KEY); currentAccount = null;
-  }
-  updateAccountDisplay();
+function openSellerForm(){
+if(!getToken()){
+alert("Connecte-toi à ton compte DIAAY-MA avant de publier une annonce.");
+openAccountModal();return;
 }
+document.getElementById("sellerModal").classList.add("open");
+document.getElementById("formError").style.display="none";
+document.getElementById("formSuccess").style.display="none";
+}
+function closeSellerForm(){document.getElementById("sellerModal").classList.remove("open");}
+document.getElementById("sellerModal").addEventListener("click",event=>{if(event.target.id==="sellerModal")closeSellerForm();});
+document.addEventListener("keydown",event=>{if(event.key==="Escape"){closeSellerForm();closeAccountModal();}});
+
+const photoInput=document.getElementById("productImage");
+const photoPreview=document.getElementById("productImagePreview");
+photoInput.addEventListener("change",()=>{
+const file=photoInput.files&&photoInput.files[0];
+if(!file){photoPreview.style.display="none";photoPreview.removeAttribute("src");return;}
+if(!["image/jpeg","image/png","image/webp"].includes(file.type)){alert("Choisis une image JPG, PNG ou WebP.");photoInput.value="";photoPreview.style.display="none";return;}
+if(file.size>5*1024*1024){alert("La photo ne doit pas dépasser 5 Mo.");photoInput.value="";photoPreview.style.display="none";return;}
+photoPreview.src=URL.createObjectURL(file);photoPreview.style.display="block";
+});
+
+/* PUBLICATION : le jeton est transmis au serveur */
+document.getElementById("productForm").addEventListener("submit",async event=>{
+event.preventDefault();
+const form=event.currentTarget;
+const button=document.getElementById("submitProductButton");
+const errorBox=document.getElementById("formError");
+const successBox=document.getElementById("formSuccess");
+errorBox.style.display="none";successBox.style.display="none";
+
+const token=getToken();
+if(!token){
+errorBox.textContent="Ta session n'est pas reconnue. Connecte-toi à nouveau.";
+errorBox.style.display="block";openAccountModal();return;
+}
+
+const data=new FormData(form);
+const payload={
+nom:String(data.get("nom")||"").trim(),
+description:String(data.get("description")||"").trim(),
+prix:Number(data.get("prix")),
+categorie:String(data.get("categorie")||"").trim(),
+telephone_vendeur:String(data.get("telephone_vendeur")||"").trim(),
+image_url:String(data.get("image_url")||"").trim()
+};
+const photo=photoInput.files&&photoInput.files[0];
+
+if(!payload.nom||!payload.categorie||!payload.telephone_vendeur||!Number.isFinite(payload.prix)||payload.prix<=0){
+errorBox.textContent="Vérifie le nom, la catégorie, le téléphone et le prix.";
+errorBox.style.display="block";return;
+}
+if(payload.image_url&&!safeImageUrl(payload.image_url)){
+errorBox.textContent="Le lien de la photo doit commencer par http:// ou https://.";
+errorBox.style.display="block";return;
+}
+if(photo&&(!["image/jpeg","image/png","image/webp"].includes(photo.type)||photo.size>5*1024*1024)){
+errorBox.textContent="Choisis une photo JPG, PNG ou WebP de 5 Mo maximum.";
+errorBox.style.display="block";return;
+}
+
+button.disabled=true;button.textContent="Publication en cours...";
+try{
+/* Le formulaire est envoyé avec le jeton d'authentification */
+const response=await fetch(API_URL+"/api/products",{
+method:"POST",
+headers:{"Authorization":"Bearer "+token},
+body:data
+});
+const result=await response.json().catch(()=>({}));
+if(!response.ok){
+if(response.status===401||response.status===403){
+throw new Error("Ta session a expiré ou n'est pas reconnue. Déconnecte-toi puis reconnecte-toi.");
+}
+throw new Error(result.error||"La publication a échoué. Réessaie.");
+}
+successBox.textContent="Annonce publiée et enregistrée !";
+successBox.style.display="block";
+form.reset();photoPreview.style.display="none";photoPreview.removeAttribute("src");
+await loadProducts();
+setTimeout(closeSellerForm,1400);
+document.getElementById("products").scrollIntoView({behavior:"smooth"});
+}catch(error){
+errorBox.textContent=error.message||"Impossible de publier l'annonce.";
+errorBox.style.display="block";
+}finally{
+button.disabled=false;button.textContent="Publier le produit";
+}
+});
+
+/* COMPTE UTILISATEUR */
+function openAccountModal(){document.getElementById("accountModal").classList.add("open");updateAccountDisplay();}
+function closeAccountModal(){document.getElementById("accountModal").classList.remove("open");}
+function showAccountTab(tab){
+const login=tab==="login";
+document.getElementById("loginForm").style.display=login?"block":"none";
+document.getElementById("registerForm").style.display=login?"none":"block";
+document.getElementById("verifyRegistrationPanel").style.display="none";
+document.getElementById("loginTab").className=login?"btn btn-blue":"btn btn-light";
+document.getElementById("registerTab").className=login?"btn btn-light":"btn btn-blue";
+document.getElementById("loginMessage").style.display="none";
+document.getElementById("registerMessage").style.display="none";
+document.getElementById("verifyMessage").style.display="none";
+}
+
+function updateAccountDisplay(){
+const loggedIn=!!currentAccount;
+document.getElementById("accountLoggedOut").style.display=loggedIn?"none":"block";
+document.getElementById("accountLoggedIn").style.display=loggedIn?"block":"none";
+document.getElementById("accountButton").textContent=loggedIn?"Mon profil":"Mon compte";
+if(loggedIn){
+document.getElementById("accountUserName").textContent=currentAccount.nom||"Membre DIAAY-MA";
+const role=currentAccount.role==="vendeur"?"Vendeur":"Acheteur";
+document.getElementById("accountUserDetails").textContent=role+" • "+(currentAccount.telephone||"");
+}
+}
+
+function saveAccount(data){
+if(!data||!data.token||!data.user)throw new Error("Réponse du serveur incomplète. Réessaie.");
+localStorage.setItem(TOKEN_KEY,data.token);
+localStorage.setItem(USER_KEY,JSON.stringify(data.user));
+currentAccount=data.user;
+updateAccountDisplay();
+}
+
+function logoutAccount(){
+localStorage.removeItem(TOKEN_KEY);localStorage.removeItem(USER_KEY);
+currentAccount=null;updateAccountDisplay();showAccountTab("login");
+}
+
+async function accountRequest(path,payload){
+const response=await fetch(API_URL+path,{
+method:"POST",headers:{"Content-Type":"application/json"},
+body:JSON.stringify(payload)
+});
+const result=await response.json().catch(()=>({}));
+if(!response.ok)throw new Error(result.error||"Impossible de traiter la demande. Vérifie les informations.");
+return result;
+}
+
+document.getElementById("loginForm").addEventListener("submit",async event=>{
+event.preventDefault();
+const button=document.getElementById("loginSubmit");
+const message=document.getElementById("loginMessage");
+message.style.display="none";button.disabled=true;button.textContent="Connexion...";
+try{
+const result=await accountRequest("/api/auth/login",{
+telephone:document.getElementById("loginPhone").value.trim(),
+mot_de_passe:document.getElementById("loginPassword").value
+});
+saveAccount(result);event.currentTarget.reset();
+}catch(error){message.textContent=error.message;message.style.display="block";}
+finally{button.disabled=false;button.textContent="Se connecter";}
+});
+
+document.getElementById("registerForm").addEventListener("submit",async event=>{
+event.preventDefault();
+const button=document.getElementById("registerSubmit");
+const message=document.getElementById("registerMessage");
+message.style.display="none";button.disabled=true;button.textContent="Préparation...";
+const telephone=document.getElementById("registerPhone").value.trim();
+try{
+const result=await accountRequest("/api/auth/register/start",{
+nom:document.getElementById("registerName").value.trim(),
+telephone,
+mot_de_passe:document.getElementById("registerPassword").value,
+role:document.getElementById("registerRole").value
+});
+if(!result.demo_code)throw new Error("Le serveur n'a pas renvoyé le code de démonstration. Réessaie.");
+pendingRegistrationPhone=telephone;
+document.getElementById("demoCodeDisplay").textContent=String(result.demo_code);
+document.getElementById("verificationCode").value="";
+document.getElementById("registerForm").style.display="none";
+document.getElementById("verifyRegistrationPanel").style.display="block";
+document.getElementById("registerMessage").style.display="none";
+document.getElementById("verificationCode").focus();
+}catch(error){message.textContent=error.message||"Impossible de démarrer l'inscription.";message.style.display="block";}
+finally{button.disabled=false;button.textContent="Continuer";}
+});
+
+document.getElementById("verifyRegistrationForm").addEventListener("submit",async event=>{
+event.preventDefault();
+const button=document.getElementById("verifySubmit");
+const message=document.getElementById("verifyMessage");
+const code=document.getElementById("verificationCode").value.trim();
+message.style.display="none";
+if(!pendingRegistrationPhone){message.textContent="Recommence l'inscription pour obtenir un nouveau code.";message.style.display="block";return;}
+if(!/^\d{6}$/.test(code)){message.textContent="Saisis les 6 chiffres du code affiché.";message.style.display="block";return;}
+button.disabled=true;button.textContent="Vérification...";
+try{
+const result=await accountRequest("/api/auth/register/verify",{telephone:pendingRegistrationPhone,code});
+if(!result.user&&result.utilisateur)result.user=result.utilisateur;
+saveAccount(result);
+document.getElementById("registerForm").reset();
+document.getElementById("verifyRegistrationForm").reset();
+document.getElementById("demoCodeDisplay").textContent="";
+document.getElementById("verifyRegistrationPanel").style.display="none";
+pendingRegistrationPhone="";
+}catch(error){message.textContent=error.message||"Code incorrect ou expiré. Vérifie le code et réessaie.";message.style.display="block";}
+finally{button.disabled=false;button.textContent="Vérifier et créer mon compte";}
+});
+
+document.getElementById("backToRegister").addEventListener("click",()=>{
+document.getElementById("verifyRegistrationPanel").style.display="none";
+document.getElementById("registerForm").style.display="block";
+document.getElementById("verificationCode").value="";
+document.getElementById("verifyMessage").style.display="none";
+});
+document.getElementById("accountModal").addEventListener("click",event=>{
+if(event.target.id==="accountModal")closeAccountModal();
+});
+
+async function restoreAccount(){
+const token=getToken();
+if(!token){currentAccount=null;updateAccountDisplay();return;}
+try{
+const response=await fetch(API_URL+"/api/auth/me",{
+headers:{"Authorization":"Bearer "+token}
+});
+const result=await response.json().catch(()=>({}));
+if(!response.ok||!result.user)throw new Error("Session expirée");
+currentAccount=result.user;
+localStorage.setItem(USER_KEY,JSON.stringify(result.user));
+}catch(error){
+localStorage.removeItem(TOKEN_KEY);
+localStorage.removeItem(USER_KEY);
+currentAccount=null;
+}
+updateAccountDisplay();
+}
+
 restoreAccount();
-
 loadProducts();
 </script>
 </body>
