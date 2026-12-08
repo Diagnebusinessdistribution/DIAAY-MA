@@ -172,9 +172,6 @@ async function initialiserBaseDeDonnees() {
     )
   `);
 
-  // Codes temporaires d'inscription.
-  // Les codes sont stockés sous forme hachée.
-
   await pool.query(`
     CREATE TABLE IF NOT EXISTS inscriptions_en_attente (
       telephone VARCHAR(30) PRIMARY KEY,
@@ -192,6 +189,16 @@ async function initialiserBaseDeDonnees() {
   await pool.query(`
     CREATE INDEX IF NOT EXISTS idx_produits_created_at
     ON produits(created_at DESC)
+  `);
+
+  await pool.query(`
+    CREATE INDEX IF NOT EXISTS idx_produits_utilisateur
+    ON produits(utilisateur_id)
+  `);
+
+  await pool.query(`
+    CREATE INDEX IF NOT EXISTS idx_produits_telephone_vendeur
+    ON produits(telephone_vendeur)
   `);
 
   await pool.query(`
@@ -318,8 +325,6 @@ function administrateurSeulement(req, res, next) {
 // 8. INSCRIPTION EN DEUX ÉTAPES
 // =====================================
 
-// ÉTAPE 1 : créer une demande et générer un code
-
 app.post("/api/auth/register/start", async (req, res) => {
   try {
     const {
@@ -366,8 +371,6 @@ app.post("/api/auth/register/start", async (req, res) => {
       });
     }
 
-    // Vérifier si un compte existe déjà.
-
     const compteExistant = await pool.query(
       `SELECT id FROM utilisateurs WHERE telephone = $1`,
       [telephonePropre]
@@ -378,8 +381,6 @@ app.post("/api/auth/register/start", async (req, res) => {
         error: "Ce numéro de téléphone possède déjà un compte."
       });
     }
-
-    // Éviter les demandes répétées trop rapprochées.
 
     const demandeRecente = await pool.query(
       `SELECT telephone
@@ -395,13 +396,9 @@ app.post("/api/auth/register/start", async (req, res) => {
       });
     }
 
-    // Générer un code aléatoire à 6 chiffres.
-
     const code = String(
       crypto.randomInt(100000, 1000000)
     );
-
-    // Ne conserver que le hash du code en base.
 
     const codeHash = await bcrypt.hash(code, 10);
 
@@ -445,10 +442,6 @@ app.post("/api/auth/register/start", async (req, res) => {
       ]
     );
 
-    // MODE DÉMONSTRATION :
-    // Le code est retourné à l'écran.
-    // Aucun SMS n'est envoyé.
-
     return res.status(200).json({
       message: "Code de démonstration généré.",
       demo_code: code,
@@ -469,7 +462,7 @@ app.post("/api/auth/register/start", async (req, res) => {
   }
 });
 
-// ÉTAPE 2 : vérifier le code et créer le compte
+// Vérifier le code et créer le compte.
 
 app.post("/api/auth/register/verify", async (req, res) => {
   const client = await pool.connect();
@@ -508,8 +501,6 @@ app.post("/api/auth/register/verify", async (req, res) => {
 
     const inscription = demande.rows[0];
 
-    // Vérifier l'expiration.
-
     if (new Date(inscription.expires_at).getTime() <= Date.now()) {
       await client.query(
         `DELETE FROM inscriptions_en_attente
@@ -524,8 +515,6 @@ app.post("/api/auth/register/verify", async (req, res) => {
         error: "Le code a expiré. Demande un nouveau code."
       });
     }
-
-    // Maximum 5 tentatives.
 
     if (Number(inscription.tentatives) >= 5) {
       await client.query(
@@ -582,8 +571,6 @@ app.post("/api/auth/register/verify", async (req, res) => {
       });
     }
 
-    // Vérifier une dernière fois que le compte n'existe pas.
-
     const compteExistant = await client.query(
       `SELECT id FROM utilisateurs WHERE telephone = $1`,
       [telephone]
@@ -604,8 +591,6 @@ app.post("/api/auth/register/verify", async (req, res) => {
       });
     }
 
-    // Créer le compte après vérification du code.
-
     const resultat = await client.query(
       `INSERT INTO utilisateurs
        (nom, telephone, mot_de_passe, role)
@@ -620,8 +605,6 @@ app.post("/api/auth/register/verify", async (req, res) => {
     );
 
     const utilisateur = resultat.rows[0];
-
-    // Consommer le code : il ne peut plus être réutilisé.
 
     await client.query(
       `DELETE FROM inscriptions_en_attente
@@ -664,8 +647,6 @@ app.post("/api/auth/register/verify", async (req, res) => {
     client.release();
   }
 });
-
-// Désactiver l'ancienne inscription directe.
 
 app.post("/api/auth/register", (req, res) => {
   return res.status(410).json({
@@ -1160,10 +1141,13 @@ app.post(
 );
 
 // =====================================
-// 16 BIS. MES ANNONCES : LISTER, MODIFIER, SUPPRIMER
+// 16 BIS. MES ANNONCES
 // =====================================
 
-// Afficher uniquement les annonces du vendeur connecté.
+// Récupérer les annonces du vendeur connecté.
+// Les anciennes annonces sans utilisateur_id sont
+// rattachées si leur numéro correspond exactement
+// au téléphone du compte connecté.
 
 app.get(
   "/api/my-products",
@@ -1171,16 +1155,36 @@ app.get(
   vendeurSeulement,
   async (req, res) => {
     try {
+      const utilisateurId = req.utilisateur.id;
+      const telephone = textePropre(
+        req.utilisateur.telephone
+      );
+
+      // Récupération des anciennes annonces non rattachées.
+      // Ne modifie jamais une annonce déjà attribuée à un compte.
+
+      await pool.query(
+        `UPDATE produits
+         SET utilisateur_id = $1
+         WHERE utilisateur_id IS NULL
+         AND BTRIM(COALESCE(telephone_vendeur, '')) = $2`,
+        [utilisateurId, telephone]
+      );
+
+      // Charger les annonces du vendeur.
+
       const result = await pool.query(
         `SELECT *
          FROM produits
          WHERE utilisateur_id = $1
          ORDER BY created_at DESC`,
-        [req.utilisateur.id]
+        [utilisateurId]
       );
 
       return res.json({
         total: result.rows.length,
+        products: result.rows,
+        annonces: result.rows,
         produits: result.rows
       });
 
@@ -1194,7 +1198,9 @@ app.get(
   }
 );
 
-// Fonction commune pour modifier une annonce.
+// =====================================
+// MODIFICATION D'UNE ANNONCE
+// =====================================
 
 async function modifierMonAnnonce(req, res) {
   try {
@@ -1205,8 +1211,6 @@ async function modifierMonAnnonce(req, res) {
         error: "Identifiant d'annonce invalide."
       });
     }
-
-    // Vérifier que l'annonce appartient au vendeur connecté.
 
     const annonce = await pool.query(
       `SELECT *
@@ -1264,8 +1268,6 @@ async function modifierMonAnnonce(req, res) {
       });
     }
 
-    // Conserver les anciennes photos si aucune nouvelle photo n'est envoyée.
-
     let images = Array.isArray(ancienne.image_urls)
       ? ancienne.image_urls
       : [];
@@ -1284,8 +1286,6 @@ async function modifierMonAnnonce(req, res) {
         error: "Tu peux ajouter 3 photos maximum."
       });
     }
-
-    // Si de nouvelles photos sont envoyées, elles remplacent les anciennes.
 
     if (fichiers.length > 0) {
       if (!imageStorageConfigured) {
@@ -1310,9 +1310,6 @@ async function modifierMonAnnonce(req, res) {
     }
 
     const imagePrincipale = images[0] || null;
-
-    // La condition utilisateur_id protège encore l'annonce
-    // au moment exact de la modification.
 
     const result = await pool.query(
       `UPDATE produits
@@ -1357,7 +1354,7 @@ async function modifierMonAnnonce(req, res) {
   }
 }
 
-// Modifier une annonce avec PATCH ou PUT.
+// Modifier avec PATCH ou PUT.
 
 app.patch(
   "/api/products/:id",
@@ -1381,7 +1378,9 @@ app.put(
   modifierMonAnnonce
 );
 
-// Supprimer uniquement une annonce appartenant au vendeur connecté.
+// =====================================
+// SUPPRIMER UNE ANNONCE
+// =====================================
 
 app.delete(
   "/api/products/:id",
