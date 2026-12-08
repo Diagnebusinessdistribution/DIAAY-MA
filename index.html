@@ -263,3 +263,329 @@ footer a{color:white;text-decoration:none;font-size:12px}
 </div>
 </div>
 </div>
+  <script>
+const API_URL = "";
+const TOKEN_KEY = "diaay_ma_token";
+const USER_KEY = "diaay_ma_user";
+
+let allProducts = [];
+let activeCategory = "";
+let currentAccount = null;
+let pendingRegistrationPhone = "";
+let editingProductId = null;
+
+const formatPrice = value =>
+new Intl.NumberFormat("fr-FR").format(Number(value)||0)+" FCFA";
+
+const safeImageUrl = value => {
+if(!value)return "";
+try{
+const url=new URL(value);
+return ["https:","http:"].includes(url.protocol)?url.href:"";
+}catch{return "";}
+};
+
+function getToken(){
+return localStorage.getItem(TOKEN_KEY)||"";
+}
+
+async function loadProducts(){
+const status=document.getElementById("productStatus");
+status.style.display="block";
+status.textContent="Chargement des annonces...";
+
+try{
+const response=await fetch(API_URL+"/api/products");
+if(!response.ok)throw new Error();
+allProducts=await response.json();
+if(!Array.isArray(allProducts))throw new Error();
+renderProducts();
+}catch(error){
+status.textContent="Impossible de charger les annonces. Vérifie ta connexion puis actualise la page.";
+document.getElementById("productList").replaceChildren();
+}
+}
+
+function renderProducts(){
+const list=document.getElementById("productList");
+const status=document.getElementById("productStatus");
+const query=document.getElementById("searchInput").value.trim().toLocaleLowerCase("fr");
+
+const filtered=allProducts.filter(product=>{
+const categoryMatch=!activeCategory||product.categorie===activeCategory;
+const text=[product.nom,product.description,product.categorie].join(" ").toLocaleLowerCase("fr");
+return categoryMatch&&(!query||text.includes(query));
+});
+
+list.replaceChildren();
+status.style.display=filtered.length?"none":"block";
+
+if(!filtered.length){
+status.textContent=allProducts.length
+?"Aucune annonce ne correspond à ta recherche."
+:"Aucune annonce pour le moment. Sois le premier à publier !";
+}
+
+document.getElementById("productsTitle").textContent=
+activeCategory?activeCategory:"Les dernières annonces";
+
+filtered.forEach(product=>{
+const card=document.createElement("article");
+card.className="product";
+
+const picture=document.createElement("div");
+picture.className="product-picture";
+
+const imageUrl=safeImageUrl(product.image_url);
+
+if(imageUrl){
+const img=document.createElement("img");
+img.src=imageUrl;
+img.alt=product.nom||"Produit";
+img.loading="lazy";
+img.onerror=()=>picture.replaceChildren(document.createTextNode("📦"));
+picture.appendChild(img);
+}else{
+picture.textContent="📦";
+}
+
+const info=document.createElement("div");
+info.className="product-info";
+
+const name=document.createElement("h3");
+name.textContent=product.nom||"Produit";
+
+const price=document.createElement("div");
+price.className="price";
+price.textContent=formatPrice(product.prix);
+
+const description=document.createElement("p");
+description.textContent=product.description||"Contacte le vendeur pour plus d'informations.";
+
+const meta=document.createElement("div");
+meta.className="product-meta";
+meta.textContent=(product.categorie||"Autre")+" • "+(product.telephone_vendeur||"");
+
+const contact=document.createElement("button");
+contact.className="btn btn-blue";
+contact.type="button";
+contact.textContent="Contacter le vendeur";
+contact.addEventListener("click",()=>{
+contactSeller(product.telephone_vendeur,product.nom);
+});
+
+info.append(name,price,description,meta,contact);
+card.append(picture,info);
+list.appendChild(card);
+});
+}
+
+function contactSeller(phone,productName){
+const digits=String(phone||"").replace(/\D/g,"");
+
+if(!digits){
+alert("Le numéro du vendeur n'est pas disponible.");
+return;
+}
+
+const international=digits.startsWith("221")?digits:"221"+digits.replace(/^0+/,"");
+const message="Bonjour, je suis intéressé(e) par votre annonce : "+(productName||"votre produit")+" sur DIAAY-MA.";
+
+window.open(
+"https://wa.me/"+international+"?text="+encodeURIComponent(message),
+"_blank",
+"noopener"
+);
+}
+
+function filterCategory(category){
+activeCategory=activeCategory===category?"":category;
+
+document.querySelectorAll(".category").forEach(item=>{
+item.classList.toggle("active",item.dataset.category===activeCategory);
+});
+
+renderProducts();
+document.getElementById("products").scrollIntoView({behavior:"smooth"});
+}
+
+document.getElementById("searchButton").addEventListener("click",renderProducts);
+document.getElementById("searchInput").addEventListener("input",renderProducts);
+
+document.getElementById("showAllLink").addEventListener("click",event=>{
+event.preventDefault();
+activeCategory="";
+document.getElementById("searchInput").value="";
+document.querySelectorAll(".category").forEach(item=>item.classList.remove("active"));
+renderProducts();
+});
+
+function openSellerForm(){
+if(!getToken()){
+alert("Connecte-toi à ton compte DIAAY-MA avant de publier une annonce.");
+openAccountModal();
+return;
+}
+
+editingProductId=null;
+document.getElementById("productForm").reset();
+document.getElementById("sellerModalTitle").textContent="Publier une annonce";
+document.getElementById("submitProductButton").textContent="Publier le produit";
+document.getElementById("productImagePreview").style.display="none";
+document.getElementById("productImagePreview").removeAttribute("src");
+
+document.getElementById("sellerModal").classList.add("open");
+document.getElementById("formError").style.display="none";
+document.getElementById("formSuccess").style.display="none";
+}
+
+function closeSellerForm(){
+document.getElementById("sellerModal").classList.remove("open");
+}
+
+document.getElementById("sellerModal").addEventListener("click",event=>{
+if(event.target.id==="sellerModal")closeSellerForm();
+});
+
+document.addEventListener("keydown",event=>{
+if(event.key==="Escape"){
+closeSellerForm();
+closeAccountModal();
+}
+});
+
+const photoInput=document.getElementById("productImage");
+const photoPreview=document.getElementById("productImagePreview");
+
+photoInput.addEventListener("change",()=>{
+const file=photoInput.files&&photoInput.files[0];
+
+if(!file){
+photoPreview.style.display="none";
+photoPreview.removeAttribute("src");
+return;
+}
+
+if(!["image/jpeg","image/png","image/webp"].includes(file.type)){
+alert("Choisis une image JPG, PNG ou WebP.");
+photoInput.value="";
+photoPreview.style.display="none";
+return;
+}
+
+if(file.size>5*1024*1024){
+alert("La photo ne doit pas dépasser 5 Mo.");
+photoInput.value="";
+photoPreview.style.display="none";
+return;
+}
+
+photoPreview.src=URL.createObjectURL(file);
+photoPreview.style.display="block";
+});
+
+/* PUBLICATION ET MODIFICATION DES ANNONCES */
+document.getElementById("productForm").addEventListener("submit",async event=>{
+event.preventDefault();
+
+const form=event.currentTarget;
+const button=document.getElementById("submitProductButton");
+const errorBox=document.getElementById("formError");
+const successBox=document.getElementById("formSuccess");
+
+errorBox.style.display="none";
+successBox.style.display="none";
+
+const token=getToken();
+
+if(!token){
+errorBox.textContent="Ta session n'est pas reconnue. Connecte-toi à nouveau.";
+errorBox.style.display="block";
+openAccountModal();
+return;
+}
+
+const data=new FormData(form);
+
+const payload={
+nom:String(data.get("nom")||"").trim(),
+description:String(data.get("description")||"").trim(),
+prix:Number(data.get("prix")),
+categorie:String(data.get("categorie")||"").trim(),
+telephone_vendeur:String(data.get("telephone_vendeur")||"").trim(),
+image_url:String(data.get("image_url")||"").trim()
+};
+
+const photo=photoInput.files&&photoInput.files[0];
+
+if(!payload.nom||!payload.categorie||!payload.telephone_vendeur||!Number.isFinite(payload.prix)||payload.prix<=0){
+errorBox.textContent="Vérifie le nom, la catégorie, le téléphone et le prix.";
+errorBox.style.display="block";
+return;
+}
+
+if(payload.image_url&&!safeImageUrl(payload.image_url)){
+errorBox.textContent="Le lien de la photo doit commencer par http:// ou https://.";
+errorBox.style.display="block";
+return;
+}
+
+if(photo&&(!["image/jpeg","image/png","image/webp"].includes(photo.type)||photo.size>5*1024*1024)){
+errorBox.textContent="Choisis une photo JPG, PNG ou WebP de 5 Mo maximum.";
+errorBox.style.display="block";
+return;
+}
+
+button.disabled=true;
+button.textContent=editingProductId?"Modification en cours...":"Publication en cours...";
+
+try{
+const url=editingProductId
+?API_URL+"/api/products/"+encodeURIComponent(editingProductId)
+:API_URL+"/api/products";
+
+const response=await fetch(url,{
+method:editingProductId?"PATCH":"POST",
+headers:{"Authorization":"Bearer "+token},
+body:data
+});
+
+const result=await response.json().catch(()=>({}));
+
+if(!response.ok){
+if(response.status===401||response.status===403){
+throw new Error("Ta session a expiré ou n'est pas reconnue. Reconnecte-toi.");
+}
+throw new Error(result.error||"L'opération a échoué. Réessaie.");
+}
+
+successBox.textContent=editingProductId
+?"Annonce modifiée avec succès !"
+:"Annonce publiée et enregistrée !";
+
+successBox.style.display="block";
+editingProductId=null;
+
+form.reset();
+photoPreview.style.display="none";
+photoPreview.removeAttribute("src");
+
+await loadProducts();
+
+if(document.getElementById("myProductsPanel").style.display==="block"){
+await loadMyProducts();
+}
+
+setTimeout(closeSellerForm,1200);
+
+}catch(error){
+errorBox.textContent=error.message||"Impossible de terminer cette opération.";
+errorBox.style.display="block";
+}finally{
+button.disabled=false;
+button.textContent=editingProductId?"Enregistrer les modifications":"Publier le produit";
+}
+});
+
+/* FIN DE LA PARTIE 2 */
+</script>
