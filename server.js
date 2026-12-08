@@ -1160,6 +1160,273 @@ app.post(
 );
 
 // =====================================
+// 16 BIS. MES ANNONCES : LISTER, MODIFIER, SUPPRIMER
+// =====================================
+
+// Afficher uniquement les annonces du vendeur connecté.
+
+app.get(
+  "/api/my-products",
+  authentifier,
+  vendeurSeulement,
+  async (req, res) => {
+    try {
+      const result = await pool.query(
+        `SELECT *
+         FROM produits
+         WHERE utilisateur_id = $1
+         ORDER BY created_at DESC`,
+        [req.utilisateur.id]
+      );
+
+      return res.json({
+        total: result.rows.length,
+        produits: result.rows
+      });
+
+    } catch (error) {
+      console.error("Erreur mes annonces :", error.message);
+
+      return res.status(500).json({
+        error: "Impossible de charger tes annonces."
+      });
+    }
+  }
+);
+
+// Fonction commune pour modifier une annonce.
+
+async function modifierMonAnnonce(req, res) {
+  try {
+    const productId = nombreValide(req.params.id);
+
+    if (!productId) {
+      return res.status(400).json({
+        error: "Identifiant d'annonce invalide."
+      });
+    }
+
+    // Vérifier que l'annonce appartient au vendeur connecté.
+
+    const annonce = await pool.query(
+      `SELECT *
+       FROM produits
+       WHERE id = $1
+       AND utilisateur_id = $2`,
+      [productId, req.utilisateur.id]
+    );
+
+    if (annonce.rows.length === 0) {
+      return res.status(404).json({
+        error: "Annonce introuvable ou tu ne possèdes pas cette annonce."
+      });
+    }
+
+    const ancienne = annonce.rows[0];
+
+    const nom = req.body.nom !== undefined
+      ? textePropre(req.body.nom)
+      : ancienne.nom;
+
+    const description = req.body.description !== undefined
+      ? textePropre(req.body.description)
+      : ancienne.description || "";
+
+    const categorie = req.body.categorie !== undefined
+      ? textePropre(req.body.categorie)
+      : ancienne.categorie || "";
+
+    const prix = req.body.prix !== undefined
+      ? Number(req.body.prix)
+      : Number(ancienne.prix);
+
+    if (!nom || nom.length > 120) {
+      return res.status(400).json({
+        error: "Le nom est obligatoire et ne doit pas dépasser 120 caractères."
+      });
+    }
+
+    if (!categorie || categorie.length > 100) {
+      return res.status(400).json({
+        error: "La catégorie est obligatoire et ne doit pas dépasser 100 caractères."
+      });
+    }
+
+    if (!Number.isFinite(prix) || prix <= 0) {
+      return res.status(400).json({
+        error: "Le prix doit être supérieur à zéro."
+      });
+    }
+
+    if (description.length > 5000) {
+      return res.status(400).json({
+        error: "La description ne doit pas dépasser 5 000 caractères."
+      });
+    }
+
+    // Conserver les anciennes photos si aucune nouvelle photo n'est envoyée.
+
+    let images = Array.isArray(ancienne.image_urls)
+      ? ancienne.image_urls
+      : [];
+
+    if (images.length === 0 && ancienne.image_url) {
+      images = [ancienne.image_url];
+    }
+
+    const fichiers = [
+      ...(req.files?.photos || []),
+      ...(req.files?.photo || [])
+    ];
+
+    if (fichiers.length > 3) {
+      return res.status(400).json({
+        error: "Tu peux ajouter 3 photos maximum."
+      });
+    }
+
+    // Si de nouvelles photos sont envoyées, elles remplacent les anciennes.
+
+    if (fichiers.length > 0) {
+      if (!imageStorageConfigured) {
+        return res.status(500).json({
+          error: "Le stockage des photos n'est pas configuré."
+        });
+      }
+
+      images = await Promise.all(
+        fichiers.map(fichier =>
+          envoyerPhotoCloudinary(
+            fichier.buffer,
+            fichier.mimetype,
+            fichier.originalname
+          )
+        )
+      );
+
+    } else if (req.body.image_url !== undefined) {
+      const nouvelleImage = textePropre(req.body.image_url);
+      images = nouvelleImage ? [nouvelleImage] : [];
+    }
+
+    const imagePrincipale = images[0] || null;
+
+    // La condition utilisateur_id protège encore l'annonce
+    // au moment exact de la modification.
+
+    const result = await pool.query(
+      `UPDATE produits
+       SET nom = $1,
+           description = $2,
+           prix = $3,
+           categorie = $4,
+           image_url = $5,
+           image_urls = $6
+       WHERE id = $7
+       AND utilisateur_id = $8
+       RETURNING *`,
+      [
+        nom,
+        description,
+        prix,
+        categorie,
+        imagePrincipale,
+        images,
+        productId,
+        req.utilisateur.id
+      ]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({
+        error: "Annonce introuvable ou accès refusé."
+      });
+    }
+
+    return res.json({
+      message: "Ton annonce a été modifiée avec succès.",
+      product: result.rows[0]
+    });
+
+  } catch (error) {
+    console.error("Erreur modification annonce :", error.message);
+
+    return res.status(500).json({
+      error: "Impossible de modifier cette annonce."
+    });
+  }
+}
+
+// Modifier une annonce avec PATCH ou PUT.
+
+app.patch(
+  "/api/products/:id",
+  authentifier,
+  vendeurSeulement,
+  upload.fields([
+    { name: "photos", maxCount: 3 },
+    { name: "photo", maxCount: 1 }
+  ]),
+  modifierMonAnnonce
+);
+
+app.put(
+  "/api/products/:id",
+  authentifier,
+  vendeurSeulement,
+  upload.fields([
+    { name: "photos", maxCount: 3 },
+    { name: "photo", maxCount: 1 }
+  ]),
+  modifierMonAnnonce
+);
+
+// Supprimer uniquement une annonce appartenant au vendeur connecté.
+
+app.delete(
+  "/api/products/:id",
+  authentifier,
+  vendeurSeulement,
+  async (req, res) => {
+    try {
+      const productId = nombreValide(req.params.id);
+
+      if (!productId) {
+        return res.status(400).json({
+          error: "Identifiant d'annonce invalide."
+        });
+      }
+
+      const result = await pool.query(
+        `DELETE FROM produits
+         WHERE id = $1
+         AND utilisateur_id = $2
+         RETURNING id, nom`,
+        [productId, req.utilisateur.id]
+      );
+
+      if (result.rows.length === 0) {
+        return res.status(404).json({
+          error: "Annonce introuvable ou tu ne possèdes pas cette annonce."
+        });
+      }
+
+      return res.json({
+        message: "Ton annonce a été supprimée avec succès.",
+        produit: result.rows[0]
+      });
+
+    } catch (error) {
+      console.error("Erreur suppression annonce :", error.message);
+
+      return res.status(500).json({
+        error: "Impossible de supprimer cette annonce."
+      });
+    }
+  }
+);
+
+// =====================================
 // 17. SIGNALER UNE ANNONCE
 // =====================================
 
