@@ -1219,3 +1219,363 @@ app.get(
     }
   }
 );
+// =====================================
+// 19. MODIFICATION D'UNE ANNONCE
+// =====================================
+
+async function modifierMonAnnonce(req, res) {
+  try {
+    const productId = nombreValide(req.params.id);
+
+    if (!productId) {
+      return res.status(400).json({
+        error: "Identifiant d'annonce invalide."
+      });
+    }
+
+    const annonce = await pool.query(
+      `SELECT *
+       FROM produits
+       WHERE id = $1 AND utilisateur_id = $2`,
+      [productId, req.utilisateur.id]
+    );
+
+    if (annonce.rows.length === 0) {
+      return res.status(404).json({
+        error: "Annonce introuvable ou accès refusé."
+      });
+    }
+
+    const ancienne = annonce.rows[0];
+
+    const nom = req.body.nom !== undefined
+      ? textePropre(req.body.nom)
+      : ancienne.nom;
+
+    const description = req.body.description !== undefined
+      ? textePropre(req.body.description)
+      : ancienne.description || "";
+
+    const categorie = req.body.categorie !== undefined
+      ? textePropre(req.body.categorie)
+      : ancienne.categorie || "";
+
+    const prix = req.body.prix !== undefined
+      ? Number(req.body.prix)
+      : Number(ancienne.prix);
+
+    const fraisDakar = req.body.frais_livraison_dakar !== undefined
+      ? montantValide(req.body.frais_livraison_dakar)
+      : Number(ancienne.frais_livraison_dakar || 0);
+
+    const fraisBanlieue = req.body.frais_livraison_banlieue !== undefined
+      ? montantValide(req.body.frais_livraison_banlieue)
+      : Number(ancienne.frais_livraison_banlieue || 0);
+
+    const fraisRegions = req.body.frais_livraison_regions !== undefined
+      ? montantValide(req.body.frais_livraison_regions)
+      : Number(ancienne.frais_livraison_regions || 0);
+
+    if (
+      fraisDakar === null ||
+      fraisBanlieue === null ||
+      fraisRegions === null
+    ) {
+      return res.status(400).json({
+        error: "Les frais de livraison doivent être positifs ou égaux à zéro."
+      });
+    }
+
+    if (!nom || nom.length > 120) {
+      return res.status(400).json({
+        error: "Le nom est obligatoire et ne doit pas dépasser 120 caractères."
+      });
+    }
+
+    if (!categorie || categorie.length > 100) {
+      return res.status(400).json({
+        error: "La catégorie est obligatoire et ne doit pas dépasser 100 caractères."
+      });
+    }
+
+    if (!Number.isFinite(prix) || prix <= 0) {
+      return res.status(400).json({
+        error: "Le prix doit être supérieur à zéro."
+      });
+    }
+
+    if (description.length > 5000) {
+      return res.status(400).json({
+        error: "La description ne doit pas dépasser 5 000 caractères."
+      });
+    }
+
+    let images = Array.isArray(ancienne.image_urls)
+      ? ancienne.image_urls
+      : [];
+
+    if (images.length === 0 && ancienne.image_url) {
+      images = [ancienne.image_url];
+    }
+
+    const fichiers = [
+      ...(req.files?.photos || []),
+      ...(req.files?.photo || [])
+    ];
+
+    if (fichiers.length > 3) {
+      return res.status(400).json({
+        error: "3 photos maximum."
+      });
+    }
+
+    if (fichiers.length > 0) {
+      if (!imageStorageConfigured) {
+        return res.status(500).json({
+          error: "Le stockage des photos n'est pas configuré."
+        });
+      }
+
+      images = await Promise.all(
+        fichiers.map(fichier =>
+          envoyerPhotoCloudinary(
+            fichier.buffer,
+            fichier.mimetype,
+            fichier.originalname
+          )
+        )
+      );
+
+    } else if (req.body.image_url !== undefined) {
+      const nouvelleImage = textePropre(req.body.image_url);
+      images = nouvelleImage ? [nouvelleImage] : [];
+    }
+
+    const result = await pool.query(
+      `UPDATE produits
+       SET nom = $1,
+           description = $2,
+           prix = $3,
+           categorie = $4,
+           image_url = $5,
+           image_urls = $6,
+           frais_livraison_dakar = $7,
+           frais_livraison_banlieue = $8,
+           frais_livraison_regions = $9
+       WHERE id = $10 AND utilisateur_id = $11
+       RETURNING *`,
+      [
+        nom,
+        description,
+        prix,
+        categorie,
+        images[0] || null,
+        images,
+        fraisDakar,
+        fraisBanlieue,
+        fraisRegions,
+        productId,
+        req.utilisateur.id
+      ]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({
+        error: "Annonce introuvable ou accès refusé."
+      });
+    }
+
+    res.json({
+      message: "Ton annonce a été modifiée avec succès.",
+      product: result.rows[0]
+    });
+
+  } catch (error) {
+    console.error("Erreur modification annonce :", error.message);
+
+    res.status(500).json({
+      error: "Impossible de modifier cette annonce."
+    });
+  }
+}
+
+app.patch(
+  "/api/products/:id",
+  authentifier,
+  vendeurSeulement,
+  upload.fields([
+    { name: "photos", maxCount: 3 },
+    { name: "photo", maxCount: 1 }
+  ]),
+  modifierMonAnnonce
+);
+
+app.put(
+  "/api/products/:id",
+  authentifier,
+  vendeurSeulement,
+  upload.fields([
+    { name: "photos", maxCount: 3 },
+    { name: "photo", maxCount: 1 }
+  ]),
+  modifierMonAnnonce
+);
+
+// =====================================
+// 20. SUPPRESSION D'UNE ANNONCE
+// =====================================
+
+app.delete(
+  "/api/products/:id",
+  authentifier,
+  vendeurSeulement,
+  async (req, res) => {
+    try {
+      const id = nombreValide(req.params.id);
+
+      if (!id) {
+        return res.status(400).json({
+          error: "Identifiant d'annonce invalide."
+        });
+      }
+
+      const result = await pool.query(
+        `DELETE FROM produits
+         WHERE id = $1 AND utilisateur_id = $2
+         RETURNING id, nom`,
+        [id, req.utilisateur.id]
+      );
+
+      if (result.rows.length === 0) {
+        return res.status(404).json({
+          error: "Annonce introuvable ou accès refusé."
+        });
+      }
+
+      res.json({
+        message: "Ton annonce a été supprimée avec succès.",
+        produit: result.rows[0]
+      });
+
+    } catch (error) {
+      console.error("Erreur suppression annonce :", error.message);
+
+      res.status(500).json({
+        error: "Impossible de supprimer cette annonce."
+      });
+    }
+  }
+);
+
+// =====================================
+// 21. MESSAGERIE : NOUVELLE CONVERSATION
+// =====================================
+
+app.post(
+  "/api/products/:id/messages",
+  authentifier,
+  async (req, res) => {
+    const client = await pool.connect();
+
+    try {
+      const produitId = nombreValide(req.params.id);
+      const contenu = textePropre(req.body.contenu);
+
+      if (!produitId) {
+        return res.status(400).json({
+          error: "Identifiant d'annonce invalide."
+        });
+      }
+
+      if (!contenu || contenu.length > 3000) {
+        return res.status(400).json({
+          error: "Le message doit contenir entre 1 et 3 000 caractères."
+        });
+      }
+
+      await client.query("BEGIN");
+
+      const produit = await client.query(
+        `SELECT id, nom, utilisateur_id
+         FROM produits
+         WHERE id = $1`,
+        [produitId]
+      );
+
+      if (produit.rows.length === 0) {
+        await client.query("ROLLBACK");
+
+        return res.status(404).json({
+          error: "Cette annonce n'existe plus."
+        });
+      }
+
+      const vendeurId = produit.rows[0].utilisateur_id;
+      const acheteurId = req.utilisateur.id;
+
+      if (!vendeurId) {
+        await client.query("ROLLBACK");
+
+        return res.status(400).json({
+          error: "Le vendeur de cette annonce n'est pas associé à un compte."
+        });
+      }
+
+      if (Number(vendeurId) === Number(acheteurId)) {
+        await client.query("ROLLBACK");
+
+        return res.status(403).json({
+          error: "Tu ne peux pas envoyer un message à propos de ta propre annonce."
+        });
+      }
+
+      const conversation = await client.query(
+        `INSERT INTO conversations
+         (produit_id, acheteur_id, vendeur_id)
+         VALUES ($1, $2, $3)
+         ON CONFLICT (produit_id, acheteur_id)
+         DO UPDATE SET updated_at = NOW()
+         RETURNING id, produit_id, acheteur_id, vendeur_id`,
+        [produitId, acheteurId, vendeurId]
+      );
+
+      const conversationId = conversation.rows[0].id;
+
+      const message = await client.query(
+        `INSERT INTO messages
+         (conversation_id, expediteur_id, contenu)
+         VALUES ($1, $2, $3)
+         RETURNING id, conversation_id, expediteur_id,
+                   contenu, lu_at, created_at`,
+        [conversationId, acheteurId, contenu]
+      );
+
+      await client.query(
+        `UPDATE conversations
+         SET updated_at = NOW()
+         WHERE id = $1`,
+        [conversationId]
+      );
+
+      await client.query("COMMIT");
+
+      res.status(201).json({
+        message: "Message envoyé.",
+        conversation_id: conversationId,
+        message_data: message.rows[0]
+      });
+
+    } catch (error) {
+      await client.query("ROLLBACK").catch(() => {});
+
+      console.error("Erreur nouveau message :", error.message);
+
+      res.status(500).json({
+        error: "Impossible d'envoyer ce message."
+      });
+
+    } finally {
+      client.release();
+    }
+  }
+);
