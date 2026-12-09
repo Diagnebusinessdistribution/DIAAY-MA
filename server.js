@@ -884,3 +884,338 @@ app.get("/api/products", async (req, res) => {
     });
   }
 });
+// =====================================
+// 15. FAVORIS
+// =====================================
+
+app.get("/api/favorites", authentifier, async (req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT p.*, f.created_at AS date_ajout_favori
+       FROM favoris f
+       INNER JOIN produits p ON p.id = f.produit_id
+       WHERE f.utilisateur_id = $1
+       ORDER BY f.created_at DESC`,
+      [req.utilisateur.id]
+    );
+
+    res.json({
+      total: result.rows.length,
+      favoris: result.rows
+    });
+
+  } catch (error) {
+    console.error("Erreur favoris :", error.message);
+
+    res.status(500).json({
+      error: "Impossible de charger tes favoris."
+    });
+  }
+});
+
+app.post(
+  "/api/products/:id/favorite",
+  authentifier,
+  async (req, res) => {
+    try {
+      const id = nombreValide(req.params.id);
+
+      if (!id) {
+        return res.status(400).json({
+          error: "Identifiant d'annonce invalide."
+        });
+      }
+
+      const produit = await pool.query(
+        `SELECT id FROM produits WHERE id = $1`,
+        [id]
+      );
+
+      if (produit.rows.length === 0) {
+        return res.status(404).json({
+          error: "Cette annonce n'existe plus."
+        });
+      }
+
+      const result = await pool.query(
+        `INSERT INTO favoris (utilisateur_id, produit_id)
+         VALUES ($1, $2)
+         ON CONFLICT (utilisateur_id, produit_id)
+         DO NOTHING
+         RETURNING produit_id`,
+        [req.utilisateur.id, id]
+      );
+
+      res.json({
+        message: result.rows.length
+          ? "Annonce ajoutée à tes favoris."
+          : "Cette annonce est déjà dans tes favoris.",
+        favori: true
+      });
+
+    } catch (error) {
+      console.error("Erreur ajout favori :", error.message);
+
+      res.status(500).json({
+        error: "Impossible d'ajouter cette annonce aux favoris."
+      });
+    }
+  }
+);
+
+app.delete(
+  "/api/products/:id/favorite",
+  authentifier,
+  async (req, res) => {
+    try {
+      const id = nombreValide(req.params.id);
+
+      if (!id) {
+        return res.status(400).json({
+          error: "Identifiant d'annonce invalide."
+        });
+      }
+
+      await pool.query(
+        `DELETE FROM favoris
+         WHERE utilisateur_id = $1 AND produit_id = $2`,
+        [req.utilisateur.id, id]
+      );
+
+      res.json({
+        message: "Annonce retirée de tes favoris.",
+        favori: false
+      });
+
+    } catch (error) {
+      console.error("Erreur suppression favori :", error.message);
+
+      res.status(500).json({
+        error: "Impossible de retirer cette annonce des favoris."
+      });
+    }
+  }
+);
+
+// =====================================
+// 16. ENVOI PHOTO CLOUDINARY
+// =====================================
+
+async function envoyerPhotoCloudinary(
+  buffer,
+  mimetype,
+  nomFichier
+) {
+  const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
+
+  if (!cloudName) {
+    throw new Error("Nom du nuage Cloudinary manquant dans Render.");
+  }
+
+  const formulaire = new FormData();
+
+  const photo = new Blob([buffer], {
+    type: mimetype
+  });
+
+  formulaire.append(
+    "file",
+    photo,
+    nomFichier || "photo-produit"
+  );
+
+  formulaire.append(
+    "upload_preset",
+    CLOUDINARY_PRESET
+  );
+
+  const url =
+    `https://api.cloudinary.com/v1_1/${cloudName}/image/upload`;
+
+  const reponse = await fetch(url, {
+    method: "POST",
+    body: formulaire
+  });
+
+  const resultat = await reponse.json();
+
+  if (!reponse.ok) {
+    throw new Error(
+      resultat.error?.message ||
+      "Échec de l'envoi de la photo à Cloudinary."
+    );
+  }
+
+  if (!resultat.secure_url) {
+    throw new Error("Cloudinary n'a pas retourné de lien pour la photo.");
+  }
+
+  return resultat.secure_url;
+}
+
+// =====================================
+// 17. PUBLICATION D'UNE ANNONCE
+// =====================================
+
+app.post(
+  "/api/products",
+  authentifier,
+  vendeurSeulement,
+  upload.fields([
+    { name: "photos", maxCount: 3 },
+    { name: "photo", maxCount: 1 }
+  ]),
+  async (req, res) => {
+    try {
+      const nom = textePropre(req.body.nom);
+      const description = textePropre(req.body.description);
+      const categorie = textePropre(req.body.categorie);
+      const prix = Number(req.body.prix);
+      const fraisDakar = req.body.frais_livraison_dakar === undefined ? 0 : montantValide(req.body.frais_livraison_dakar);
+      const fraisBanlieue = req.body.frais_livraison_banlieue === undefined ? 0 : montantValide(req.body.frais_livraison_banlieue);
+      const fraisRegions = req.body.frais_livraison_regions === undefined ? 0 : montantValide(req.body.frais_livraison_regions);
+
+      if (fraisDakar === null || fraisBanlieue === null || fraisRegions === null) {
+        return res.status(400).json({ error: "Les frais de livraison doivent être des montants positifs ou égaux à zéro." });
+      }
+
+      if (!nom || !req.body.prix || !categorie) {
+        return res.status(400).json({
+          error: "Nom, prix et catégorie sont obligatoires."
+        });
+      }
+
+      if (nom.length > 120 || categorie.length > 100) {
+        return res.status(400).json({
+          error: "Le nom ou la catégorie est trop long."
+        });
+      }
+
+      if (description.length > 5000) {
+        return res.status(400).json({
+          error: "La description ne doit pas dépasser 5 000 caractères."
+        });
+      }
+
+      if (!Number.isFinite(prix) || prix <= 0) {
+        return res.status(400).json({
+          error: "Le prix doit être supérieur à zéro."
+        });
+      }
+
+      const fichiers = [
+        ...(req.files?.photos || []),
+        ...(req.files?.photo || [])
+      ];
+
+      if (fichiers.length > 3) {
+        return res.status(400).json({
+          error: "3 photos maximum par annonce."
+        });
+      }
+
+      let images = [];
+
+      if (fichiers.length > 0) {
+        if (!imageStorageConfigured) {
+          return res.status(500).json({
+            error: "Le stockage des photos n'est pas configuré."
+          });
+        }
+
+        images = await Promise.all(
+          fichiers.map(fichier =>
+            envoyerPhotoCloudinary(
+              fichier.buffer,
+              fichier.mimetype,
+              fichier.originalname
+            )
+          )
+        );
+
+      } else if (req.body.image_url) {
+        images = [String(req.body.image_url)];
+      }
+
+      const result = await pool.query(
+        `INSERT INTO produits
+         (nom, description, prix, categorie,
+          telephone_vendeur, image_url, image_urls, utilisateur_id,
+          frais_livraison_dakar, frais_livraison_banlieue, frais_livraison_regions)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+         RETURNING *`,
+        [
+          nom,
+          description,
+          prix,
+          categorie,
+          req.utilisateur.telephone,
+          images[0] || null,
+          images,
+          req.utilisateur.id,
+          fraisDakar,
+          fraisBanlieue,
+          fraisRegions
+        ]
+      );
+
+      res.status(201).json({
+        message: "Annonce publiée avec succès.",
+        product: result.rows[0]
+      });
+
+    } catch (error) {
+      console.error("Erreur publication :", error.message);
+
+      res.status(500).json({
+        error: error.message || "Impossible de publier cette annonce."
+      });
+    }
+  }
+);
+
+// =====================================
+// 18. MES ANNONCES
+// =====================================
+
+app.get(
+  "/api/my-products",
+  authentifier,
+  vendeurSeulement,
+  async (req, res) => {
+    try {
+      const utilisateurId = req.utilisateur.id;
+      const telephone = textePropre(req.utilisateur.telephone);
+
+      await pool.query(
+        `UPDATE produits
+         SET utilisateur_id = $1
+         WHERE utilisateur_id IS NULL
+         AND BTRIM(COALESCE(telephone_vendeur, '')) = $2`,
+        [utilisateurId, telephone]
+      );
+
+      const result = await pool.query(
+        `SELECT *
+         FROM produits
+         WHERE utilisateur_id = $1
+         ORDER BY created_at DESC`,
+        [utilisateurId]
+      );
+
+      res.json({
+        total: result.rows.length,
+        products: result.rows,
+        annonces: result.rows,
+        produits: result.rows
+      });
+
+    } catch (error) {
+      console.error("Erreur mes annonces :", error.message);
+
+      res.status(500).json({
+        error: "Impossible de charger tes annonces."
+      });
+    }
+  }
+);
