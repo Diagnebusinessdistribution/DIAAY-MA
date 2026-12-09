@@ -1356,6 +1356,46 @@ app.put("/api/delivery-fees", authentifier, vendeurSeulement, async (req, res) =
   }
 });
 
+// Estimation publique du prix et des frais de livraison avant validation.
+app.post("/api/orders/quote", async (req, res) => {
+  const productId = nombreValide(req.body.product_id || req.body.produit_id);
+  const zone = textePropre(req.body.zone_livraison || req.body.zone).toLowerCase();
+  if (!productId) return res.status(400).json({ error: "Annonce invalide." });
+  if (!ZONES_LIVRAISON.includes(zone)) return res.status(400).json({ error: "Choisis une zone de livraison valide." });
+  try {
+    const produitResult = await pool.query(
+      `SELECT p.id, p.prix, p.utilisateur_id, p.telephone_vendeur,
+              u.id AS vendeur_id
+       FROM produits p
+       LEFT JOIN utilisateurs u ON (
+         u.id = p.utilisateur_id OR
+         (p.utilisateur_id IS NULL AND u.telephone = p.telephone_vendeur)
+       )
+       WHERE p.id = $1 LIMIT 1`,
+      [productId]
+    );
+    if (!produitResult.rows.length || !produitResult.rows[0].vendeur_id) {
+      return res.status(404).json({ error: "Annonce ou compte vendeur introuvable." });
+    }
+    const produit = produitResult.rows[0];
+    const tarifResult = await pool.query(
+      `SELECT frais FROM tarifs_livraison WHERE vendeur_id = $1 AND zone = $2`,
+      [Number(produit.vendeur_id), zone]
+    );
+    const prix = Number(produit.prix);
+    const frais = tarifResult.rows.length ? Number(tarifResult.rows[0].frais) : 0;
+    return res.json({
+      prix_produit: prix,
+      frais_livraison: frais,
+      montant_total: Math.round((prix + frais) * 100) / 100,
+      zone_livraison: zone
+    });
+  } catch (error) {
+    console.error("Erreur estimation commande :", error.message);
+    return res.status(500).json({ error: "Impossible de calculer les frais de livraison." });
+  }
+});
+
 // Un acheteur passe une commande. Le paiement se fait en espèces à la livraison.
 app.post("/api/orders", authentifier, async (req, res) => {
   const productId = nombreValide(req.body.product_id || req.body.produit_id);
