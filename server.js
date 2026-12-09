@@ -422,3 +422,465 @@ function administrateurSeulement(req, res, next) {
 
   next();
 }
+// =====================================
+// 8. INSCRIPTION : ÉTAPE 1
+// =====================================
+
+app.post("/api/auth/register/start", async (req, res) => {
+  try {
+    const nom = textePropre(req.body.nom);
+    const telephone = textePropre(req.body.telephone);
+    const motDePasse = String(req.body.mot_de_passe || "");
+    const role = req.body.role;
+
+    if (!nom || !telephone || !motDePasse || !role) {
+      return res.status(400).json({
+        error: "Tous les champs sont obligatoires."
+      });
+    }
+
+    if (nom.length > 100) {
+      return res.status(400).json({
+        error: "Le nom est trop long."
+      });
+    }
+
+    if (telephone.length < 6 || telephone.length > 30) {
+      return res.status(400).json({
+        error: "Le numéro de téléphone est invalide."
+      });
+    }
+
+    if (motDePasse.length < 8) {
+      return res.status(400).json({
+        error: "Le mot de passe doit contenir au moins 8 caractères."
+      });
+    }
+
+    if (!["acheteur", "vendeur"].includes(role)) {
+      return res.status(400).json({
+        error: "Type de compte invalide."
+      });
+    }
+
+    const compte = await pool.query(
+      `SELECT id FROM utilisateurs WHERE telephone = $1`,
+      [telephone]
+    );
+
+    if (compte.rows.length > 0) {
+      return res.status(409).json({
+        error: "Ce numéro possède déjà un compte."
+      });
+    }
+
+    const demandeRecente = await pool.query(
+      `SELECT telephone
+       FROM inscriptions_en_attente
+       WHERE telephone = $1
+       AND created_at > NOW() - INTERVAL '30 seconds'`,
+      [telephone]
+    );
+
+    if (demandeRecente.rows.length > 0) {
+      return res.status(429).json({
+        error: "Patiente 30 secondes avant de demander un nouveau code."
+      });
+    }
+
+    const code = String(
+      crypto.randomInt(100000, 1000000)
+    );
+
+    const codeHash = await bcrypt.hash(code, 10);
+
+    const motDePasseHash = await bcrypt.hash(
+      motDePasse,
+      12
+    );
+
+    await pool.query(
+      `INSERT INTO inscriptions_en_attente
+       (telephone, nom, mot_de_passe, role, code_hash,
+        tentatives, expires_at, created_at)
+       VALUES ($1, $2, $3, $4, $5, 0,
+        NOW() + INTERVAL '5 minutes', NOW())
+       ON CONFLICT (telephone)
+       DO UPDATE SET
+         nom = EXCLUDED.nom,
+         mot_de_passe = EXCLUDED.mot_de_passe,
+         role = EXCLUDED.role,
+         code_hash = EXCLUDED.code_hash,
+         tentatives = 0,
+         expires_at = EXCLUDED.expires_at,
+         created_at = NOW()`,
+      [
+        telephone,
+        nom,
+        motDePasseHash,
+        role,
+        codeHash
+      ]
+    );
+
+    return res.json({
+      message: "Code de démonstration généré.",
+      demo_code: code,
+      expires_in_seconds: 300,
+      demo_notice:
+        "Mode démonstration : aucun SMS envoyé. Ce code ne prouve pas la propriété du numéro."
+    });
+
+  } catch (error) {
+    console.error("Erreur inscription :", error.message);
+
+    return res.status(500).json({
+      error: "Impossible de commencer l'inscription."
+    });
+  }
+});
+
+// =====================================
+// 9. INSCRIPTION : ÉTAPE 2
+// =====================================
+
+app.post("/api/auth/register/verify", async (req, res) => {
+  const client = await pool.connect();
+  let transactionOuverte = false;
+
+  try {
+    const telephone = textePropre(req.body.telephone);
+    const code = textePropre(req.body.code);
+
+    if (!telephone || !/^\d{6}$/.test(code)) {
+      return res.status(400).json({
+        error: "Saisis un numéro et un code valide de 6 chiffres."
+      });
+    }
+
+    await client.query("BEGIN");
+    transactionOuverte = true;
+
+    const demande = await client.query(
+      `SELECT *
+       FROM inscriptions_en_attente
+       WHERE telephone = $1
+       FOR UPDATE`,
+      [telephone]
+    );
+
+    if (demande.rows.length === 0) {
+      await client.query("COMMIT");
+      transactionOuverte = false;
+
+      return res.status(404).json({
+        error: "Aucune inscription en attente. Recommence."
+      });
+    }
+
+    const inscription = demande.rows[0];
+
+    if (new Date(inscription.expires_at).getTime() <= Date.now()) {
+      await client.query(
+        `DELETE FROM inscriptions_en_attente WHERE telephone = $1`,
+        [telephone]
+      );
+
+      await client.query("COMMIT");
+      transactionOuverte = false;
+
+      return res.status(410).json({
+        error: "Le code a expiré. Demande un nouveau code."
+      });
+    }
+
+    if (Number(inscription.tentatives) >= 5) {
+      await client.query(
+        `DELETE FROM inscriptions_en_attente WHERE telephone = $1`,
+        [telephone]
+      );
+
+      await client.query("COMMIT");
+      transactionOuverte = false;
+
+      return res.status(429).json({
+        error: "Trop de tentatives. Recommence l'inscription."
+      });
+    }
+
+    const codeValide = await bcrypt.compare(
+      code,
+      inscription.code_hash
+    );
+
+    if (!codeValide) {
+      const tentatives = Number(inscription.tentatives) + 1;
+
+      if (tentatives >= 5) {
+        await client.query(
+          `DELETE FROM inscriptions_en_attente WHERE telephone = $1`,
+          [telephone]
+        );
+
+        await client.query("COMMIT");
+        transactionOuverte = false;
+
+        return res.status(429).json({
+          error: "5 tentatives incorrectes. Recommence l'inscription."
+        });
+      }
+
+      await client.query(
+        `UPDATE inscriptions_en_attente
+         SET tentatives = $1
+         WHERE telephone = $2`,
+        [tentatives, telephone]
+      );
+
+      await client.query("COMMIT");
+      transactionOuverte = false;
+
+      return res.status(400).json({
+        error: "Code incorrect.",
+        tentatives_restantes: 5 - tentatives
+      });
+    }
+
+    const compteExistant = await client.query(
+      `SELECT id FROM utilisateurs WHERE telephone = $1`,
+      [telephone]
+    );
+
+    if (compteExistant.rows.length > 0) {
+      await client.query(
+        `DELETE FROM inscriptions_en_attente WHERE telephone = $1`,
+        [telephone]
+      );
+
+      await client.query("COMMIT");
+      transactionOuverte = false;
+
+      return res.status(409).json({
+        error: "Ce numéro possède déjà un compte."
+      });
+    }
+
+    const resultat = await client.query(
+      `INSERT INTO utilisateurs
+       (nom, telephone, mot_de_passe, role)
+       VALUES ($1, $2, $3, $4)
+       RETURNING id, nom, telephone, role`,
+      [
+        inscription.nom,
+        inscription.telephone,
+        inscription.mot_de_passe,
+        inscription.role
+      ]
+    );
+
+    const utilisateur = resultat.rows[0];
+
+    await client.query(
+      `DELETE FROM inscriptions_en_attente WHERE telephone = $1`,
+      [telephone]
+    );
+
+    await client.query("COMMIT");
+    transactionOuverte = false;
+
+    const token = creerToken(utilisateur);
+
+    return res.status(201).json({
+      message: "Compte créé avec succès.",
+      token,
+      user: utilisateur
+    });
+
+  } catch (error) {
+    if (transactionOuverte) {
+      await client.query("ROLLBACK").catch(() => {});
+    }
+
+    console.error("Erreur vérification inscription :", error.message);
+
+    if (error.code === "23505") {
+      return res.status(409).json({
+        error: "Ce numéro possède déjà un compte."
+      });
+    }
+
+    return res.status(500).json({
+      error: "Impossible de vérifier le code ou de créer le compte."
+    });
+
+  } finally {
+    client.release();
+  }
+});
+
+app.post("/api/auth/register", (req, res) => {
+  return res.status(410).json({
+    error: "L'inscription directe est désactivée. Utilise la vérification en deux étapes."
+  });
+});
+
+// =====================================
+// 10. CONNEXION
+// =====================================
+
+app.post("/api/auth/login", async (req, res) => {
+  try {
+    const telephone = textePropre(req.body.telephone);
+    const motDePasse = String(req.body.mot_de_passe || "");
+
+    if (!telephone || !motDePasse) {
+      return res.status(400).json({
+        error: "Téléphone et mot de passe obligatoires."
+      });
+    }
+
+    const result = await pool.query(
+      `SELECT id, nom, telephone, mot_de_passe, role
+       FROM utilisateurs
+       WHERE telephone = $1`,
+      [telephone]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(401).json({
+        error: "Téléphone ou mot de passe incorrect."
+      });
+    }
+
+    const utilisateur = result.rows[0];
+
+    const valide = await bcrypt.compare(
+      motDePasse,
+      utilisateur.mot_de_passe
+    );
+
+    if (!valide) {
+      return res.status(401).json({
+        error: "Téléphone ou mot de passe incorrect."
+      });
+    }
+
+    const user = {
+      id: utilisateur.id,
+      nom: utilisateur.nom,
+      telephone: utilisateur.telephone,
+      role: utilisateur.role
+    };
+
+    return res.json({
+      message: "Connexion réussie.",
+      token: creerToken(user),
+      user
+    });
+
+  } catch (error) {
+    console.error("Erreur connexion :", error.message);
+
+    return res.status(500).json({
+      error: "Erreur pendant la connexion."
+    });
+  }
+});
+
+// =====================================
+// 11. COMPTE CONNECTÉ
+// =====================================
+
+app.get("/api/auth/me", authentifier, (req, res) => {
+  res.json({
+    user: req.utilisateur
+  });
+});
+
+// =====================================
+// 12. SANTÉ DU SERVEUR
+// =====================================
+
+app.get("/api/health", async (req, res) => {
+  let database = "déconnecté";
+
+  try {
+    await pool.query("SELECT 1");
+    database = "connecté";
+  } catch (error) {
+    console.error("Erreur PostgreSQL :", error.message);
+  }
+
+  res.json({
+    service: "DIAAY-MA",
+    status: "en ligne",
+    database,
+    imageStorage: imageStorageConfigured
+      ? "configuration présente"
+      : "non configuré",
+    accounts: "activés",
+    registrationVerification: "code de démonstration activé",
+    maxPhotosParAnnonce: 3,
+    reports: "activés",
+    favorites: "activés",
+    messaging: "activée",
+    orders: "activées",
+    delivery: "paiement à la livraison",
+    administration: process.env.ADMIN_TELEPHONE
+      ? "configurée"
+      : "non configurée",
+    message: "Bienvenue sur la marketplace du Sénégal 🇸🇳"
+  });
+});
+
+// =====================================
+// 13. CATÉGORIES
+// =====================================
+
+app.get("/api/categories", async (req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT DISTINCT categorie
+       FROM produits
+       WHERE categorie IS NOT NULL
+       AND categorie <> ''
+       ORDER BY categorie`
+    );
+
+    res.json(result.rows.map(row => row.categorie));
+
+  } catch (error) {
+    console.error("Erreur catégories :", error.message);
+
+    res.status(500).json({
+      error: "Impossible de charger les catégories."
+    });
+  }
+});
+
+// =====================================
+// 14. LISTE DES ANNONCES
+// =====================================
+
+app.get("/api/products", async (req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT
+        id, nom, description, prix, categorie,
+        telephone_vendeur, image_url, image_urls,
+        utilisateur_id, frais_livraison_dakar,
+        frais_livraison_banlieue, frais_livraison_regions, created_at
+       FROM produits
+       ORDER BY created_at DESC`
+    );
+
+    res.json(result.rows);
+
+  } catch (error) {
+    console.error("Erreur produits :", error.message);
+
+    res.status(500).json({
+      error: "Impossible de charger les annonces."
+    });
+  }
+});
