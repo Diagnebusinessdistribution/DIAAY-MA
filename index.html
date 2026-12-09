@@ -6,25 +6,21 @@
 <meta name="theme-color" content="#1769c2">
 <meta name="description" content="DIAAY-MA, la marketplace sénégalaise pour acheter et vendre.">
 <title>DIAAY-MA | Acheter et vendre au Sénégal</title>
-
 <style>
 :root{--blue:#1769c2;--dark:#103d70;--light:#eaf3ff;--bg:#f5f8fc;--white:#fff;--text:#182b42;--muted:#718096;--border:#e3eaf2;--green:#13834b}
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial,sans-serif;background:var(--bg);color:var(--text)}
-button,input,textarea,select{font:inherit}
-button{cursor:pointer}
+button,input,textarea,select{font:inherit}button{cursor:pointer}
 .topbar{background:var(--dark);color:white;padding:9px 5%;text-align:center;font-size:12px}
 header{background:white;position:sticky;top:0;z-index:10;border-bottom:1px solid var(--border)}
 .header{max-width:1200px;margin:auto;padding:15px 20px;display:flex;align-items:center;justify-content:space-between;gap:15px}
-.logo{font-size:27px;font-weight:900;color:var(--blue);letter-spacing:-1px}
-.logo span{color:var(--dark)}
+.logo{font-size:27px;font-weight:900;color:var(--blue);letter-spacing:-1px}.logo span{color:var(--dark)}
 .search{flex:1;max-width:490px;display:flex;background:var(--bg);border:1px solid var(--border);border-radius:10px;overflow:hidden}
 .search input{width:100%;padding:13px;border:0;outline:0;background:transparent}
 .search button{background:var(--blue);color:white;border:0;padding:0 19px}
 .header-actions{display:flex;gap:9px}
 .btn{padding:11px 16px;border:0;border-radius:9px;font-weight:bold}
-.btn-blue{background:var(--blue);color:white}
-.btn-light{background:var(--light);color:var(--blue)}
+.btn-blue{background:var(--blue);color:white}.btn-light{background:var(--light);color:var(--blue)}
 .btn:disabled{opacity:.6;cursor:not-allowed}
 .btn-danger{background:#fff0f0;color:#b42323;border:1px solid #ffd2d2}
 nav{background:white;border-top:1px solid var(--border)}
@@ -32,38 +28,29 @@ nav{background:white;border-top:1px solid var(--border)}
 .nav a{color:var(--text);text-decoration:none;font-size:13px;font-weight:bold}
 main{max-width:1200px;margin:25px auto;padding:0 20px}
 .hero{background:linear-gradient(120deg,#10477f,#2186e5);color:white;padding:45px 35px;border-radius:18px;display:flex;align-items:center;justify-content:space-between;gap:25px;overflow:hidden}
-.hero h1{font-size:38px;margin:0 0 13px}
-.hero p{line-height:1.6;max-width:510px;color:#e5f1ff}
-.hero .btn{background:white;color:var(--blue);margin-top:10px}
-.hero-icon{font-size:100px}
-.section{margin-top:35px}
-.section-title{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:18px}
-.section-title h2{font-size:21px;margin:0}
-.section-title a{color:var(--blue);text-decoration:none;font-size:13px}
+.hero h1{font-size:38px;margin:0 0 13px}.hero p{line-height:1.6;max-width:510px;color:#e5f1ff}
+.hero .btn{background:white;color:var(--blue);margin-top:10px}.hero-icon{font-size:100px}
+.section{margin-top:35px}.section-title{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:18px}
+.section-title h2{font-size:21px;margin:0}.section-title a{color:var(--blue);text-decoration:none;font-size:13px}
 .categories{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
 .category{background:white;padding:18px 8px;text-align:center;border:1px solid var(--border);border-radius:12px;cursor:pointer;transition:.2s}
 .category:hover,.category.active{border-color:var(--blue);background:var(--light);transform:translateY(-2px)}
-.category .emoji{font-size:30px}
-.category p{margin:9px 0 0;font-size:12px;font-weight:bold}
+.category .emoji{font-size:30px}.category p{margin:9px 0 0;font-size:12px;font-weight:bold}
 .products{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
 .product{background:white;border:1px solid var(--border);border-radius:13px;overflow:hidden;min-width:0}
 .product-picture{height:165px;background:var(--light);display:flex;align-items:center;justify-content:center;font-size:65px;overflow:hidden}
 .product-picture img{width:100%;height:100%;object-fit:cover}
-.product-info{padding:13px}
-.product-info h3{font-size:14px;margin:0 0 8px;overflow-wrap:anywhere}
-.price{font-weight:900;color:var(--blue);font-size:17px}
-.product-info p{font-size:12px;color:var(--muted);line-height:1.45;overflow-wrap:anywhere}
+.product-info{padding:13px}.product-info h3{font-size:14px;margin:0 0 8px;overflow-wrap:anywhere}
+.price{font-weight:900;color:var(--blue);font-size:17px}.product-info p{font-size:12px;color:var(--muted);line-height:1.45;overflow-wrap:anywhere}
 .product-meta{font-size:11px;color:var(--muted);margin:8px 0}
 .product-info button{width:100%;margin-top:7px}
 .notice{background:#fff7df;color:#805c08;border-radius:10px;padding:12px;font-size:12px;margin-top:15px}
 .status-message{padding:13px;background:white;border:1px solid var(--border);border-radius:10px;color:var(--muted);font-size:13px}
 .seller-banner{background:var(--light);border:1px solid #d5e7ff;border-radius:15px;padding:25px;display:flex;align-items:center;justify-content:space-between;gap:15px}
-.seller-banner h2{color:var(--dark);margin-top:0}
-.seller-banner p{font-size:13px;color:#526b85}
+.seller-banner h2{color:var(--dark);margin-top:0}.seller-banner p{font-size:13px;color:#526b85}
 footer{background:#103d70;color:white;margin-top:50px;padding:35px 20px}
 .footer-inner{max-width:1200px;margin:auto;display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
-footer p{font-size:12px;color:#d1e2f5}
-footer a{color:white;text-decoration:none;font-size:12px}
+footer p{font-size:12px;color:#d1e2f5}footer a{color:white;text-decoration:none;font-size:12px}
 .mobile-nav{display:none}
 .modal-backdrop{display:none;position:fixed;inset:0;background:#0b1c30aa;z-index:50;padding:18px;overflow-y:auto;align-items:center;justify-content:center}
 .modal-backdrop.open{display:flex}
@@ -89,76 +76,48 @@ footer a{color:white;text-decoration:none;font-size:12px}
 .my-product-details small{display:block;color:var(--muted);font-size:11px;margin-top:5px}
 .my-product-actions{display:flex;gap:6px;margin-top:9px;flex-wrap:wrap}
 .my-product-actions button{font-size:11px;padding:8px 10px}
-
+.order-summary{background:#f2f7ff;border:1px solid #dbe9fb;border-radius:10px;padding:12px;margin:12px 0;font-size:13px;line-height:1.7}
+.order-card{background:#f8fbff;border:1px solid var(--border);border-radius:11px;padding:13px;margin:10px 0}
+.order-card strong{color:var(--dark)}.order-card p{font-size:12px;line-height:1.5;margin:6px 0;color:#526b85}
+.account-tools{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.account-tools button{width:100%}
+@media(max-width:420px){.account-tools{grid-template-columns:1fr}}
 @media(max-width:750px){
-.header{flex-wrap:wrap}
-.logo{font-size:24px}
-.search{order:3;max-width:none;flex-basis:100%}
-.header-actions .btn{padding:9px;font-size:11px}
-.nav{gap:18px}
-main{padding:0 13px;margin-top:15px}
-.hero{padding:27px 20px}
-.hero h1{font-size:27px}
-.hero-icon{font-size:60px}
-.categories{grid-template-columns:repeat(3,1fr);gap:9px}
-.category{padding:13px 5px}
-.category p{font-size:10px}
-.products{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.product-picture{height:125px}
-.product-info{padding:10px}
-.product-info h3{font-size:12px}
-.price{font-size:15px}
+.header{flex-wrap:wrap}.logo{font-size:24px}.search{order:3;max-width:none;flex-basis:100%}
+.header-actions .btn{padding:9px;font-size:11px}.nav{gap:18px}main{padding:0 13px;margin-top:15px}
+.hero{padding:27px 20px}.hero h1{font-size:27px}.hero-icon{font-size:60px}
+.categories{grid-template-columns:repeat(3,1fr);gap:9px}.category{padding:13px 5px}.category p{font-size:10px}
+.products{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.product-picture{height:125px}
+.product-info{padding:10px}.product-info h3{font-size:12px}.price{font-size:15px}
 .seller-banner{align-items:flex-start;flex-direction:column}
 .mobile-nav{display:flex;position:sticky;bottom:0;background:white;border-top:1px solid var(--border);justify-content:space-around;padding:11px 4px;z-index:20}
 .mobile-nav a{text-decoration:none;color:var(--dark);font-size:11px;text-align:center}
 }
-@media(max-width:420px){
-.form-grid{grid-template-columns:1fr}
-.field.full{grid-column:auto}
-.hero-icon{display:none}
-.my-product-card{align-items:flex-start}
-.my-product-card img,.my-product-picture-placeholder{width:62px;height:62px}
-}
+@media(max-width:420px){.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.hero-icon{display:none}.my-product-card{align-items:flex-start}.my-product-card img,.my-product-picture-placeholder{width:62px;height:62px}}
 </style>
 </head>
-
 <body>
 <div class="topbar">🇸🇳 DIAAY-MA — La marketplace du Sénégal</div>
-
 <header>
 <div class="header">
 <div class="logo">DIAAY<span>-MA</span></div>
-<div class="search">
-<input id="searchInput" type="search" placeholder="Que recherchez-vous ?" aria-label="Rechercher un produit">
-<button id="searchButton" type="button">⌕</button>
-</div>
+<div class="search"><input id="searchInput" type="search" placeholder="Que recherchez-vous ?" aria-label="Rechercher un produit"><button id="searchButton" type="button">⌕</button></div>
 <div class="header-actions">
 <button class="btn btn-light" id="accountButton" type="button" onclick="openAccountModal()">Mon compte</button>
 <button class="btn btn-blue" type="button" onclick="openSellerForm()">+ Vendre</button>
 </div>
 </div>
-
-<nav>
-<div class="nav">
-<a href="#">Accueil</a>
-<a href="#categories">Catégories</a>
-<a href="#products">Produits</a>
-<a href="#seller">Devenir vendeur</a>
-<a href="#footer">Contact</a>
-</div>
-</nav>
+<nav><div class="nav">
+<a href="#">Accueil</a><a href="#categories">Catégories</a><a href="#products">Produits</a><a href="#seller">Devenir vendeur</a><a href="#footer">Contact</a>
+</div></nav>
 </header>
-
 <main>
 <section class="hero">
-<div>
-<h1>Achetez et vendez<br>en toute simplicité !</h1>
+<div><h1>Achetez et vendez<br>en toute simplicité !</h1>
 <p>Découvrez des produits près de chez vous. Achetez auprès des commerçants et développez votre activité partout au Sénégal.</p>
 <button class="btn" type="button" onclick="document.getElementById('products').scrollIntoView({behavior:'smooth'})">Découvrir les produits →</button>
-</div>
-<div class="hero-icon">🛍️</div>
+</div><div class="hero-icon">🛍️</div>
 </section>
-
 <section class="section" id="categories">
 <div class="section-title"><h2>Explorer les catégories</h2></div>
 <div class="categories">
@@ -176,183 +135,104 @@ main{padding:0 13px;margin-top:15px}
 <div class="category" data-category="Autres produits" onclick="filterCategory('Autres produits')"><div class="emoji">📦</div><p>Autres</p></div>
 </div>
 </section>
-
 <section class="section" id="products">
-<div class="section-title">
-<h2 id="productsTitle">Les dernières annonces</h2>
-<a href="#products" id="showAllLink">Voir tout</a>
-</div>
+<div class="section-title"><h2 id="productsTitle">Les dernières annonces</h2><a href="#products" id="showAllLink">Voir tout</a></div>
 <div id="productStatus" class="status-message">Chargement des annonces...</div>
 <div class="products" id="productList"></div>
 </section>
-
 <section class="section" id="seller">
 <div class="seller-banner">
-<div>
-<h2>Vous êtes commerçant ?</h2>
-<p>Publiez votre première annonce et présentez vos produits aux acheteurs partout au Sénégal.</p>
-</div>
+<div><h2>Vous êtes commerçant ?</h2><p>Publiez votre première annonce et présentez vos produits aux acheteurs partout au Sénégal.</p></div>
 <button class="btn btn-blue" type="button" onclick="openSellerForm()">Publier un produit →</button>
 </div>
 </section>
 </main>
-
 <footer id="footer">
 <div class="footer-inner">
-<div>
-<h2>DIAAY-MA 🇸🇳</h2>
-<p>Acheter • Vendre • Prospérer</p>
-<p>La marketplace du Sénégal.</p>
-</div>
-<div>
-<h3>Informations</h3>
-<p><a href="#categories">Catégories</a></p>
-<p><a href="#seller">Devenir vendeur</a></p>
-<p><a href="#products">Produits</a></p>
-</div>
+<div><h2>DIAAY-MA 🇸🇳</h2><p>Acheter • Vendre • Prospérer</p><p>La marketplace du Sénégal.</p></div>
+<div><h3>Informations</h3><p><a href="#categories">Catégories</a></p><p><a href="#seller">Devenir vendeur</a></p><p><a href="#products">Produits</a></p></div>
 </div>
 <p style="text-align:center;margin-top:25px">© 2026 DIAAY-MA — Tous droits réservés.</p>
 </footer>
-
 <div class="mobile-nav">
-<a href="#">🏠<br>Accueil</a>
-<a href="#categories">📂<br>Catégories</a>
-<a href="#products">🛍️<br>Produits</a>
-<a href="#seller" onclick="openSellerForm()">🏪<br>Vendre</a>
-<a href="#footer">ℹ️<br>Infos</a>
+<a href="#">🏠<br>Accueil</a><a href="#categories">📂<br>Catégories</a><a href="#products">🛍️<br>Produits</a><a href="#seller" onclick="openSellerForm()">🏪<br>Vendre</a><a href="#footer">ℹ️<br>Infos</a>
 </div>
 
 <div class="modal-backdrop" id="sellerModal" role="dialog" aria-modal="true" aria-labelledby="sellerModalTitle">
 <div class="modal">
-<div class="modal-head">
-<h2 id="sellerModalTitle">Publier une annonce</h2>
-<button class="close-btn" type="button" onclick="closeSellerForm()" aria-label="Fermer">×</button>
-</div>
+<div class="modal-head"><h2 id="sellerModalTitle">Publier une annonce</h2><button class="close-btn" type="button" onclick="closeSellerForm()" aria-label="Fermer">×</button></div>
 <p class="form-help">Remplis les informations de ton produit. Ton numéro permettra aux acheteurs de te contacter directement.</p>
-
 <form id="productForm">
 <div class="form-grid">
-<div class="field full">
-<label for="productName">Nom du produit *</label>
-<input id="productName" name="nom" maxlength="200" required placeholder="Ex. Téléphone Samsung">
-</div>
-<div class="field">
-<label for="productPrice">Prix en FCFA *</label>
-<input id="productPrice" name="prix" type="number" min="1" step="1" required placeholder="Ex. 75000">
-</div>
-<div class="field">
-<label for="productCategory">Catégorie *</label>
-<select id="productCategory" name="categorie" required>
+<div class="field full"><label for="productName">Nom du produit *</label><input id="productName" name="nom" maxlength="200" required placeholder="Ex. Téléphone Samsung"></div>
+<div class="field"><label for="productPrice">Prix en FCFA *</label><input id="productPrice" name="prix" type="number" min="1" step="1" required placeholder="Ex. 75000"></div>
+<div class="field"><label for="productCategory">Catégorie *</label><select id="productCategory" name="categorie" required>
 <option value="">Choisir une catégorie</option>
-<option>Téléphones et informatique</option>
-<option>Mode et chaussures</option>
-<option>Véhicules et motos</option>
-<option>Immobilier</option>
-<option>Maison et meubles</option>
-<option>Électroménager</option>
-<option>Beauté et santé</option>
-<option>Alimentation</option>
-<option>Agriculture</option>
-<option>Services</option>
-<option>Matériaux de construction</option>
-<option>Autres produits</option>
-</select>
+<option>Téléphones et informatique</option><option>Mode et chaussures</option><option>Véhicules et motos</option><option>Immobilier</option><option>Maison et meubles</option><option>Électroménager</option><option>Beauté et santé</option><option>Alimentation</option><option>Agriculture</option><option>Services</option><option>Matériaux de construction</option><option>Autres produits</option>
+</select></div>
+<div class="field full"><label for="sellerPhone">Téléphone / WhatsApp *</label><input id="sellerPhone" name="telephone_vendeur" type="tel" maxlength="30" required placeholder="Ex. 77 123 45 67"></div>
+<div class="field full"><label for="productDescription">Description</label><textarea id="productDescription" name="description" maxlength="3000" placeholder="Décris l'état, la taille, la marque ou les détails utiles..."></textarea></div>
+<div class="field full"><label for="productImage">Photo du produit (facultatif)</label><input id="productImage" name="photo" type="file" accept="image/jpeg,image/png,image/webp"><span class="form-help">Choisis une photo depuis ta galerie. Formats acceptés : JPG, PNG ou WebP. Taille maximale : 5 Mo. En modification, laisse vide pour conserver la photo actuelle.</span><img id="productImagePreview" alt="Aperçu de la photo sélectionnée" style="display:none;max-width:100%;max-height:190px;object-fit:contain;border-radius:10px;margin-top:8px"></div>
+<div class="field full"><label for="productImageUrl">Ou lien de photo déjà hébergée (facultatif)</label><input id="productImageUrl" name="image_url" type="url" maxlength="1500" placeholder="https://..."></div>
 </div>
-<div class="field full">
-<label for="sellerPhone">Téléphone / WhatsApp *</label>
-<input id="sellerPhone" name="telephone_vendeur" type="tel" maxlength="30" required placeholder="Ex. 77 123 45 67">
-</div>
-<div class="field full">
-<label for="productDescription">Description</label>
-<textarea id="productDescription" name="description" maxlength="3000" placeholder="Décris l'état, la taille, la marque ou les détails utiles..."></textarea>
-</div>
-<div class="field full">
-<label for="productImage">Photo du produit (facultatif)</label>
-<input id="productImage" name="photo" type="file" accept="image/jpeg,image/png,image/webp">
-<span class="form-help">Choisis une photo depuis ta galerie. Formats acceptés : JPG, PNG ou WebP. Taille maximale : 5 Mo. En modification, laisse vide pour conserver la photo actuelle.</span>
-<img id="productImagePreview" alt="Aperçu de la photo sélectionnée" style="display:none;max-width:100%;max-height:190px;object-fit:contain;border-radius:10px;margin-top:8px">
-</div>
-<div class="field full">
-<label for="productImageUrl">Ou lien de photo déjà hébergée (facultatif)</label>
-<input id="productImageUrl" name="image_url" type="url" maxlength="1500" placeholder="https://...">
+<div id="formError" class="form-error" role="alert"></div><div id="formSuccess" class="form-success" role="status"></div>
+<button class="btn btn-blue" id="submitProductButton" type="submit" style="width:100%">Publier le produit</button>
+</form>
 </div>
 </div>
 
-<div id="formError" class="form-error" role="alert"></div>
-<div id="formSuccess" class="form-success" role="status"></div>
-<button class="btn btn-blue" id="submitProductButton" type="submit" style="width:100%">Publier le produit</button>
+<div class="modal-backdrop" id="orderModal" role="dialog" aria-modal="true" aria-labelledby="orderModalTitle">
+<div class="modal">
+<div class="modal-head"><h2 id="orderModalTitle">Commander ce produit</h2><button class="close-btn" type="button" onclick="closeOrderModal()" aria-label="Fermer">×</button></div>
+<p id="orderProductName" style="font-weight:bold;color:var(--dark)"></p>
+<div class="order-summary"><div>Prix du produit : <strong id="orderProductPrice">—</strong></div><div>Frais de livraison : <strong id="orderDeliveryFee">Choisis une zone</strong></div><div style="font-size:16px;margin-top:5px">Total à payer à la livraison : <strong id="orderTotal">—</strong></div></div>
+<form id="orderForm">
+<div class="field"><label for="orderZone">Zone de livraison *</label><select id="orderZone" required><option value="">Choisir une zone</option><option value="dakar">Dakar</option><option value="banlieue">Banlieue de Dakar</option><option value="regions">Autres régions du Sénégal</option></select></div>
+<div class="field"><label for="orderBuyerName">Nom complet *</label><input id="orderBuyerName" maxlength="100" required></div>
+<div class="field"><label for="orderBuyerPhone">Téléphone *</label><input id="orderBuyerPhone" type="tel" maxlength="30" required></div>
+<div class="field"><label for="orderAddress">Adresse complète de livraison *</label><textarea id="orderAddress" minlength="5" maxlength="1000" required placeholder="Quartier, rue, repère, commune..."></textarea></div>
+<p class="form-help">Paiement en espèces directement au vendeur lors de la livraison. La livraison est organisée par le vendeur.</p>
+<div id="orderMessage" class="form-error" role="alert"></div>
+<button class="btn btn-blue" id="submitOrderButton" type="submit" style="width:100%">Confirmer ma commande</button>
 </form>
 </div>
 </div>
 
 <div class="modal-backdrop" id="accountModal" role="dialog" aria-modal="true" aria-labelledby="accountTitle">
 <div class="modal">
-<div class="modal-head">
-<h2 id="accountTitle">Mon compte DIAAY-MA</h2>
-<button class="close-btn" type="button" onclick="closeAccountModal()" aria-label="Fermer">×</button>
-</div>
-
+<div class="modal-head"><h2 id="accountTitle">Mon compte DIAAY-MA</h2><button class="close-btn" type="button" onclick="closeAccountModal()" aria-label="Fermer">×</button></div>
 <div id="accountLoggedOut">
 <div style="display:flex;gap:8px;margin-bottom:16px">
 <button class="btn btn-blue" id="loginTab" type="button" onclick="showAccountTab('login')">Se connecter</button>
 <button class="btn btn-light" id="registerTab" type="button" onclick="showAccountTab('register')">Créer un compte</button>
 </div>
-
 <form id="loginForm">
-<div class="field">
-<label for="loginPhone">Téléphone</label>
-<input id="loginPhone" type="tel" autocomplete="tel" placeholder="Ex. 77 123 45 67" required>
-</div>
-<div class="field">
-<label for="loginPassword">Mot de passe</label>
-<input id="loginPassword" type="password" autocomplete="current-password" required>
-</div>
+<div class="field"><label for="loginPhone">Téléphone</label><input id="loginPhone" type="tel" autocomplete="tel" placeholder="Ex. 77 123 45 67" required></div>
+<div class="field"><label for="loginPassword">Mot de passe</label><input id="loginPassword" type="password" autocomplete="current-password" required></div>
 <div id="loginMessage" class="form-error" role="alert"></div>
 <button class="btn btn-blue" id="loginSubmit" type="submit" style="width:100%">Se connecter</button>
 </form>
-
 <form id="registerForm" style="display:none">
-<div class="field">
-<label for="registerName">Nom complet</label>
-<input id="registerName" type="text" maxlength="100" autocomplete="name" required>
-</div>
-<div class="field">
-<label for="registerPhone">Téléphone</label>
-<input id="registerPhone" type="tel" autocomplete="tel" placeholder="Ex. 77 123 45 67" required>
-</div>
-<div class="field">
-<label for="registerPassword">Mot de passe (8 caractères minimum)</label>
-<input id="registerPassword" type="password" minlength="8" autocomplete="new-password" required>
-</div>
-<div class="field">
-<label for="registerRole">Je souhaite être</label>
-<select id="registerRole" required>
-<option value="acheteur">Acheteur</option>
-<option value="vendeur">Vendeur</option>
-</select>
-</div>
+<div class="field"><label for="registerName">Nom complet</label><input id="registerName" type="text" maxlength="100" autocomplete="name" required></div>
+<div class="field"><label for="registerPhone">Téléphone</label><input id="registerPhone" type="tel" autocomplete="tel" placeholder="Ex. 77 123 45 67" required></div>
+<div class="field"><label for="registerPassword">Mot de passe (8 caractères minimum)</label><input id="registerPassword" type="password" minlength="8" autocomplete="new-password" required></div>
+<div class="field"><label for="registerRole">Je souhaite être</label><select id="registerRole" required><option value="acheteur">Acheteur</option><option value="vendeur">Vendeur</option></select></div>
 <div id="registerMessage" class="form-error" role="alert"></div>
 <button class="btn btn-blue" id="registerSubmit" type="submit" style="width:100%">Continuer</button>
 </form>
-
 <div id="verifyRegistrationPanel" style="display:none">
 <p style="font-size:13px;line-height:1.6;color:var(--text)">Ton code de démonstration :</p>
 <div id="demoCodeDisplay" style="font-size:30px;letter-spacing:7px;font-weight:900;text-align:center;color:var(--blue);background:var(--light);padding:16px;border-radius:10px;margin:10px 0"></div>
 <p class="form-help">Ce code est valable pendant 5 minutes. Aucun SMS n'est envoyé. Ce code de démonstration ne confirme pas que tu es propriétaire du numéro de téléphone.</p>
 <form id="verifyRegistrationForm">
-<div class="field">
-<label for="verificationCode">Saisis le code à 6 chiffres</label>
-<input id="verificationCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="000000" required>
-</div>
+<div class="field"><label for="verificationCode">Saisis le code à 6 chiffres</label><input id="verificationCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="000000" required></div>
 <div id="verifyMessage" class="form-error" role="alert"></div>
 <button class="btn btn-blue" id="verifySubmit" type="submit" style="width:100%">Vérifier et créer mon compte</button>
 <button class="btn btn-light" id="backToRegister" type="button" style="width:100%;margin-top:9px">Retour au formulaire</button>
 </form>
 </div>
-
 <p class="form-help">Tes informations servent à créer ton compte sur DIAAY-MA. Ne partage jamais ton mot de passe.</p>
 </div>
-
 <div id="accountLoggedIn" style="display:none">
 <p style="font-size:13px;color:var(--muted)">Tu es connecté(e) à DIAAY-MA.</p>
 <h3 id="accountUserName" style="margin-bottom:5px"></h3>
@@ -363,6 +243,26 @@ main{padding:0 13px;margin-top:15px}
 <div id="myProductsStatus" class="status-message">Chargement de tes annonces...</div>
 <div id="myProductsList" style="display:grid;gap:12px"></div>
 </div>
+<div class="account-tools">
+<button class="btn btn-light" type="button" onclick="openMyOrders()">🧾 Mes commandes</button>
+<button class="btn btn-light" id="deliveryFeesButton" type="button" onclick="openDeliveryFees()" style="display:none">🚚 Mes tarifs de livraison</button>
+</div>
+<div id="deliveryFeesPanel" class="my-products-panel">
+<h3 style="color:var(--dark)">Tarifs de livraison (FCFA)</h3>
+<p class="form-help">Définis le prix de livraison que tu factures pour chaque zone.</p>
+<form id="deliveryFeesForm">
+<div class="field"><label for="feeDakar">Dakar</label><input id="feeDakar" type="number" min="0" step="1" required value="0"></div>
+<div class="field"><label for="feeBanlieue">Banlieue de Dakar</label><input id="feeBanlieue" type="number" min="0" step="1" required value="0"></div>
+<div class="field"><label for="feeRegions">Autres régions</label><input id="feeRegions" type="number" min="0" step="1" required value="0"></div>
+<div id="feesMessage" class="form-error" role="alert"></div>
+<button class="btn btn-blue" id="saveFeesButton" type="submit" style="width:100%">Enregistrer les tarifs</button>
+</form>
+</div>
+<div id="ordersPanel" class="my-products-panel">
+<h3 style="color:var(--dark)">Mes commandes</h3>
+<div id="ordersStatus" class="status-message">Chargement des commandes...</div>
+<div id="ordersList"></div>
+</div>
 <button class="btn btn-light" type="button" onclick="logoutAccount()" style="width:100%;margin-top:12px">Se déconnecter</button>
 </div>
 </div>
@@ -372,45 +272,30 @@ main{padding:0 13px;margin-top:15px}
 const API_URL = "";
 const TOKEN_KEY = "diaay_ma_token";
 const USER_KEY = "diaay_ma_user";
-
 let allProducts = [];
 let activeCategory = "";
 let currentAccount = null;
 let pendingRegistrationPhone = "";
 let editingProductId = null;
 
-const formatPrice = value =>
-new Intl.NumberFormat("fr-FR").format(Number(value)||0)+" FCFA";
-
+const formatPrice = value => new Intl.NumberFormat("fr-FR").format(Number(value)||0)+" FCFA";
 const safeImageUrl = value => {
 if(!value)return "";
-try{
-const url=new URL(value);
-return ["https:","http:"].includes(url.protocol)?url.href:"";
-}catch{
-return "";
-}
+try{const url=new URL(value);return ["https:","http:"].includes(url.protocol)?url.href:""}catch{return ""}
 };
 
-function getToken(){
-return localStorage.getItem(TOKEN_KEY)||"";
-}
+function getToken(){return localStorage.getItem(TOKEN_KEY)||"";}
 
 async function loadProducts(){
 const status=document.getElementById("productStatus");
-status.style.display="block";
-status.textContent="Chargement des annonces...";
-
+status.style.display="block";status.textContent="Chargement des annonces...";
 try{
 const response=await fetch(API_URL+"/api/products");
 if(!response.ok)throw new Error();
-
 const result=await response.json();
-
 allProducts=Array.isArray(result)?result:
 Array.isArray(result.products)?result.products:
 Array.isArray(result.annonces)?result.annonces:[];
-
 renderProducts();
 }catch(error){
 status.textContent="Impossible de charger les annonces pour le moment. Vérifie ta connexion puis actualise la page.";
@@ -422,116 +307,62 @@ function renderProducts(){
 const list=document.getElementById("productList");
 const status=document.getElementById("productStatus");
 const query=document.getElementById("searchInput").value.trim().toLocaleLowerCase("fr");
-
 const filtered=allProducts.filter(product=>{
 const categoryMatch=!activeCategory||product.categorie===activeCategory;
 const text=[product.nom||"",product.description||"",product.categorie||""].join(" ").toLocaleLowerCase("fr");
 return categoryMatch&&(!query||text.includes(query));
 });
-
 list.replaceChildren();
 status.style.display=filtered.length?"none":"block";
-
-if(!filtered.length){
-status.textContent=allProducts.length
-?"Aucune annonce ne correspond à ta recherche."
-:"Aucune annonce pour le moment. Sois le premier à publier un produit !";
-}
-
+if(!filtered.length)status.textContent=allProducts.length?"Aucune annonce ne correspond à ta recherche.":"Aucune annonce pour le moment. Sois le premier à publier un produit !";
 document.getElementById("productsTitle").textContent=activeCategory?activeCategory:"Les dernières annonces";
-
 filtered.forEach(product=>{
-const card=document.createElement("article");
-card.className="product";
-
-const picture=document.createElement("div");
-picture.className="product-picture";
-
+const card=document.createElement("article");card.className="product";
+const picture=document.createElement("div");picture.className="product-picture";
 const imageUrl=safeImageUrl(product.image_url);
-
 if(imageUrl){
-const img=document.createElement("img");
-img.src=imageUrl;
-img.alt=product.nom||"Produit";
-img.loading="lazy";
+const img=document.createElement("img");img.src=imageUrl;img.alt=product.nom||"Produit";img.loading="lazy";
 img.onerror=()=>picture.replaceChildren(document.createTextNode("📦"));
 picture.appendChild(img);
-}else{
-picture.textContent="📦";
-}
-
-const info=document.createElement("div");
-info.className="product-info";
-
-const name=document.createElement("h3");
-name.textContent=product.nom||"Produit";
-
-const price=document.createElement("div");
-price.className="price";
-price.textContent=formatPrice(product.prix);
-
-const description=document.createElement("p");
-description.textContent=product.description||"Contacte le vendeur pour plus d'informations.";
-
-const meta=document.createElement("div");
-meta.className="product-meta";
-meta.textContent=(product.categorie||"Autre")+" • "+(product.telephone_vendeur||"");
-
-const contact=document.createElement("button");
-contact.className="btn btn-blue";
-contact.type="button";
-contact.textContent="Contacter le vendeur";
+}else picture.textContent="📦";
+const info=document.createElement("div");info.className="product-info";
+const name=document.createElement("h3");name.textContent=product.nom||"Produit";
+const price=document.createElement("div");price.className="price";price.textContent=formatPrice(product.prix);
+const description=document.createElement("p");description.textContent=product.description||"Contacte le vendeur pour plus d'informations.";
+const meta=document.createElement("div");meta.className="product-meta";meta.textContent=(product.categorie||"Autre")+" • "+(product.telephone_vendeur||"");
+const contact=document.createElement("button");contact.className="btn btn-blue";contact.type="button";contact.textContent="Contacter le vendeur";
 contact.addEventListener("click",()=>contactSeller(product.telephone_vendeur,product.nom));
-
-info.append(name,price,description,meta,contact);
-card.append(picture,info);
-list.appendChild(card);
+const orderButton=document.createElement("button");orderButton.className="btn btn-light";orderButton.type="button";orderButton.textContent="Commander • Paiement à la livraison";
+orderButton.addEventListener("click",()=>openOrderModal(product));
+info.append(name,price,description,meta,contact,orderButton);card.append(picture,info);list.appendChild(card);
 });
 }
 
 function contactSeller(phone,productName){
 const digits=String(phone||"").replace(/\D/g,"");
-
-if(!digits){
-alert("Le numéro du vendeur n'est pas disponible.");
-return;
-}
-
+if(!digits){alert("Le numéro du vendeur n'est pas disponible.");return;}
 const international=digits.startsWith("221")?digits:"221"+digits.replace(/^0+/,"");
 const message="Bonjour, je suis intéressé(e) par votre annonce : "+(productName||"votre produit")+" sur DIAAY-MA.";
-
 window.open("https://wa.me/"+international+"?text="+encodeURIComponent(message),"_blank","noopener");
 }
 
 function filterCategory(category){
 activeCategory=activeCategory===category?"":category;
-
-document.querySelectorAll(".category").forEach(item=>{
-item.classList.toggle("active",item.dataset.category===activeCategory);
-});
-
-renderProducts();
-document.getElementById("products").scrollIntoView({behavior:"smooth"});
+document.querySelectorAll(".category").forEach(item=>item.classList.toggle("active",item.dataset.category===activeCategory));
+renderProducts();document.getElementById("products").scrollIntoView({behavior:"smooth"});
 }
-
 document.getElementById("searchButton").addEventListener("click",renderProducts);
 document.getElementById("searchInput").addEventListener("input",renderProducts);
-
 document.getElementById("showAllLink").addEventListener("click",event=>{
-event.preventDefault();
-activeCategory="";
-document.getElementById("searchInput").value="";
-document.querySelectorAll(".category").forEach(item=>item.classList.remove("active"));
-renderProducts();
+event.preventDefault();activeCategory="";document.getElementById("searchInput").value="";
+document.querySelectorAll(".category").forEach(item=>item.classList.remove("active"));renderProducts();
 });
 
 function openSellerForm(){
 if(!getToken()){
 alert("Connecte-toi à ton compte DIAAY-MA avant de publier une annonce.");
-openAccountModal();
-return;
+openAccountModal();return;
 }
-
 editingProductId=null;
 document.getElementById("productForm").reset();
 document.getElementById("sellerModalTitle").textContent="Publier une annonce";
@@ -542,68 +373,36 @@ document.getElementById("formError").style.display="none";
 document.getElementById("formSuccess").style.display="none";
 document.getElementById("sellerModal").classList.add("open");
 }
-
-function closeSellerForm(){
-document.getElementById("sellerModal").classList.remove("open");
-}
-
-document.getElementById("sellerModal").addEventListener("click",event=>{
-if(event.target.id==="sellerModal")closeSellerForm();
-});
-
-document.addEventListener("keydown",event=>{
-if(event.key==="Escape"){
-closeSellerForm();
-closeAccountModal();
-}
-});
+function closeSellerForm(){document.getElementById("sellerModal").classList.remove("open");}
+document.getElementById("sellerModal").addEventListener("click",event=>{if(event.target.id==="sellerModal")closeSellerForm();});
+document.addEventListener("keydown",event=>{if(event.key==="Escape"){closeSellerForm();closeAccountModal();}});
 
 const photoInput=document.getElementById("productImage");
 const photoPreview=document.getElementById("productImagePreview");
-
 photoInput.addEventListener("change",()=>{
 const file=photoInput.files&&photoInput.files[0];
 if(!file)return;
-
-if(!["image/jpeg","image/png","image/webp"].includes(file.type)){
-alert("Choisis une image JPG, PNG ou WebP.");
-photoInput.value="";
-return;
-}
-
-if(file.size>5*1024*1024){
-alert("La photo ne doit pas dépasser 5 Mo.");
-photoInput.value="";
-return;
-}
-
-photoPreview.src=URL.createObjectURL(file);
-photoPreview.style.display="block";
+if(!["image/jpeg","image/png","image/webp"].includes(file.type)){alert("Choisis une image JPG, PNG ou WebP.");photoInput.value="";return;}
+if(file.size>5*1024*1024){alert("La photo ne doit pas dépasser 5 Mo.");photoInput.value="";return;}
+photoPreview.src=URL.createObjectURL(file);photoPreview.style.display="block";
 });
 
-/* PUBLICATION ET MODIFICATION */
+/* PUBLICATION ET MODIFICATION : le jeton est transmis au serveur */
 document.getElementById("productForm").addEventListener("submit",async event=>{
 event.preventDefault();
-
 const form=event.currentTarget;
 const button=document.getElementById("submitProductButton");
 const errorBox=document.getElementById("formError");
 const successBox=document.getElementById("formSuccess");
-
-errorBox.style.display="none";
-successBox.style.display="none";
+errorBox.style.display="none";successBox.style.display="none";
 
 const token=getToken();
-
 if(!token){
 errorBox.textContent="Ta session n'est pas reconnue. Connecte-toi à nouveau.";
-errorBox.style.display="block";
-openAccountModal();
-return;
+errorBox.style.display="block";openAccountModal();return;
 }
 
 const data=new FormData(form);
-
 const payload={
 nom:String(data.get("nom")||"").trim(),
 description:String(data.get("description")||"").trim(),
@@ -612,70 +411,49 @@ categorie:String(data.get("categorie")||"").trim(),
 telephone_vendeur:String(data.get("telephone_vendeur")||"").trim(),
 image_url:String(data.get("image_url")||"").trim()
 };
-
 const photo=photoInput.files&&photoInput.files[0];
 
 if(!payload.nom||!payload.categorie||!payload.telephone_vendeur||!Number.isFinite(payload.prix)||payload.prix<=0){
 errorBox.textContent="Vérifie le nom, la catégorie, le téléphone et le prix.";
-errorBox.style.display="block";
-return;
+errorBox.style.display="block";return;
 }
-
 if(payload.image_url&&!safeImageUrl(payload.image_url)){
 errorBox.textContent="Le lien de la photo doit commencer par http:// ou https://.";
-errorBox.style.display="block";
-return;
+errorBox.style.display="block";return;
 }
-
 if(photo&&(!["image/jpeg","image/png","image/webp"].includes(photo.type)||photo.size>5*1024*1024)){
 errorBox.textContent="Choisis une photo JPG, PNG ou WebP de 5 Mo maximum.";
-errorBox.style.display="block";
-return;
+errorBox.style.display="block";return;
 }
 
-button.disabled=true;
-button.textContent=editingProductId?"Enregistrement...":"Publication en cours...";
-
+button.disabled=true;button.textContent=editingProductId?"Enregistrement...":"Publication en cours...";
 try{
 const wasEditing=Boolean(editingProductId);
-
 const url=wasEditing
 ?API_URL+"/api/products/"+encodeURIComponent(editingProductId)
 :API_URL+"/api/products";
-
 const response=await fetch(url,{
 method:wasEditing?"PATCH":"POST",
 headers:{"Authorization":"Bearer "+token},
 body:data
 });
-
 const result=await response.json().catch(()=>({}));
-
 if(!response.ok){
 if(response.status===401||response.status===403){
 throw new Error("Ta session a expiré ou n'est pas reconnue. Déconnecte-toi puis reconnecte-toi.");
 }
 throw new Error(result.error||"L'opération a échoué. Réessaie.");
 }
-
 successBox.textContent=wasEditing
 ?"Modifications enregistrées avec succès !"
 :"Annonce publiée et enregistrée !";
-
 successBox.style.display="block";
 editingProductId=null;
-
-form.reset();
-photoPreview.style.display="none";
-photoPreview.removeAttribute("src");
-
+form.reset();photoPreview.style.display="none";photoPreview.removeAttribute("src");
 await loadProducts();
-
 if(wasEditing)await loadMyProducts();
-
 setTimeout(closeSellerForm,1200);
 document.getElementById("products").scrollIntoView({behavior:"smooth"});
-
 }catch(error){
 errorBox.textContent=error.message||"Impossible d'enregistrer l'annonce.";
 errorBox.style.display="block";
@@ -692,7 +470,8 @@ alert("Connecte-toi pour consulter tes annonces.");
 openAccountModal();
 return;
 }
-
+document.getElementById("deliveryFeesPanel").style.display="none";
+document.getElementById("ordersPanel").style.display="none";
 document.getElementById("myProductsPanel").style.display="block";
 await loadMyProducts();
 }
@@ -701,7 +480,6 @@ async function loadMyProducts(){
 const status=document.getElementById("myProductsStatus");
 const list=document.getElementById("myProductsList");
 const token=getToken();
-
 status.style.display="block";
 status.textContent="Chargement de tes annonces...";
 list.replaceChildren();
@@ -715,12 +493,8 @@ try{
 const response=await fetch(API_URL+"/api/my-products",{
 headers:{"Authorization":"Bearer "+token}
 });
-
 const result=await response.json().catch(()=>({}));
-
-if(!response.ok){
-throw new Error(result.error||"Impossible de récupérer tes annonces.");
-}
+if(!response.ok)throw new Error(result.error||"Impossible de récupérer tes annonces.");
 
 const products=Array.isArray(result)?result:
 Array.isArray(result.products)?result.products:
@@ -730,26 +504,18 @@ if(!products.length){
 status.textContent="Tu n'as pas encore publié d'annonce.";
 return;
 }
-
 status.style.display="none";
 
 products.forEach(product=>{
 const card=document.createElement("div");
 card.className="my-product-card";
-
 const imageUrl=safeImageUrl(product.image_url);
 let picture;
-
 if(imageUrl){
 picture=document.createElement("img");
 picture.src=imageUrl;
 picture.alt=product.nom||"Produit";
-picture.onerror=()=>{
-const placeholder=document.createElement("div");
-placeholder.className="my-product-picture-placeholder";
-placeholder.textContent="📦";
-picture.replaceWith(placeholder);
-};
+picture.onerror=()=>{const placeholder=document.createElement("div");placeholder.className="my-product-picture-placeholder";placeholder.textContent="📦";picture.replaceWith(placeholder);};
 }else{
 picture=document.createElement("div");
 picture.className="my-product-picture-placeholder";
@@ -758,37 +524,26 @@ picture.textContent="📦";
 
 const details=document.createElement("div");
 details.className="my-product-details";
-
 const name=document.createElement("strong");
 name.textContent=product.nom||"Annonce sans nom";
-
 const price=document.createElement("small");
 price.textContent=formatPrice(product.prix);
-
 const category=document.createElement("small");
 category.textContent=product.categorie||"Autre catégorie";
 
 const actions=document.createElement("div");
 actions.className="my-product-actions";
-
 const edit=document.createElement("button");
-edit.type="button";
-edit.className="btn btn-blue";
-edit.textContent="Modifier";
+edit.type="button";edit.className="btn btn-blue";edit.textContent="Modifier";
 edit.addEventListener("click",()=>editMyProduct(product));
-
 const remove=document.createElement("button");
-remove.type="button";
-remove.className="btn btn-danger";
-remove.textContent="Supprimer";
+remove.type="button";remove.className="btn btn-danger";remove.textContent="Supprimer";
 remove.addEventListener("click",()=>deleteMyProduct(product));
-
 actions.append(edit,remove);
 details.append(name,price,category,actions);
 card.append(picture,details);
 list.appendChild(card);
 });
-
 }catch(error){
 status.textContent=error.message||"Erreur lors du chargement de tes annonces.";
 }
@@ -799,9 +554,7 @@ if(!product||product.id===undefined||product.id===null){
 alert("Impossible d'identifier cette annonce.");
 return;
 }
-
 editingProductId=product.id;
-
 document.getElementById("productForm").reset();
 document.getElementById("productName").value=product.nom||"";
 document.getElementById("productPrice").value=product.prix??"";
@@ -811,7 +564,6 @@ document.getElementById("productDescription").value=product.description||"";
 document.getElementById("productImageUrl").value=product.image_url||"";
 
 const preview=document.getElementById("productImagePreview");
-
 if(product.image_url&&safeImageUrl(product.image_url)){
 preview.src=product.image_url;
 preview.style.display="block";
@@ -819,44 +571,33 @@ preview.style.display="block";
 preview.style.display="none";
 preview.removeAttribute("src");
 }
-
 document.getElementById("sellerModalTitle").textContent="Modifier mon annonce";
 document.getElementById("submitProductButton").textContent="Enregistrer les modifications";
 document.getElementById("formError").style.display="none";
 document.getElementById("formSuccess").style.display="none";
-
 closeAccountModal();
 document.getElementById("sellerModal").classList.add("open");
 }
 
 async function deleteMyProduct(product){
 if(!product||product.id===undefined||product.id===null)return;
-
 const confirmed=confirm("Veux-tu vraiment supprimer l'annonce « "+(product.nom||"ce produit")+" » ? Cette action est définitive.");
-
 if(!confirmed)return;
 
 const token=getToken();
-
 try{
 const response=await fetch(API_URL+"/api/products/"+encodeURIComponent(product.id),{
 method:"DELETE",
 headers:{"Authorization":"Bearer "+token}
 });
-
 const result=await response.json().catch(()=>({}));
-
 if(!response.ok){
-if(response.status===401||response.status===403){
-throw new Error("Ta session a expiré. Reconnecte-toi puis réessaie.");
-}
+if(response.status===401||response.status===403)throw new Error("Ta session a expiré. Reconnecte-toi puis réessaie.");
 throw new Error(result.error||"La suppression a échoué.");
 }
-
 alert("Annonce supprimée.");
 await loadMyProducts();
 await loadProducts();
-
 }catch(error){
 alert(error.message||"Impossible de supprimer cette annonce.");
 }
@@ -864,25 +605,18 @@ alert(error.message||"Impossible de supprimer cette annonce.");
 
 /* COMPTE UTILISATEUR */
 function openAccountModal(){
-document.getElementById("accountModal").classList.add("open");
-updateAccountDisplay();
-if(!currentAccount)showAccountTab("login");
+ document.getElementById("accountModal").classList.add("open");
+ updateAccountDisplay();
+ if(!currentAccount)showAccountTab("login");
 }
-
-function closeAccountModal(){
-document.getElementById("accountModal").classList.remove("open");
-}
-
+function closeAccountModal(){document.getElementById("accountModal").classList.remove("open");}
 function showAccountTab(tab){
 const login=tab==="login";
-
 document.getElementById("loginForm").style.display=login?"block":"none";
 document.getElementById("registerForm").style.display=login?"none":"block";
 document.getElementById("verifyRegistrationPanel").style.display="none";
-
 document.getElementById("loginTab").className=login?"btn btn-blue":"btn btn-light";
 document.getElementById("registerTab").className=login?"btn btn-light":"btn btn-blue";
-
 document.getElementById("loginMessage").style.display="none";
 document.getElementById("registerMessage").style.display="none";
 document.getElementById("verifyMessage").style.display="none";
@@ -890,109 +624,68 @@ document.getElementById("verifyMessage").style.display="none";
 
 function updateAccountDisplay(){
 const loggedIn=!!currentAccount;
-
 document.getElementById("accountLoggedOut").style.display=loggedIn?"none":"block";
 document.getElementById("accountLoggedIn").style.display=loggedIn?"block":"none";
 document.getElementById("accountButton").textContent=loggedIn?"Mon profil":"Mon compte";
-
 if(loggedIn){
 document.getElementById("accountUserName").textContent=currentAccount.nom||"Membre DIAAY-MA";
-
 const role=currentAccount.role==="vendeur"?"Vendeur":"Acheteur";
-
 document.getElementById("accountUserDetails").textContent=role+" • "+(currentAccount.telephone||"");
-
 document.getElementById("myProductsButton").style.display=currentAccount.role==="vendeur"?"block":"none";
+document.getElementById("deliveryFeesButton").style.display=currentAccount.role==="vendeur"?"block":"none";
 }else{
 document.getElementById("myProductsPanel").style.display="none";
 }
 }
 
 function saveAccount(data){
-if(!data||!data.token||!data.user){
-throw new Error("Réponse du serveur incomplète. Réessaie.");
-}
-
+if(!data||!data.token||!data.user)throw new Error("Réponse du serveur incomplète. Réessaie.");
 localStorage.setItem(TOKEN_KEY,data.token);
 localStorage.setItem(USER_KEY,JSON.stringify(data.user));
-
 currentAccount=data.user;
 updateAccountDisplay();
 }
 
 function logoutAccount(){
-localStorage.removeItem(TOKEN_KEY);
-localStorage.removeItem(USER_KEY);
-
+localStorage.removeItem(TOKEN_KEY);localStorage.removeItem(USER_KEY);
 currentAccount=null;
-
 document.getElementById("myProductsList").replaceChildren();
 document.getElementById("myProductsPanel").style.display="none";
-
-updateAccountDisplay();
-showAccountTab("login");
+updateAccountDisplay();showAccountTab("login");
 }
 
 async function accountRequest(path,payload){
 const response=await fetch(API_URL+path,{
-method:"POST",
-headers:{"Content-Type":"application/json"},
+method:"POST",headers:{"Content-Type":"application/json"},
 body:JSON.stringify(payload)
 });
-
 const result=await response.json().catch(()=>({}));
-
-if(!response.ok){
-throw new Error(result.error||"Impossible de traiter la demande. Vérifie les informations.");
-}
-
+if(!response.ok)throw new Error(result.error||"Impossible de traiter la demande. Vérifie les informations.");
 return result;
 }
 
-/* CONNEXION */
 document.getElementById("loginForm").addEventListener("submit",async event=>{
 event.preventDefault();
-
 const button=document.getElementById("loginSubmit");
 const message=document.getElementById("loginMessage");
-
-message.style.display="none";
-button.disabled=true;
-button.textContent="Connexion...";
-
+message.style.display="none";button.disabled=true;button.textContent="Connexion...";
 try{
 const result=await accountRequest("/api/auth/login",{
 telephone:document.getElementById("loginPhone").value.trim(),
 mot_de_passe:document.getElementById("loginPassword").value
 });
-
 if(!result.user&&result.utilisateur)result.user=result.utilisateur;
-
-saveAccount(result);
-event.currentTarget.reset();
-
-}catch(error){
-message.textContent=error.message;
-message.style.display="block";
-}finally{
-button.disabled=false;
-button.textContent="Se connecter";
-}
+ saveAccount(result);event.currentTarget.reset();
+}catch(error){message.textContent=error.message;message.style.display="block";}
+finally{button.disabled=false;button.textContent="Se connecter";}
 });
 
-/* INSCRIPTION */
 document.getElementById("registerForm").addEventListener("submit",async event=>{
 event.preventDefault();
-
 const button=document.getElementById("registerSubmit");
 const message=document.getElementById("registerMessage");
-
-message.style.display="none";
-button.disabled=true;
-button.textContent="Préparation...";
-
+message.style.display="none";button.disabled=true;button.textContent="Préparation...";
 const telephone=document.getElementById("registerPhone").value.trim();
-
 try{
 const result=await accountRequest("/api/auth/register/start",{
 nom:document.getElementById("registerName").value.trim(),
@@ -1000,78 +693,38 @@ telephone,
 mot_de_passe:document.getElementById("registerPassword").value,
 role:document.getElementById("registerRole").value
 });
-
-if(!result.demo_code){
-throw new Error("Le serveur n'a pas renvoyé le code de démonstration. Réessaie.");
-}
-
+if(!result.demo_code)throw new Error("Le serveur n'a pas renvoyé le code de démonstration. Réessaie.");
 pendingRegistrationPhone=telephone;
-
 document.getElementById("demoCodeDisplay").textContent=String(result.demo_code);
 document.getElementById("verificationCode").value="";
 document.getElementById("registerForm").style.display="none";
 document.getElementById("verifyRegistrationPanel").style.display="block";
 document.getElementById("registerMessage").style.display="none";
 document.getElementById("verificationCode").focus();
-
-}catch(error){
-message.textContent=error.message||"Impossible de démarrer l'inscription.";
-message.style.display="block";
-}finally{
-button.disabled=false;
-button.textContent="Continuer";
-}
+}catch(error){message.textContent=error.message||"Impossible de démarrer l'inscription.";message.style.display="block";}
+finally{button.disabled=false;button.textContent="Continuer";}
 });
 
-/* VÉRIFICATION DE L'INSCRIPTION */
 document.getElementById("verifyRegistrationForm").addEventListener("submit",async event=>{
 event.preventDefault();
-
 const button=document.getElementById("verifySubmit");
 const message=document.getElementById("verifyMessage");
 const code=document.getElementById("verificationCode").value.trim();
-
 message.style.display="none";
-
-if(!pendingRegistrationPhone){
-message.textContent="Recommence l'inscription pour obtenir un nouveau code.";
-message.style.display="block";
-return;
-}
-
-if(!/^\d{6}$/.test(code)){
-message.textContent="Saisis les 6 chiffres du code affiché.";
-message.style.display="block";
-return;
-}
-
-button.disabled=true;
-button.textContent="Vérification...";
-
+if(!pendingRegistrationPhone){message.textContent="Recommence l'inscription pour obtenir un nouveau code.";message.style.display="block";return;}
+if(!/^\d{6}$/.test(code)){message.textContent="Saisis les 6 chiffres du code affiché.";message.style.display="block";return;}
+button.disabled=true;button.textContent="Vérification...";
 try{
-const result=await accountRequest("/api/auth/register/verify",{
-telephone:pendingRegistrationPhone,
-code
-});
-
+const result=await accountRequest("/api/auth/register/verify",{telephone:pendingRegistrationPhone,code});
 if(!result.user&&result.utilisateur)result.user=result.utilisateur;
-
 saveAccount(result);
-
 document.getElementById("registerForm").reset();
 document.getElementById("verifyRegistrationForm").reset();
 document.getElementById("demoCodeDisplay").textContent="";
 document.getElementById("verifyRegistrationPanel").style.display="none";
-
 pendingRegistrationPhone="";
-
-}catch(error){
-message.textContent=error.message||"Code incorrect ou expiré. Vérifie le code et réessaie.";
-message.style.display="block";
-}finally{
-button.disabled=false;
-button.textContent="Vérifier et créer mon compte";
-}
+}catch(error){message.textContent=error.message||"Code incorrect ou expiré. Vérifie le code et réessaie.";message.style.display="block";}
+finally{button.disabled=false;button.textContent="Vérifier et créer mon compte";}
 });
 
 document.getElementById("backToRegister").addEventListener("click",()=>{
@@ -1080,57 +733,280 @@ document.getElementById("registerForm").style.display="block";
 document.getElementById("verificationCode").value="";
 document.getElementById("verifyMessage").style.display="none";
 });
-
 document.getElementById("accountModal").addEventListener("click",event=>{
 if(event.target.id==="accountModal")closeAccountModal();
 });
 
-/* RESTAURATION DU COMPTE */
-async function restoreAccount(){
-const token=getToken();
+// =====================================
+// COMMANDES ET LIVRAISON
+// =====================================
+let selectedOrderProduct = null;
+let selectedDeliveryFees = { dakar: 0, banlieue: 0, regions: 0 };
 
-if(!token){
-currentAccount=null;
-updateAccountDisplay();
-return;
+async function apiWithToken(url, options = {}) {
+  const token = getToken();
+  if (!token) throw new Error("Connecte-toi pour continuer.");
+  const headers = Object.assign({}, options.headers || {}, { Authorization: "Bearer " + token });
+  if (options.body && !headers["Content-Type"]) headers["Content-Type"] = "application/json";
+  const response = await fetch(API_URL + url, Object.assign({}, options, { headers }));
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || "La demande n'a pas pu aboutir.");
+  return data;
 }
 
-try{
-const savedUser=JSON.parse(localStorage.getItem(USER_KEY)||"null");
-
-if(savedUser&&typeof savedUser==="object"){
-currentAccount=savedUser;
-updateAccountDisplay();
+function openOrderModal(product) {
+  if (!currentAccount) {
+    alert("Connecte-toi ou crée un compte pour commander.");
+    openAccountModal();
+    return;
+  }
+  if (currentAccount.role !== "acheteur") {
+    alert("Seuls les comptes acheteurs peuvent passer une commande.");
+    return;
+  }
+  selectedOrderProduct = product;
+  document.getElementById("orderProductName").textContent = product.nom || "Produit";
+  document.getElementById("orderProductPrice").textContent = formatPrice(product.prix);
+  document.getElementById("orderDeliveryFee").textContent = "Choisis une zone";
+  document.getElementById("orderTotal").textContent = "—";
+  document.getElementById("orderZone").value = "";
+  document.getElementById("orderBuyerName").value = currentAccount.nom || "";
+  document.getElementById("orderBuyerPhone").value = currentAccount.telephone || "";
+  document.getElementById("orderAddress").value = "";
+  document.getElementById("orderMessage").style.display = "none";
+  document.getElementById("orderModal").classList.add("open");
 }
-}catch(error){
-localStorage.removeItem(USER_KEY);
+
+function closeOrderModal() {
+  document.getElementById("orderModal").classList.remove("open");
+  selectedOrderProduct = null;
 }
 
-try{
-const response=await fetch(API_URL+"/api/auth/me",{
-headers:{"Authorization":"Bearer "+token}
+document.getElementById("orderZone").addEventListener("change", async event => {
+  const zone = event.target.value;
+  if (!zone || !selectedOrderProduct) return;
+  document.getElementById("orderDeliveryFee").textContent = "Calcul...";
+  try {
+    const data = await apiWithToken("/api/orders/quote", {
+      method: "POST",
+      body: JSON.stringify({ product_id: selectedOrderProduct.id, zone_livraison: zone })
+    });
+    const frais = Number(data.frais_livraison || 0);
+    const prix = Number(data.prix_produit || selectedOrderProduct.prix || 0);
+    document.getElementById("orderDeliveryFee").textContent = formatPrice(frais);
+    document.getElementById("orderTotal").textContent = formatPrice(prix + frais);
+  } catch (error) {
+    // Le serveur calcule toujours les frais au moment de la commande.
+    document.getElementById("orderDeliveryFee").textContent = "Calculé par le vendeur à la commande";
+    document.getElementById("orderTotal").textContent = "Prix + livraison";
+  }
 });
 
-const result=await response.json().catch(()=>({}));
-const user=result.user||result.utilisateur||null;
+document.getElementById("orderForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  if (!selectedOrderProduct) return;
+  const button = document.getElementById("submitOrderButton");
+  const message = document.getElementById("orderMessage");
+  message.style.display = "none";
+  button.disabled = true;
+  button.textContent = "Enregistrement...";
+  try {
+    const data = await apiWithToken("/api/orders", {
+      method: "POST",
+      body: JSON.stringify({
+        product_id: selectedOrderProduct.id,
+        zone_livraison: document.getElementById("orderZone").value,
+        nom_acheteur: document.getElementById("orderBuyerName").value.trim(),
+        telephone_acheteur: document.getElementById("orderBuyerPhone").value.trim(),
+        adresse_livraison: document.getElementById("orderAddress").value.trim()
+      })
+    });
+    alert(data.message || "Commande enregistrée. Paiement à la livraison.");
+    closeOrderModal();
+    document.getElementById("orderForm").reset();
+    openAccountModal();
+    openMyOrders();
+  } catch (error) {
+    message.textContent = error.message;
+    message.style.display = "block";
+  } finally {
+    button.disabled = false;
+    button.textContent = "Confirmer ma commande";
+  }
+});
 
-if(!response.ok||!user){
-throw new Error("Session expirée");
+document.getElementById("orderModal").addEventListener("click", event => {
+  if (event.target.id === "orderModal") closeOrderModal();
+});
+
+async function openDeliveryFees() {
+  if (!currentAccount || currentAccount.role !== "vendeur") return;
+  document.getElementById("myProductsPanel").style.display = "none";
+  document.getElementById("ordersPanel").style.display = "none";
+  const panel = document.getElementById("deliveryFeesPanel");
+  panel.style.display = "block";
+  try {
+    const data = await apiWithToken("/api/delivery-fees");
+    const fees = data.tarifs || {};
+    document.getElementById("feeDakar").value = fees.dakar ?? 0;
+    document.getElementById("feeBanlieue").value = fees.banlieue ?? 0;
+    document.getElementById("feeRegions").value = fees.regions ?? 0;
+  } catch (error) {
+    const msg = document.getElementById("feesMessage");
+    msg.textContent = error.message;
+    msg.style.display = "block";
+  }
 }
 
-currentAccount=user;
-localStorage.setItem(USER_KEY,JSON.stringify(user));
+document.getElementById("deliveryFeesForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  const button = document.getElementById("saveFeesButton");
+  const message = document.getElementById("feesMessage");
+  message.style.display = "none";
+  button.disabled = true;
+  button.textContent = "Enregistrement...";
+  try {
+    const data = await apiWithToken("/api/delivery-fees", {
+      method: "PUT",
+      body: JSON.stringify({ tarifs: {
+        dakar: Number(document.getElementById("feeDakar").value),
+        banlieue: Number(document.getElementById("feeBanlieue").value),
+        regions: Number(document.getElementById("feeRegions").value)
+      }})
+    });
+    message.className = "form-success";
+    message.textContent = data.message || "Tarifs enregistrés.";
+    message.style.display = "block";
+  } catch (error) {
+    message.className = "form-error";
+    message.textContent = error.message;
+    message.style.display = "block";
+  } finally {
+    button.disabled = false;
+    button.textContent = "Enregistrer les tarifs";
+  }
+});
 
-}catch(error){
-localStorage.removeItem(TOKEN_KEY);
-localStorage.removeItem(USER_KEY);
-currentAccount=null;
+function openMyOrders() {
+  document.getElementById("myProductsPanel").style.display = "none";
+  document.getElementById("deliveryFeesPanel").style.display = "none";
+  document.getElementById("ordersPanel").style.display = "block";
+  loadMyOrders();
 }
 
-updateAccountDisplay();
+async function loadMyOrders() {
+  const status = document.getElementById("ordersStatus");
+  const list = document.getElementById("ordersList");
+  status.style.display = "block";
+  status.textContent = "Chargement des commandes...";
+  list.replaceChildren();
+  try {
+    const data = await apiWithToken("/api/orders");
+    const orders = Array.isArray(data.commandes) ? data.commandes : [];
+    status.style.display = orders.length ? "none" : "block";
+    if (!orders.length) status.textContent = "Aucune commande pour le moment.";
+    orders.forEach(order => {
+      const card = document.createElement("div");
+      card.className = "order-card";
+      const title = document.createElement("strong");
+      title.textContent = "Commande n°" + order.id + " — " + (order.produit_nom || "Produit");
+      const details = document.createElement("p");
+      const zoneNames = { dakar: "Dakar", banlieue: "Banlieue de Dakar", regions: "Autres régions" };
+      details.textContent = "Produit : " + formatPrice(order.prix_produit) + " • Livraison : " + formatPrice(order.frais_livraison) + " • Total : " + formatPrice(order.montant_total) + "\nZone : " + (zoneNames[order.zone_livraison] || order.zone_livraison) + "\nAdresse : " + (order.adresse_livraison || "") + "\nTéléphone acheteur : " + (order.telephone_acheteur || "") + "\nStatut : " + (order.statut || "en_attente").replace("_", " ");
+      details.style.whiteSpace = "pre-line";
+      card.append(title, details);
+      if (currentAccount.role === "vendeur") {
+        const actions = document.createElement("div");
+        actions.className = "my-product-actions";
+        if (order.statut === "en_attente") {
+          const confirm = document.createElement("button");
+          confirm.className = "btn btn-blue";
+          confirm.textContent = "Confirmer";
+          confirm.addEventListener("click", () => updateOrderStatus(order.id, "confirmee"));
+          actions.append(confirm);
+        }
+        if (["en_attente", "confirmee"].includes(order.statut)) {
+          const delivered = document.createElement("button");
+          delivered.className = "btn btn-light";
+          delivered.textContent = "Marquer livrée";
+          delivered.addEventListener("click", () => updateOrderStatus(order.id, "livree"));
+          actions.append(delivered);
+          const cancel = document.createElement("button");
+          cancel.className = "btn btn-danger";
+          cancel.textContent = "Annuler";
+          cancel.addEventListener("click", () => updateOrderStatus(order.id, "annulee"));
+          actions.append(cancel);
+        }
+        card.append(actions);
+      } else if (order.statut === "en_attente") {
+        const cancel = document.createElement("button");
+        cancel.className = "btn btn-danger";
+        cancel.textContent = "Annuler ma commande";
+        cancel.addEventListener("click", () => cancelMyOrder(order.id));
+        card.append(cancel);
+      }
+      list.append(card);
+    });
+  } catch (error) {
+    status.textContent = error.message || "Impossible de charger les commandes.";
+  }
 }
 
-/* DÉMARRAGE */
+async function updateOrderStatus(id, statut) {
+  const labels = { confirmee: "confirmer", livree: "marquer comme livrée", annulee: "annuler" };
+  if (!confirm("Veux-tu " + labels[statut] + " cette commande ?")) return;
+  try {
+    await apiWithToken("/api/orders/" + encodeURIComponent(id) + "/status", {
+      method: "PATCH", body: JSON.stringify({ statut })
+    });
+    await loadMyOrders();
+  } catch (error) { alert(error.message); }
+}
+
+async function cancelMyOrder(id) {
+  if (!confirm("Veux-tu annuler cette commande ?")) return;
+  try {
+    await apiWithToken("/api/orders/" + encodeURIComponent(id) + "/cancel", { method: "PATCH", body: "{}" });
+    await loadMyOrders();
+  } catch (error) { alert(error.message); }
+}
+
+async function restoreAccount(){
+ const token=getToken();
+ if(!token){
+ currentAccount=null;
+ updateAccountDisplay();
+ return;
+ }
+
+ // Affiche le profil mémorisé pendant la vérification du jeton.
+ try{
+ const savedUser=JSON.parse(localStorage.getItem(USER_KEY)||"null");
+ if(savedUser&&typeof savedUser==="object"){
+ currentAccount=savedUser;
+ updateAccountDisplay();
+ }
+ }catch(error){
+ localStorage.removeItem(USER_KEY);
+ }
+
+ try{
+ const response=await fetch(API_URL+"/api/auth/me",{
+ headers:{"Authorization":"Bearer "+token}
+ });
+ const result=await response.json().catch(()=>({}));
+ const user=result.user||result.utilisateur||null;
+ if(!response.ok||!user)throw new Error("Session expirée");
+ currentAccount=user;
+ localStorage.setItem(USER_KEY,JSON.stringify(user));
+ }catch(error){
+ localStorage.removeItem(TOKEN_KEY);
+ localStorage.removeItem(USER_KEY);
+ currentAccount=null;
+ }
+ updateAccountDisplay();
+}
+
 restoreAccount();
 loadProducts();
 </script>
