@@ -14,7 +14,7 @@ app.use(express.json({ limit: "2mb" }));
 app.use(express.urlencoded({ extended: true }));
 
 // =====================================
-// CONFIGURATION
+// 1. POSTGRESQL
 // =====================================
 
 const pool = new Pool({
@@ -24,48 +24,67 @@ const pool = new Pool({
     : false
 });
 
-const JWT_SECRET = process.env.JWT_SECRET || "diaay-ma-secret-a-remplacer";
+pool.on("error", error => {
+  console.error("Erreur PostgreSQL :", error.message);
+});
 
-const CLOUDINARY_CLOUD_NAME = process.env.CLOUDINARY_CLOUD_NAME;
-const CLOUDINARY_UPLOAD_PRESET =
-  process.env.CLOUDINARY_UPLOAD_PRESET || "diaay_ma_images";
+// =====================================
+// 2. CLOUDINARY
+// =====================================
+
+const CLOUDINARY_PRESET = "diaay_ma_images";
+
+const imageStorageConfigured = Boolean(
+  process.env.CLOUDINARY_CLOUD_NAME
+);
+
+// =====================================
+// 3. PHOTOS
+// =====================================
 
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: {
-    fileSize: 5 * 1024 * 1024
+    fileSize: 5 * 1024 * 1024,
+    files: 3
+  },
+  fileFilter: (req, file, callback) => {
+    const allowed = [
+      "image/jpeg",
+      "image/png",
+      "image/webp"
+    ];
+
+    if (!allowed.includes(file.mimetype)) {
+      return callback(
+        new Error("Format accepté : JPG, PNG ou WebP.")
+      );
+    }
+
+    callback(null, true);
   }
 });
 
 // =====================================
-// OUTILS
+// 4. OUTILS
 // =====================================
 
 function nombreValide(value) {
-  const n = Number(value);
-  return Number.isInteger(n) && n > 0 ? n : null;
+  const number = Number(value);
+
+  return Number.isInteger(number) && number > 0
+    ? number
+    : null;
 }
 
-function textePropre(value, max = 500) {
-  return String(value || "").trim().slice(0, max);
+function textePropre(value) {
+  return String(value || "").trim();
 }
 
 function montantValide(value) {
-  if (
-    value === undefined ||
-    value === null ||
-    String(value).trim() === ""
-  ) {
-    return null;
-  }
-
+  if (value === undefined || value === null || String(value).trim() === "") return null;
   const n = Number(value);
-
-  return Number.isFinite(n) &&
-    n >= 0 &&
-    n <= 1000000000
-    ? n
-    : null;
+  return Number.isFinite(n) && n >= 0 && n <= 1000000000 ? n : null;
 }
 
 const ZONES_LIVRAISON = {
@@ -74,347 +93,332 @@ const ZONES_LIVRAISON = {
   regions: "Autres régions du Sénégal"
 };
 
-function reponseErreur(res, message, status = 400) {
-  return res.status(status).json({
-    success: false,
-    message
-  });
-}
-
 // =====================================
-// BASE DE DONNÉES
+// 5. INITIALISATION DE LA BASE
 // =====================================
 
 async function initialiserBaseDeDonnees() {
+
   await pool.query(`
     CREATE TABLE IF NOT EXISTS utilisateurs (
       id SERIAL PRIMARY KEY,
-      nom VARCHAR(150) NOT NULL,
+      nom VARCHAR(100) NOT NULL,
       telephone VARCHAR(30) UNIQUE NOT NULL,
-      email VARCHAR(255),
       mot_de_passe TEXT NOT NULL,
-      role VARCHAR(30) DEFAULT 'utilisateur',
-      date_creation TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      role VARCHAR(20) NOT NULL
+        CHECK (role IN ('acheteur', 'vendeur')),
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     )
   `);
 
   await pool.query(`
     CREATE TABLE IF NOT EXISTS produits (
       id SERIAL PRIMARY KEY,
+      nom VARCHAR(120) NOT NULL,
+      description TEXT,
+      prix NUMERIC NOT NULL,
+      categorie VARCHAR(100),
+      telephone_vendeur VARCHAR(30),
+      image_url TEXT,
       utilisateur_id INTEGER REFERENCES utilisateurs(id)
         ON DELETE SET NULL,
-      titre VARCHAR(255) NOT NULL,
-      description TEXT,
-      prix NUMERIC(12,2) NOT NULL DEFAULT 0,
-      categorie VARCHAR(100),
-      ville VARCHAR(150),
-      telephone VARCHAR(30),
-      image TEXT,
-      statut VARCHAR(30) DEFAULT 'actif',
-      date_creation TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+
+  await pool.query(`
+    ALTER TABLE produits
+    ADD COLUMN IF NOT EXISTS description TEXT
+  `);
+
+  await pool.query(`
+    ALTER TABLE produits
+    ADD COLUMN IF NOT EXISTS categorie VARCHAR(100)
+  `);
+
+  await pool.query(`
+    ALTER TABLE produits
+    ADD COLUMN IF NOT EXISTS telephone_vendeur VARCHAR(30)
+  `);
+
+  await pool.query(`
+    ALTER TABLE produits
+    ADD COLUMN IF NOT EXISTS image_url TEXT
+  `);
+
+  await pool.query(`
+    ALTER TABLE produits
+    ADD COLUMN IF NOT EXISTS image_urls TEXT[] DEFAULT '{}'
+  `);
+
+  await pool.query(`
+    ALTER TABLE produits
+    ADD COLUMN IF NOT EXISTS utilisateur_id
+    INTEGER REFERENCES utilisateurs(id) ON DELETE SET NULL
+  `);
+
+  // Frais de livraison par zone (migration additive, sans suppression de données)
+  await pool.query(`ALTER TABLE produits ADD COLUMN IF NOT EXISTS frais_livraison_dakar NUMERIC NOT NULL DEFAULT 0`);
+  await pool.query(`ALTER TABLE produits ADD COLUMN IF NOT EXISTS frais_livraison_banlieue NUMERIC NOT NULL DEFAULT 0`);
+  await pool.query(`ALTER TABLE produits ADD COLUMN IF NOT EXISTS frais_livraison_regions NUMERIC NOT NULL DEFAULT 0`);
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS commandes (
+      id SERIAL PRIMARY KEY,
+      produit_id INTEGER REFERENCES produits(id) ON DELETE SET NULL,
+      vendeur_id INTEGER REFERENCES utilisateurs(id) ON DELETE SET NULL,
+      acheteur_id INTEGER REFERENCES utilisateurs(id) ON DELETE SET NULL,
+      produit_nom VARCHAR(120) NOT NULL,
+      prix_unitaire NUMERIC NOT NULL,
+      quantite INTEGER NOT NULL DEFAULT 1 CHECK (quantite > 0),
+      frais_livraison NUMERIC NOT NULL,
+      zone_livraison VARCHAR(40) NOT NULL CHECK (zone_livraison IN ('dakar','banlieue','regions')),
+      adresse_livraison TEXT NOT NULL,
+      acheteur_nom VARCHAR(100) NOT NULL,
+      acheteur_telephone VARCHAR(30) NOT NULL,
+      vendeur_telephone VARCHAR(30),
+      total NUMERIC NOT NULL,
+      mode_paiement VARCHAR(40) NOT NULL DEFAULT 'paiement_a_la_livraison',
+      statut VARCHAR(20) NOT NULL DEFAULT 'en_attente' CHECK (statut IN ('en_attente','confirmee','livree','annulee')),
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+
+  await pool.query(`CREATE INDEX IF NOT EXISTS idx_commandes_acheteur ON commandes(acheteur_id, created_at DESC)`);
+  await pool.query(`CREATE INDEX IF NOT EXISTS idx_commandes_vendeur ON commandes(vendeur_id, created_at DESC)`);
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS signalements (
+      id SERIAL PRIMARY KEY,
+      produit_id INTEGER NOT NULL
+        REFERENCES produits(id) ON DELETE CASCADE,
+      utilisateur_id INTEGER NOT NULL
+        REFERENCES utilisateurs(id) ON DELETE CASCADE,
+      motif VARCHAR(60) NOT NULL,
+      details TEXT DEFAULT '',
+      statut VARCHAR(20) NOT NULL DEFAULT 'en_attente'
+        CHECK (statut IN ('en_attente', 'examine', 'rejete')),
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE (produit_id, utilisateur_id)
     )
   `);
 
   await pool.query(`
     CREATE TABLE IF NOT EXISTS favoris (
+      utilisateur_id INTEGER NOT NULL
+        REFERENCES utilisateurs(id) ON DELETE CASCADE,
+      produit_id INTEGER NOT NULL
+        REFERENCES produits(id) ON DELETE CASCADE,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      PRIMARY KEY (utilisateur_id, produit_id)
+    )
+  `);
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS inscriptions_en_attente (
+      telephone VARCHAR(30) PRIMARY KEY,
+      nom VARCHAR(100) NOT NULL,
+      mot_de_passe TEXT NOT NULL,
+      role VARCHAR(20) NOT NULL
+        CHECK (role IN ('acheteur', 'vendeur')),
+      code_hash TEXT NOT NULL,
+      tentatives INTEGER NOT NULL DEFAULT 0,
+      expires_at TIMESTAMP NOT NULL,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+
+  // =====================================
+  // MESSAGERIE : CONVERSATIONS
+  // =====================================
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS conversations (
       id SERIAL PRIMARY KEY,
-      utilisateur_id INTEGER REFERENCES utilisateurs(id)
-        ON DELETE CASCADE,
       produit_id INTEGER REFERENCES produits(id)
-        ON DELETE CASCADE,
-      date_creation TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-      UNIQUE(utilisateur_id, produit_id)
+        ON DELETE SET NULL,
+      acheteur_id INTEGER NOT NULL
+        REFERENCES utilisateurs(id) ON DELETE CASCADE,
+      vendeur_id INTEGER NOT NULL
+        REFERENCES utilisateurs(id) ON DELETE CASCADE,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE (produit_id, acheteur_id),
+      CHECK (acheteur_id <> vendeur_id)
     )
   `);
 
   await pool.query(`
     CREATE TABLE IF NOT EXISTS messages (
       id SERIAL PRIMARY KEY,
-      expediteur_id INTEGER REFERENCES utilisateurs(id)
-        ON DELETE SET NULL,
-      destinataire_id INTEGER REFERENCES utilisateurs(id)
-        ON DELETE SET NULL,
-      produit_id INTEGER REFERENCES produits(id)
-        ON DELETE SET NULL,
-      message TEXT NOT NULL,
-      date_creation TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      conversation_id INTEGER NOT NULL
+        REFERENCES conversations(id) ON DELETE CASCADE,
+      expediteur_id INTEGER NOT NULL
+        REFERENCES utilisateurs(id) ON DELETE CASCADE,
+      contenu TEXT NOT NULL,
+      lu_at TIMESTAMP NULL,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     )
   `);
 
+  // Index
   await pool.query(`
-    CREATE TABLE IF NOT EXISTS signalements (
-      id SERIAL PRIMARY KEY,
-      utilisateur_id INTEGER REFERENCES utilisateurs(id)
-        ON DELETE SET NULL,
-      produit_id INTEGER REFERENCES produits(id)
-        ON DELETE SET NULL,
-      motif VARCHAR(150),
-      details TEXT,
-      statut VARCHAR(30) DEFAULT 'en_attente',
-      date_creation TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    )
+    CREATE INDEX IF NOT EXISTS idx_produits_created_at
+    ON produits(created_at DESC)
   `);
 
   await pool.query(`
-    CREATE TABLE IF NOT EXISTS inscriptions_en_attente (
-      id SERIAL PRIMARY KEY,
-      nom VARCHAR(150) NOT NULL,
-      telephone VARCHAR(30) NOT NULL,
-      email VARCHAR(255),
-      mot_de_passe TEXT NOT NULL,
-      code_hash TEXT NOT NULL,
-      tentatives INTEGER DEFAULT 0,
-      date_expiration TIMESTAMP NOT NULL,
-      date_creation TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    )
-  `);
-
-  // Frais de livraison : migration additive, sans supprimer les données.
-
-  await pool.query(`
-    ALTER TABLE produits
-    ADD COLUMN IF NOT EXISTS frais_livraison_dakar
-    NUMERIC(12,2) NOT NULL DEFAULT 0
+    CREATE INDEX IF NOT EXISTS idx_produits_utilisateur
+    ON produits(utilisateur_id)
   `);
 
   await pool.query(`
-    ALTER TABLE produits
-    ADD COLUMN IF NOT EXISTS frais_livraison_banlieue
-    NUMERIC(12,2) NOT NULL DEFAULT 0
+    CREATE INDEX IF NOT EXISTS idx_produits_telephone_vendeur
+    ON produits(telephone_vendeur)
   `);
 
   await pool.query(`
-    ALTER TABLE produits
-    ADD COLUMN IF NOT EXISTS frais_livraison_regions
-    NUMERIC(12,2) NOT NULL DEFAULT 0
-  `);
-
-  // Commandes avec paiement à la livraison.
-
-  await pool.query(`
-    CREATE TABLE IF NOT EXISTS commandes (
-      id SERIAL PRIMARY KEY,
-      acheteur_id INTEGER REFERENCES utilisateurs(id)
-        ON DELETE SET NULL,
-      vendeur_id INTEGER REFERENCES utilisateurs(id)
-        ON DELETE SET NULL,
-      produit_id INTEGER REFERENCES produits(id)
-        ON DELETE SET NULL,
-      produit_titre VARCHAR(255) NOT NULL,
-      prix_unitaire NUMERIC(12,2) NOT NULL,
-      quantite INTEGER NOT NULL DEFAULT 1,
-      zone_livraison VARCHAR(30) NOT NULL,
-      adresse_livraison TEXT NOT NULL,
-      frais_livraison NUMERIC(12,2) NOT NULL DEFAULT 0,
-      total NUMERIC(12,2) NOT NULL,
-      telephone_acheteur VARCHAR(30),
-      telephone_vendeur VARCHAR(30),
-      mode_paiement VARCHAR(50) DEFAULT 'paiement_a_la_livraison',
-      statut VARCHAR(30) DEFAULT 'en_attente',
-      date_creation TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-      date_modification TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    )
+    CREATE INDEX IF NOT EXISTS idx_signalements_created_at
+    ON signalements(created_at DESC)
   `);
 
   await pool.query(`
-    CREATE INDEX IF NOT EXISTS idx_commandes_acheteur
-    ON commandes(acheteur_id)
+    CREATE INDEX IF NOT EXISTS idx_signalements_statut
+    ON signalements(statut)
   `);
 
   await pool.query(`
-    CREATE INDEX IF NOT EXISTS idx_commandes_vendeur
-    ON commandes(vendeur_id)
+    CREATE INDEX IF NOT EXISTS idx_inscriptions_expires
+    ON inscriptions_en_attente(expires_at)
+  `);
+
+  await pool.query(`
+    CREATE INDEX IF NOT EXISTS idx_messages_conversation
+    ON messages(conversation_id, created_at)
+  `);
+
+  await pool.query(`
+    CREATE INDEX IF NOT EXISTS idx_messages_non_lus
+    ON messages(conversation_id, lu_at)
+  `);
+
+  await pool.query(`
+    CREATE INDEX IF NOT EXISTS idx_conversations_acheteur
+    ON conversations(acheteur_id, updated_at DESC)
+  `);
+
+  await pool.query(`
+    CREATE INDEX IF NOT EXISTS idx_conversations_vendeur
+    ON conversations(vendeur_id, updated_at DESC)
   `);
 
   console.log("Base de données DIAAY-MA initialisée.");
 }
 
 // =====================================
-// AUTHENTIFICATION
+// 6. AUTHENTIFICATION
 // =====================================
 
 function creerToken(utilisateur) {
+  if (!process.env.JWT_SECRET) {
+    throw new Error("JWT_SECRET manque dans Render.");
+  }
+
   return jwt.sign(
-    {
-      id: utilisateur.id,
-      telephone: utilisateur.telephone,
-      role: utilisateur.role
-    },
-    JWT_SECRET,
-    { expiresIn: "30d" }
+    { id: utilisateur.id },
+    process.env.JWT_SECRET,
+    { expiresIn: "7d" }
   );
 }
 
-async function authentification(req, res, next) {
+async function authentifier(req, res, next) {
   try {
-    const entete = req.headers.authorization || "";
+    const authorization = req.headers.authorization || "";
 
-    if (!entete.startsWith("Bearer ")) {
-      return reponseErreur(
-        res,
-        "Connexion nécessaire pour effectuer cette action.",
-        401
-      );
+    if (!authorization.startsWith("Bearer ")) {
+      return res.status(401).json({
+        error: "Connexion nécessaire pour effectuer cette action."
+      });
     }
 
-    const token = entete.substring(7);
-    const decoded = jwt.verify(token, JWT_SECRET);
+    if (!process.env.JWT_SECRET) {
+      return res.status(500).json({
+        error: "Configuration de sécurité manquante."
+      });
+    }
 
-    const resultat = await pool.query(
-      `SELECT id, nom, telephone, email, role
+    const token = authorization.slice(7);
+
+    const decoded = jwt.verify(
+      token,
+      process.env.JWT_SECRET
+    );
+
+    const result = await pool.query(
+      `SELECT id, nom, telephone, role
        FROM utilisateurs
        WHERE id = $1`,
       [decoded.id]
     );
 
-    if (resultat.rows.length === 0) {
-      return reponseErreur(res, "Utilisateur introuvable.", 401);
+    if (result.rows.length === 0) {
+      return res.status(401).json({
+        error: "Compte introuvable. Reconnecte-toi."
+      });
     }
 
-    req.utilisateur = resultat.rows[0];
+    req.utilisateur = result.rows[0];
+
     next();
+
   } catch (error) {
-    return reponseErreur(
-      res,
-      "Session invalide. Veuillez vous reconnecter.",
-      401
-    );
+    return res.status(401).json({
+      error: "Session invalide ou expirée. Reconnecte-toi."
+    });
   }
 }
 
-function adminSeulement(req, res, next) {
-  if (
-    !req.utilisateur ||
-    !["admin", "administrateur"].includes(req.utilisateur.role)
-  ) {
-    return reponseErreur(res, "Accès réservé à l'administration.", 403);
+function vendeurSeulement(req, res, next) {
+  if (!req.utilisateur || req.utilisateur.role !== "vendeur") {
+    return res.status(403).json({
+      error: "Seuls les vendeurs peuvent publier une annonce."
+    });
   }
 
   next();
 }
 
 function acheteurSeulement(req, res, next) {
-  if (!req.utilisateur) {
-    return reponseErreur(res, "Connexion nécessaire.", 401);
+  if (!req.utilisateur || req.utilisateur.role !== "acheteur") {
+    return res.status(403).json({ error: "Seuls les acheteurs peuvent passer une commande." });
   }
-
   next();
 }
 
 // =====================================
-// INSCRIPTION
+// 7. ADMINISTRATEUR
 // =====================================
 
-app.post("/api/register", async (req, res) => {
-  try {
-    const nom = textePropre(req.body.nom, 150);
-    const telephone = textePropre(req.body.telephone, 30);
-    const email = textePropre(req.body.email, 255);
-    const motDePasse = String(req.body.mot_de_passe || "");
+function administrateurSeulement(req, res, next) {
+  const telephoneAdmin = textePropre(
+    process.env.ADMIN_TELEPHONE
+  );
 
-    if (!nom || !telephone || motDePasse.length < 6) {
-      return reponseErreur(
-        res,
-        "Veuillez renseigner votre nom, votre téléphone et un mot de passe d'au moins 6 caractères."
-      );
-    }
-
-    const existant = await pool.query(
-      `SELECT id FROM utilisateurs WHERE telephone = $1`,
-      [telephone]
-    );
-
-    if (existant.rows.length > 0) {
-      return reponseErreur(
-        res,
-        "Ce numéro de téléphone est déjà utilisé."
-      );
-    }
-
-    const hash = await bcrypt.hash(motDePasse, 10);
-
-    const code = String(
-      crypto.randomInt(100000, 999999)
-    );
-
-    const codeHash = await bcrypt.hash(code, 10);
-
-    await pool.query(
-      `DELETE FROM inscriptions_en_attente
-       WHERE telephone = $1`,
-      [telephone]
-    );
-
-    await pool.query(
-      `INSERT INTO inscriptions_en_attente
-       (nom, telephone, email, mot_de_passe, code_hash, date_expiration)
-       VALUES ($1, $2, $3, $4, $5, NOW() + INTERVAL '10 minutes')`,
-      [nom, telephone, email || null, hash, codeHash]
-    );
-
-    // Code de démonstration : aucun SMS réel n'est envoyé ici.
-    console.log("Code de vérification DIAAY-MA :", code);
-
-    res.json({
-      success: true,
-      message: "Inscription commencée. Vérifiez le code de démonstration.",
-      code_demo: code
+  if (!telephoneAdmin) {
+    return res.status(503).json({
+      error: "Administration non configurée dans Render."
     });
-  } catch (error) {
-    console.error("Erreur inscription :", error);
-    reponseErreur(res, "Impossible de commencer l'inscription.", 500);
   }
-});
 
-// =====================================
-// VÉRIFICATION DE L'INSCRIPTION
-// =====================================
+  if (
+    !req.utilisateur ||
+    textePropre(req.utilisateur.telephone) !== telephoneAdmin
+  ) {
+    return res.status(403).json({
+      error: "Accès réservé à l'administrateur."
+    });
+  }
 
-app.post("/api/register/verify", async (req, res) => {
-  try {
-    const telephone = textePropre(req.body.telephone, 30);
-    const code = textePropre(req.body.code, 10);
-
-    if (!telephone || !code) {
-      return reponseErreur(
-        res,
-        "Veuillez saisir votre numéro et le code de vérification."
-      );
-    }
-
-    const resultat = await pool.query(
-      `SELECT *
-       FROM inscriptions_en_attente
-       WHERE telephone = $1
-       ORDER BY id DESC
-       LIMIT 1`,
-      [telephone]
-    );
-
-    if (resultat.rows.length === 0) {
-      return reponseErreur(
-        res,
-        "Aucune inscription en attente pour ce numéro."
-      );
-    }
-
-    const inscription = resultat.rows[0];
-
-    if (new Date(inscription.date_expiration) < new Date()) {
-      await pool.query(
-        `DELETE FROM inscriptions_en_attente WHERE id = $1`,
-        [inscription.id]
-      );
-
-      return reponseErreur(
-        res,
-        "Le code a expiré. Recommencez votre inscription."
-      );
-    }
-
-    const codeValide = await bcrypt.compare(
-      code,
-      inscription.code_hash
-    );
-
-    if (!codeValide) {
+  next();
+}
