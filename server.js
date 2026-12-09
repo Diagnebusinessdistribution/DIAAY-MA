@@ -1,4 +1,3 @@
-
 const express = require("express");
 const path = require("path");
 const crypto = require("crypto");
@@ -15,7 +14,7 @@ app.use(express.json({ limit: "2mb" }));
 app.use(express.urlencoded({ extended: true }));
 
 // =====================================
-// 1. POSTGRESQL
+// CONFIGURATION
 // =====================================
 
 const pool = new Pool({
@@ -25,539 +24,392 @@ const pool = new Pool({
     : false
 });
 
-pool.on("error", error => {
-  console.error("Erreur PostgreSQL :", error.message);
-});
+const JWT_SECRET = process.env.JWT_SECRET || "diaay-ma-secret-a-remplacer";
 
-// =====================================
-// 2. CLOUDINARY
-// =====================================
-
-const CLOUDINARY_PRESET = "diaay_ma_images";
-
-const imageStorageConfigured = Boolean(
-  process.env.CLOUDINARY_CLOUD_NAME
-);
-
-// =====================================
-// 3. PHOTOS
-// =====================================
+const CLOUDINARY_CLOUD_NAME = process.env.CLOUDINARY_CLOUD_NAME;
+const CLOUDINARY_UPLOAD_PRESET =
+  process.env.CLOUDINARY_UPLOAD_PRESET || "diaay_ma_images";
 
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: {
-    fileSize: 5 * 1024 * 1024,
-    files: 3
-  },
-  fileFilter: (req, file, callback) => {
-    const allowed = [
-      "image/jpeg",
-      "image/png",
-      "image/webp"
-    ];
-
-    if (!allowed.includes(file.mimetype)) {
-      return callback(
-        new Error("Format accepté : JPG, PNG ou WebP.")
-      );
-    }
-
-    callback(null, true);
+    fileSize: 5 * 1024 * 1024
   }
 });
 
 // =====================================
-// 4. OUTILS
+// OUTILS
 // =====================================
 
 function nombreValide(value) {
-  const number = Number(value);
+  const n = Number(value);
+  return Number.isInteger(n) && n > 0 ? n : null;
+}
 
-  return Number.isInteger(number) && number > 0
-    ? number
+function textePropre(value, max = 500) {
+  return String(value || "").trim().slice(0, max);
+}
+
+function montantValide(value) {
+  if (
+    value === undefined ||
+    value === null ||
+    String(value).trim() === ""
+  ) {
+    return null;
+  }
+
+  const n = Number(value);
+
+  return Number.isFinite(n) &&
+    n >= 0 &&
+    n <= 1000000000
+    ? n
     : null;
 }
 
-function textePropre(value) {
-  return String(value || "").trim();
+const ZONES_LIVRAISON = {
+  dakar: "Dakar",
+  banlieue: "Banlieue de Dakar",
+  regions: "Autres régions du Sénégal"
+};
+
+function reponseErreur(res, message, status = 400) {
+  return res.status(status).json({
+    success: false,
+    message
+  });
 }
 
 // =====================================
-// 5. INITIALISATION DE LA BASE
+// BASE DE DONNÉES
 // =====================================
 
 async function initialiserBaseDeDonnees() {
-
   await pool.query(`
     CREATE TABLE IF NOT EXISTS utilisateurs (
       id SERIAL PRIMARY KEY,
-      nom VARCHAR(100) NOT NULL,
+      nom VARCHAR(150) NOT NULL,
       telephone VARCHAR(30) UNIQUE NOT NULL,
+      email VARCHAR(255),
       mot_de_passe TEXT NOT NULL,
-      role VARCHAR(20) NOT NULL
-        CHECK (role IN ('acheteur', 'vendeur')),
-      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      role VARCHAR(30) DEFAULT 'utilisateur',
+      date_creation TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     )
   `);
 
   await pool.query(`
     CREATE TABLE IF NOT EXISTS produits (
       id SERIAL PRIMARY KEY,
-      nom VARCHAR(120) NOT NULL,
-      description TEXT,
-      prix NUMERIC NOT NULL,
-      categorie VARCHAR(100),
-      telephone_vendeur VARCHAR(30),
-      image_url TEXT,
       utilisateur_id INTEGER REFERENCES utilisateurs(id)
         ON DELETE SET NULL,
-      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    )
-  `);
-
-  await pool.query(`
-    ALTER TABLE produits
-    ADD COLUMN IF NOT EXISTS description TEXT
-  `);
-
-  await pool.query(`
-    ALTER TABLE produits
-    ADD COLUMN IF NOT EXISTS categorie VARCHAR(100)
-  `);
-
-  await pool.query(`
-    ALTER TABLE produits
-    ADD COLUMN IF NOT EXISTS telephone_vendeur VARCHAR(30)
-  `);
-
-  await pool.query(`
-    ALTER TABLE produits
-    ADD COLUMN IF NOT EXISTS image_url TEXT
-  `);
-
-  await pool.query(`
-    ALTER TABLE produits
-    ADD COLUMN IF NOT EXISTS image_urls TEXT[] DEFAULT '{}'
-  `);
-
-  await pool.query(`
-    ALTER TABLE produits
-    ADD COLUMN IF NOT EXISTS utilisateur_id
-    INTEGER REFERENCES utilisateurs(id) ON DELETE SET NULL
-  `);
-
-  await pool.query(`
-    CREATE TABLE IF NOT EXISTS signalements (
-      id SERIAL PRIMARY KEY,
-      produit_id INTEGER NOT NULL
-        REFERENCES produits(id) ON DELETE CASCADE,
-      utilisateur_id INTEGER NOT NULL
-        REFERENCES utilisateurs(id) ON DELETE CASCADE,
-      motif VARCHAR(60) NOT NULL,
-      details TEXT DEFAULT '',
-      statut VARCHAR(20) NOT NULL DEFAULT 'en_attente'
-        CHECK (statut IN ('en_attente', 'examine', 'rejete')),
-      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-      UNIQUE (produit_id, utilisateur_id)
+      titre VARCHAR(255) NOT NULL,
+      description TEXT,
+      prix NUMERIC(12,2) NOT NULL DEFAULT 0,
+      categorie VARCHAR(100),
+      ville VARCHAR(150),
+      telephone VARCHAR(30),
+      image TEXT,
+      statut VARCHAR(30) DEFAULT 'actif',
+      date_creation TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     )
   `);
 
   await pool.query(`
     CREATE TABLE IF NOT EXISTS favoris (
-      utilisateur_id INTEGER NOT NULL
-        REFERENCES utilisateurs(id) ON DELETE CASCADE,
-      produit_id INTEGER NOT NULL
-        REFERENCES produits(id) ON DELETE CASCADE,
-      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-      PRIMARY KEY (utilisateur_id, produit_id)
-    )
-  `);
-
-  await pool.query(`
-    CREATE TABLE IF NOT EXISTS inscriptions_en_attente (
-      telephone VARCHAR(30) PRIMARY KEY,
-      nom VARCHAR(100) NOT NULL,
-      mot_de_passe TEXT NOT NULL,
-      role VARCHAR(20) NOT NULL
-        CHECK (role IN ('acheteur', 'vendeur')),
-      code_hash TEXT NOT NULL,
-      tentatives INTEGER NOT NULL DEFAULT 0,
-      expires_at TIMESTAMP NOT NULL,
-      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    )
-  `);
-
-  // =====================================
-  // MESSAGERIE : CONVERSATIONS
-  // =====================================
-
-  await pool.query(`
-    CREATE TABLE IF NOT EXISTS conversations (
       id SERIAL PRIMARY KEY,
+      utilisateur_id INTEGER REFERENCES utilisateurs(id)
+        ON DELETE CASCADE,
       produit_id INTEGER REFERENCES produits(id)
-        ON DELETE SET NULL,
-      acheteur_id INTEGER NOT NULL
-        REFERENCES utilisateurs(id) ON DELETE CASCADE,
-      vendeur_id INTEGER NOT NULL
-        REFERENCES utilisateurs(id) ON DELETE CASCADE,
-      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-      UNIQUE (produit_id, acheteur_id),
-      CHECK (acheteur_id <> vendeur_id)
+        ON DELETE CASCADE,
+      date_creation TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE(utilisateur_id, produit_id)
     )
   `);
 
   await pool.query(`
     CREATE TABLE IF NOT EXISTS messages (
       id SERIAL PRIMARY KEY,
-      conversation_id INTEGER NOT NULL
-        REFERENCES conversations(id) ON DELETE CASCADE,
-      expediteur_id INTEGER NOT NULL
-        REFERENCES utilisateurs(id) ON DELETE CASCADE,
-      contenu TEXT NOT NULL,
-      lu_at TIMESTAMP NULL,
-      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      expediteur_id INTEGER REFERENCES utilisateurs(id)
+        ON DELETE SET NULL,
+      destinataire_id INTEGER REFERENCES utilisateurs(id)
+        ON DELETE SET NULL,
+      produit_id INTEGER REFERENCES produits(id)
+        ON DELETE SET NULL,
+      message TEXT NOT NULL,
+      date_creation TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     )
   `);
 
-  // Index
   await pool.query(`
-    CREATE INDEX IF NOT EXISTS idx_produits_created_at
-    ON produits(created_at DESC)
+    CREATE TABLE IF NOT EXISTS signalements (
+      id SERIAL PRIMARY KEY,
+      utilisateur_id INTEGER REFERENCES utilisateurs(id)
+        ON DELETE SET NULL,
+      produit_id INTEGER REFERENCES produits(id)
+        ON DELETE SET NULL,
+      motif VARCHAR(150),
+      details TEXT,
+      statut VARCHAR(30) DEFAULT 'en_attente',
+      date_creation TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )
   `);
 
   await pool.query(`
-    CREATE INDEX IF NOT EXISTS idx_produits_utilisateur
-    ON produits(utilisateur_id)
+    CREATE TABLE IF NOT EXISTS inscriptions_en_attente (
+      id SERIAL PRIMARY KEY,
+      nom VARCHAR(150) NOT NULL,
+      telephone VARCHAR(30) NOT NULL,
+      email VARCHAR(255),
+      mot_de_passe TEXT NOT NULL,
+      code_hash TEXT NOT NULL,
+      tentatives INTEGER DEFAULT 0,
+      date_expiration TIMESTAMP NOT NULL,
+      date_creation TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+
+  // Frais de livraison : migration additive, sans supprimer les données.
+
+  await pool.query(`
+    ALTER TABLE produits
+    ADD COLUMN IF NOT EXISTS frais_livraison_dakar
+    NUMERIC(12,2) NOT NULL DEFAULT 0
   `);
 
   await pool.query(`
-    CREATE INDEX IF NOT EXISTS idx_produits_telephone_vendeur
-    ON produits(telephone_vendeur)
+    ALTER TABLE produits
+    ADD COLUMN IF NOT EXISTS frais_livraison_banlieue
+    NUMERIC(12,2) NOT NULL DEFAULT 0
   `);
 
   await pool.query(`
-    CREATE INDEX IF NOT EXISTS idx_signalements_created_at
-    ON signalements(created_at DESC)
+    ALTER TABLE produits
+    ADD COLUMN IF NOT EXISTS frais_livraison_regions
+    NUMERIC(12,2) NOT NULL DEFAULT 0
+  `);
+
+  // Commandes avec paiement à la livraison.
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS commandes (
+      id SERIAL PRIMARY KEY,
+      acheteur_id INTEGER REFERENCES utilisateurs(id)
+        ON DELETE SET NULL,
+      vendeur_id INTEGER REFERENCES utilisateurs(id)
+        ON DELETE SET NULL,
+      produit_id INTEGER REFERENCES produits(id)
+        ON DELETE SET NULL,
+      produit_titre VARCHAR(255) NOT NULL,
+      prix_unitaire NUMERIC(12,2) NOT NULL,
+      quantite INTEGER NOT NULL DEFAULT 1,
+      zone_livraison VARCHAR(30) NOT NULL,
+      adresse_livraison TEXT NOT NULL,
+      frais_livraison NUMERIC(12,2) NOT NULL DEFAULT 0,
+      total NUMERIC(12,2) NOT NULL,
+      telephone_acheteur VARCHAR(30),
+      telephone_vendeur VARCHAR(30),
+      mode_paiement VARCHAR(50) DEFAULT 'paiement_a_la_livraison',
+      statut VARCHAR(30) DEFAULT 'en_attente',
+      date_creation TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      date_modification TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )
   `);
 
   await pool.query(`
-    CREATE INDEX IF NOT EXISTS idx_signalements_statut
-    ON signalements(statut)
+    CREATE INDEX IF NOT EXISTS idx_commandes_acheteur
+    ON commandes(acheteur_id)
   `);
 
   await pool.query(`
-    CREATE INDEX IF NOT EXISTS idx_inscriptions_expires
-    ON inscriptions_en_attente(expires_at)
-  `);
-
-  await pool.query(`
-    CREATE INDEX IF NOT EXISTS idx_messages_conversation
-    ON messages(conversation_id, created_at)
-  `);
-
-  await pool.query(`
-    CREATE INDEX IF NOT EXISTS idx_messages_non_lus
-    ON messages(conversation_id, lu_at)
-  `);
-
-  await pool.query(`
-    CREATE INDEX IF NOT EXISTS idx_conversations_acheteur
-    ON conversations(acheteur_id, updated_at DESC)
-  `);
-
-  await pool.query(`
-    CREATE INDEX IF NOT EXISTS idx_conversations_vendeur
-    ON conversations(vendeur_id, updated_at DESC)
+    CREATE INDEX IF NOT EXISTS idx_commandes_vendeur
+    ON commandes(vendeur_id)
   `);
 
   console.log("Base de données DIAAY-MA initialisée.");
 }
 
 // =====================================
-// 6. AUTHENTIFICATION
+// AUTHENTIFICATION
 // =====================================
 
 function creerToken(utilisateur) {
-  if (!process.env.JWT_SECRET) {
-    throw new Error("JWT_SECRET manque dans Render.");
-  }
-
   return jwt.sign(
-    { id: utilisateur.id },
-    process.env.JWT_SECRET,
-    { expiresIn: "7d" }
+    {
+      id: utilisateur.id,
+      telephone: utilisateur.telephone,
+      role: utilisateur.role
+    },
+    JWT_SECRET,
+    { expiresIn: "30d" }
   );
 }
 
-async function authentifier(req, res, next) {
+async function authentification(req, res, next) {
   try {
-    const authorization = req.headers.authorization || "";
+    const entete = req.headers.authorization || "";
 
-    if (!authorization.startsWith("Bearer ")) {
-      return res.status(401).json({
-        error: "Connexion nécessaire pour effectuer cette action."
-      });
+    if (!entete.startsWith("Bearer ")) {
+      return reponseErreur(
+        res,
+        "Connexion nécessaire pour effectuer cette action.",
+        401
+      );
     }
 
-    if (!process.env.JWT_SECRET) {
-      return res.status(500).json({
-        error: "Configuration de sécurité manquante."
-      });
-    }
+    const token = entete.substring(7);
+    const decoded = jwt.verify(token, JWT_SECRET);
 
-    const token = authorization.slice(7);
-
-    const decoded = jwt.verify(
-      token,
-      process.env.JWT_SECRET
-    );
-
-    const result = await pool.query(
-      `SELECT id, nom, telephone, role
+    const resultat = await pool.query(
+      `SELECT id, nom, telephone, email, role
        FROM utilisateurs
        WHERE id = $1`,
       [decoded.id]
     );
 
-    if (result.rows.length === 0) {
-      return res.status(401).json({
-        error: "Compte introuvable. Reconnecte-toi."
-      });
+    if (resultat.rows.length === 0) {
+      return reponseErreur(res, "Utilisateur introuvable.", 401);
     }
 
-    req.utilisateur = result.rows[0];
-
+    req.utilisateur = resultat.rows[0];
     next();
-
   } catch (error) {
-    return res.status(401).json({
-      error: "Session invalide ou expirée. Reconnecte-toi."
-    });
+    return reponseErreur(
+      res,
+      "Session invalide. Veuillez vous reconnecter.",
+      401
+    );
   }
 }
 
-function vendeurSeulement(req, res, next) {
-  if (!req.utilisateur || req.utilisateur.role !== "vendeur") {
-    return res.status(403).json({
-      error: "Seuls les vendeurs peuvent publier une annonce."
-    });
-  }
-
-  next();
-}
-
-// =====================================
-// 7. ADMINISTRATEUR
-// =====================================
-
-function administrateurSeulement(req, res, next) {
-  const telephoneAdmin = textePropre(
-    process.env.ADMIN_TELEPHONE
-  );
-
-  if (!telephoneAdmin) {
-    return res.status(503).json({
-      error: "Administration non configurée dans Render."
-    });
-  }
-
+function adminSeulement(req, res, next) {
   if (
     !req.utilisateur ||
-    textePropre(req.utilisateur.telephone) !== telephoneAdmin
+    !["admin", "administrateur"].includes(req.utilisateur.role)
   ) {
-    return res.status(403).json({
-      error: "Accès réservé à l'administrateur."
-    });
+    return reponseErreur(res, "Accès réservé à l'administration.", 403);
+  }
+
+  next();
+}
+
+function acheteurSeulement(req, res, next) {
+  if (!req.utilisateur) {
+    return reponseErreur(res, "Connexion nécessaire.", 401);
   }
 
   next();
 }
 
 // =====================================
-// 8. INSCRIPTION : ÉTAPE 1
+// INSCRIPTION
 // =====================================
 
-app.post("/api/auth/register/start", async (req, res) => {
+app.post("/api/register", async (req, res) => {
   try {
-    const nom = textePropre(req.body.nom);
-    const telephone = textePropre(req.body.telephone);
+    const nom = textePropre(req.body.nom, 150);
+    const telephone = textePropre(req.body.telephone, 30);
+    const email = textePropre(req.body.email, 255);
     const motDePasse = String(req.body.mot_de_passe || "");
-    const role = req.body.role;
 
-    if (!nom || !telephone || !motDePasse || !role) {
-      return res.status(400).json({
-        error: "Tous les champs sont obligatoires."
-      });
+    if (!nom || !telephone || motDePasse.length < 6) {
+      return reponseErreur(
+        res,
+        "Veuillez renseigner votre nom, votre téléphone et un mot de passe d'au moins 6 caractères."
+      );
     }
 
-    if (nom.length > 100) {
-      return res.status(400).json({
-        error: "Le nom est trop long."
-      });
-    }
-
-    if (telephone.length < 6 || telephone.length > 30) {
-      return res.status(400).json({
-        error: "Le numéro de téléphone est invalide."
-      });
-    }
-
-    if (motDePasse.length < 8) {
-      return res.status(400).json({
-        error: "Le mot de passe doit contenir au moins 8 caractères."
-      });
-    }
-
-    if (!["acheteur", "vendeur"].includes(role)) {
-      return res.status(400).json({
-        error: "Type de compte invalide."
-      });
-    }
-
-    const compte = await pool.query(
+    const existant = await pool.query(
       `SELECT id FROM utilisateurs WHERE telephone = $1`,
       [telephone]
     );
 
-    if (compte.rows.length > 0) {
-      return res.status(409).json({
-        error: "Ce numéro possède déjà un compte."
-      });
+    if (existant.rows.length > 0) {
+      return reponseErreur(
+        res,
+        "Ce numéro de téléphone est déjà utilisé."
+      );
     }
 
-    const demandeRecente = await pool.query(
-      `SELECT telephone
-       FROM inscriptions_en_attente
-       WHERE telephone = $1
-       AND created_at > NOW() - INTERVAL '30 seconds'`,
-      [telephone]
-    );
-
-    if (demandeRecente.rows.length > 0) {
-      return res.status(429).json({
-        error: "Patiente 30 secondes avant de demander un nouveau code."
-      });
-    }
+    const hash = await bcrypt.hash(motDePasse, 10);
 
     const code = String(
-      crypto.randomInt(100000, 1000000)
+      crypto.randomInt(100000, 999999)
     );
 
     const codeHash = await bcrypt.hash(code, 10);
 
-    const motDePasseHash = await bcrypt.hash(
-      motDePasse,
-      12
+    await pool.query(
+      `DELETE FROM inscriptions_en_attente
+       WHERE telephone = $1`,
+      [telephone]
     );
 
     await pool.query(
       `INSERT INTO inscriptions_en_attente
-       (telephone, nom, mot_de_passe, role, code_hash,
-        tentatives, expires_at, created_at)
-       VALUES ($1, $2, $3, $4, $5, 0,
-        NOW() + INTERVAL '5 minutes', NOW())
-       ON CONFLICT (telephone)
-       DO UPDATE SET
-         nom = EXCLUDED.nom,
-         mot_de_passe = EXCLUDED.mot_de_passe,
-         role = EXCLUDED.role,
-         code_hash = EXCLUDED.code_hash,
-         tentatives = 0,
-         expires_at = EXCLUDED.expires_at,
-         created_at = NOW()`,
-      [
-        telephone,
-        nom,
-        motDePasseHash,
-        role,
-        codeHash
-      ]
+       (nom, telephone, email, mot_de_passe, code_hash, date_expiration)
+       VALUES ($1, $2, $3, $4, $5, NOW() + INTERVAL '10 minutes')`,
+      [nom, telephone, email || null, hash, codeHash]
     );
 
-    return res.json({
-      message: "Code de démonstration généré.",
-      demo_code: code,
-      expires_in_seconds: 300,
-      demo_notice:
-        "Mode démonstration : aucun SMS envoyé. Ce code ne prouve pas la propriété du numéro."
-    });
+    // Code de démonstration : aucun SMS réel n'est envoyé ici.
+    console.log("Code de vérification DIAAY-MA :", code);
 
+    res.json({
+      success: true,
+      message: "Inscription commencée. Vérifiez le code de démonstration.",
+      code_demo: code
+    });
   } catch (error) {
-    console.error("Erreur inscription :", error.message);
-
-    return res.status(500).json({
-      error: "Impossible de commencer l'inscription."
-    });
+    console.error("Erreur inscription :", error);
+    reponseErreur(res, "Impossible de commencer l'inscription.", 500);
   }
 });
 
 // =====================================
-// 9. INSCRIPTION : ÉTAPE 2
+// VÉRIFICATION DE L'INSCRIPTION
 // =====================================
 
-app.post("/api/auth/register/verify", async (req, res) => {
-  const client = await pool.connect();
-  let transactionOuverte = false;
-
+app.post("/api/register/verify", async (req, res) => {
   try {
-    const telephone = textePropre(req.body.telephone);
-    const code = textePropre(req.body.code);
+    const telephone = textePropre(req.body.telephone, 30);
+    const code = textePropre(req.body.code, 10);
 
-    if (!telephone || !/^\d{6}$/.test(code)) {
-      return res.status(400).json({
-        error: "Saisis un numéro et un code valide de 6 chiffres."
-      });
+    if (!telephone || !code) {
+      return reponseErreur(
+        res,
+        "Veuillez saisir votre numéro et le code de vérification."
+      );
     }
 
-    await client.query("BEGIN");
-    transactionOuverte = true;
-
-    const demande = await client.query(
+    const resultat = await pool.query(
       `SELECT *
        FROM inscriptions_en_attente
        WHERE telephone = $1
-       FOR UPDATE`,
+       ORDER BY id DESC
+       LIMIT 1`,
       [telephone]
     );
 
-    if (demande.rows.length === 0) {
-      await client.query("COMMIT");
-      transactionOuverte = false;
-
-      return res.status(404).json({
-        error: "Aucune inscription en attente. Recommence."
-      });
+    if (resultat.rows.length === 0) {
+      return reponseErreur(
+        res,
+        "Aucune inscription en attente pour ce numéro."
+      );
     }
 
-    const inscription = demande.rows[0];
+    const inscription = resultat.rows[0];
 
-    if (new Date(inscription.expires_at).getTime() <= Date.now()) {
-      await client.query(
-        `DELETE FROM inscriptions_en_attente WHERE telephone = $1`,
-        [telephone]
+    if (new Date(inscription.date_expiration) < new Date()) {
+      await pool.query(
+        `DELETE FROM inscriptions_en_attente WHERE id = $1`,
+        [inscription.id]
       );
 
-      await client.query("COMMIT");
-      transactionOuverte = false;
-
-      return res.status(410).json({
-        error: "Le code a expiré. Demande un nouveau code."
-      });
-    }
-
-    if (Number(inscription.tentatives) >= 5) {
-      await client.query(
-        `DELETE FROM inscriptions_en_attente WHERE telephone = $1`,
-        [telephone]
+      return reponseErreur(
+        res,
+        "Le code a expiré. Recommencez votre inscription."
       );
-
-      await client.query("COMMIT");
-      transactionOuverte = false;
-
-      return res.status(429).json({
-        error: "Trop de tentatives. Recommence l'inscription."
-      });
     }
 
     const codeValide = await bcrypt.compare(
@@ -566,1542 +418,3 @@ app.post("/api/auth/register/verify", async (req, res) => {
     );
 
     if (!codeValide) {
-      const tentatives = Number(inscription.tentatives) + 1;
-
-      if (tentatives >= 5) {
-        await client.query(
-          `DELETE FROM inscriptions_en_attente WHERE telephone = $1`,
-          [telephone]
-        );
-
-        await client.query("COMMIT");
-        transactionOuverte = false;
-
-        return res.status(429).json({
-          error: "5 tentatives incorrectes. Recommence l'inscription."
-        });
-      }
-
-      await client.query(
-        `UPDATE inscriptions_en_attente
-         SET tentatives = $1
-         WHERE telephone = $2`,
-        [tentatives, telephone]
-      );
-
-      await client.query("COMMIT");
-      transactionOuverte = false;
-
-      return res.status(400).json({
-        error: "Code incorrect.",
-        tentatives_restantes: 5 - tentatives
-      });
-    }
-
-    const compteExistant = await client.query(
-      `SELECT id FROM utilisateurs WHERE telephone = $1`,
-      [telephone]
-    );
-
-    if (compteExistant.rows.length > 0) {
-      await client.query(
-        `DELETE FROM inscriptions_en_attente WHERE telephone = $1`,
-        [telephone]
-      );
-
-      await client.query("COMMIT");
-      transactionOuverte = false;
-
-      return res.status(409).json({
-        error: "Ce numéro possède déjà un compte."
-      });
-    }
-
-    const resultat = await client.query(
-      `INSERT INTO utilisateurs
-       (nom, telephone, mot_de_passe, role)
-       VALUES ($1, $2, $3, $4)
-       RETURNING id, nom, telephone, role`,
-      [
-        inscription.nom,
-        inscription.telephone,
-        inscription.mot_de_passe,
-        inscription.role
-      ]
-    );
-
-    const utilisateur = resultat.rows[0];
-
-    await client.query(
-      `DELETE FROM inscriptions_en_attente WHERE telephone = $1`,
-      [telephone]
-    );
-
-    await client.query("COMMIT");
-    transactionOuverte = false;
-
-    const token = creerToken(utilisateur);
-
-    return res.status(201).json({
-      message: "Compte créé avec succès.",
-      token,
-      user: utilisateur
-    });
-
-  } catch (error) {
-    if (transactionOuverte) {
-      await client.query("ROLLBACK").catch(() => {});
-    }
-
-    console.error("Erreur vérification inscription :", error.message);
-
-    if (error.code === "23505") {
-      return res.status(409).json({
-        error: "Ce numéro possède déjà un compte."
-      });
-    }
-
-    return res.status(500).json({
-      error: "Impossible de vérifier le code ou de créer le compte."
-    });
-
-  } finally {
-    client.release();
-  }
-});
-
-app.post("/api/auth/register", (req, res) => {
-  return res.status(410).json({
-    error: "L'inscription directe est désactivée. Utilise la vérification en deux étapes."
-  });
-});
-
-// =====================================
-// 10. CONNEXION
-// =====================================
-
-app.post("/api/auth/login", async (req, res) => {
-  try {
-    const telephone = textePropre(req.body.telephone);
-    const motDePasse = String(req.body.mot_de_passe || "");
-
-    if (!telephone || !motDePasse) {
-      return res.status(400).json({
-        error: "Téléphone et mot de passe obligatoires."
-      });
-    }
-
-    const result = await pool.query(
-      `SELECT id, nom, telephone, mot_de_passe, role
-       FROM utilisateurs
-       WHERE telephone = $1`,
-      [telephone]
-    );
-
-    if (result.rows.length === 0) {
-      return res.status(401).json({
-        error: "Téléphone ou mot de passe incorrect."
-      });
-    }
-
-    const utilisateur = result.rows[0];
-
-    const valide = await bcrypt.compare(
-      motDePasse,
-      utilisateur.mot_de_passe
-    );
-
-    if (!valide) {
-      return res.status(401).json({
-        error: "Téléphone ou mot de passe incorrect."
-      });
-    }
-
-    const user = {
-      id: utilisateur.id,
-      nom: utilisateur.nom,
-      telephone: utilisateur.telephone,
-      role: utilisateur.role
-    };
-
-    return res.json({
-      message: "Connexion réussie.",
-      token: creerToken(user),
-      user
-    });
-
-  } catch (error) {
-    console.error("Erreur connexion :", error.message);
-
-    return res.status(500).json({
-      error: "Erreur pendant la connexion."
-    });
-  }
-});
-
-// =====================================
-// 11. COMPTE CONNECTÉ
-// =====================================
-
-app.get("/api/auth/me", authentifier, (req, res) => {
-  res.json({
-    user: req.utilisateur
-  });
-});
-
-// =====================================
-// 12. SANTÉ DU SERVEUR
-// =====================================
-
-app.get("/api/health", async (req, res) => {
-  let database = "déconnecté";
-
-  try {
-    await pool.query("SELECT 1");
-    database = "connecté";
-  } catch (error) {
-    console.error("Erreur PostgreSQL :", error.message);
-  }
-
-  res.json({
-    service: "DIAAY-MA",
-    status: "en ligne",
-    database,
-    imageStorage: imageStorageConfigured
-      ? "configuration présente"
-      : "non configuré",
-    accounts: "activés",
-    registrationVerification: "code de démonstration activé",
-    maxPhotosParAnnonce: 3,
-    reports: "activés",
-    favorites: "activés",
-    messaging: "activée",
-    administration: process.env.ADMIN_TELEPHONE
-      ? "configurée"
-      : "non configurée",
-    message: "Bienvenue sur la marketplace du Sénégal 🇸🇳"
-  });
-});
-
-// =====================================
-// 13. CATÉGORIES
-// =====================================
-
-app.get("/api/categories", async (req, res) => {
-  try {
-    const result = await pool.query(
-      `SELECT DISTINCT categorie
-       FROM produits
-       WHERE categorie IS NOT NULL
-       AND categorie <> ''
-       ORDER BY categorie`
-    );
-
-    res.json(result.rows.map(row => row.categorie));
-
-  } catch (error) {
-    console.error("Erreur catégories :", error.message);
-
-    res.status(500).json({
-      error: "Impossible de charger les catégories."
-    });
-  }
-});
-
-// =====================================
-// 14. LISTE DES ANNONCES
-// =====================================
-
-app.get("/api/products", async (req, res) => {
-  try {
-    const result = await pool.query(
-      `SELECT
-        id, nom, description, prix, categorie,
-        telephone_vendeur, image_url, image_urls,
-        utilisateur_id, created_at
-       FROM produits
-       ORDER BY created_at DESC`
-    );
-
-    res.json(result.rows);
-
-  } catch (error) {
-    console.error("Erreur produits :", error.message);
-
-    res.status(500).json({
-      error: "Impossible de charger les annonces."
-    });
-  }
-});
-
-// =====================================
-// 15. FAVORIS
-// =====================================
-
-app.get("/api/favorites", authentifier, async (req, res) => {
-  try {
-    const result = await pool.query(
-      `SELECT p.*, f.created_at AS date_ajout_favori
-       FROM favoris f
-       INNER JOIN produits p ON p.id = f.produit_id
-       WHERE f.utilisateur_id = $1
-       ORDER BY f.created_at DESC`,
-      [req.utilisateur.id]
-    );
-
-    res.json({
-      total: result.rows.length,
-      favoris: result.rows
-    });
-
-  } catch (error) {
-    console.error("Erreur favoris :", error.message);
-
-    res.status(500).json({
-      error: "Impossible de charger tes favoris."
-    });
-  }
-});
-
-app.post(
-  "/api/products/:id/favorite",
-  authentifier,
-  async (req, res) => {
-    try {
-      const id = nombreValide(req.params.id);
-
-      if (!id) {
-        return res.status(400).json({
-          error: "Identifiant d'annonce invalide."
-        });
-      }
-
-      const produit = await pool.query(
-        `SELECT id FROM produits WHERE id = $1`,
-        [id]
-      );
-
-      if (produit.rows.length === 0) {
-        return res.status(404).json({
-          error: "Cette annonce n'existe plus."
-        });
-      }
-
-      const result = await pool.query(
-        `INSERT INTO favoris (utilisateur_id, produit_id)
-         VALUES ($1, $2)
-         ON CONFLICT (utilisateur_id, produit_id)
-         DO NOTHING
-         RETURNING produit_id`,
-        [req.utilisateur.id, id]
-      );
-
-      res.json({
-        message: result.rows.length
-          ? "Annonce ajoutée à tes favoris."
-          : "Cette annonce est déjà dans tes favoris.",
-        favori: true
-      });
-
-    } catch (error) {
-      console.error("Erreur ajout favori :", error.message);
-
-      res.status(500).json({
-        error: "Impossible d'ajouter cette annonce aux favoris."
-      });
-    }
-  }
-);
-
-app.delete(
-  "/api/products/:id/favorite",
-  authentifier,
-  async (req, res) => {
-    try {
-      const id = nombreValide(req.params.id);
-
-      if (!id) {
-        return res.status(400).json({
-          error: "Identifiant d'annonce invalide."
-        });
-      }
-
-      await pool.query(
-        `DELETE FROM favoris
-         WHERE utilisateur_id = $1 AND produit_id = $2`,
-        [req.utilisateur.id, id]
-      );
-
-      res.json({
-        message: "Annonce retirée de tes favoris.",
-        favori: false
-      });
-
-    } catch (error) {
-      console.error("Erreur suppression favori :", error.message);
-
-      res.status(500).json({
-        error: "Impossible de retirer cette annonce des favoris."
-      });
-    }
-  }
-);
-
-// =====================================
-// 16. ENVOI PHOTO CLOUDINARY
-// =====================================
-
-async function envoyerPhotoCloudinary(
-  buffer,
-  mimetype,
-  nomFichier
-) {
-  const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
-
-  if (!cloudName) {
-    throw new Error("Nom du nuage Cloudinary manquant dans Render.");
-  }
-
-  const formulaire = new FormData();
-
-  const photo = new Blob([buffer], {
-    type: mimetype
-  });
-
-  formulaire.append(
-    "file",
-    photo,
-    nomFichier || "photo-produit"
-  );
-
-  formulaire.append(
-    "upload_preset",
-    CLOUDINARY_PRESET
-  );
-
-  const url =
-    `https://api.cloudinary.com/v1_1/${cloudName}/image/upload`;
-
-  const reponse = await fetch(url, {
-    method: "POST",
-    body: formulaire
-  });
-
-  const resultat = await reponse.json();
-
-  if (!reponse.ok) {
-    throw new Error(
-      resultat.error?.message ||
-      "Échec de l'envoi de la photo à Cloudinary."
-    );
-  }
-
-  if (!resultat.secure_url) {
-    throw new Error("Cloudinary n'a pas retourné de lien pour la photo.");
-  }
-
-  return resultat.secure_url;
-}
-
-// =====================================
-// 17. PUBLICATION D'UNE ANNONCE
-// =====================================
-
-app.post(
-  "/api/products",
-  authentifier,
-  vendeurSeulement,
-  upload.fields([
-    { name: "photos", maxCount: 3 },
-    { name: "photo", maxCount: 1 }
-  ]),
-  async (req, res) => {
-    try {
-      const nom = textePropre(req.body.nom);
-      const description = textePropre(req.body.description);
-      const categorie = textePropre(req.body.categorie);
-      const prix = Number(req.body.prix);
-
-      if (!nom || !req.body.prix || !categorie) {
-        return res.status(400).json({
-          error: "Nom, prix et catégorie sont obligatoires."
-        });
-      }
-
-      if (nom.length > 120 || categorie.length > 100) {
-        return res.status(400).json({
-          error: "Le nom ou la catégorie est trop long."
-        });
-      }
-
-      if (description.length > 5000) {
-        return res.status(400).json({
-          error: "La description ne doit pas dépasser 5 000 caractères."
-        });
-      }
-
-      if (!Number.isFinite(prix) || prix <= 0) {
-        return res.status(400).json({
-          error: "Le prix doit être supérieur à zéro."
-        });
-      }
-
-      const fichiers = [
-        ...(req.files?.photos || []),
-        ...(req.files?.photo || [])
-      ];
-
-      if (fichiers.length > 3) {
-        return res.status(400).json({
-          error: "3 photos maximum par annonce."
-        });
-      }
-
-      let images = [];
-
-      if (fichiers.length > 0) {
-        if (!imageStorageConfigured) {
-          return res.status(500).json({
-            error: "Le stockage des photos n'est pas configuré."
-          });
-        }
-
-        images = await Promise.all(
-          fichiers.map(fichier =>
-            envoyerPhotoCloudinary(
-              fichier.buffer,
-              fichier.mimetype,
-              fichier.originalname
-            )
-          )
-        );
-
-      } else if (req.body.image_url) {
-        images = [String(req.body.image_url)];
-      }
-
-      const result = await pool.query(
-        `INSERT INTO produits
-         (nom, description, prix, categorie,
-          telephone_vendeur, image_url, image_urls, utilisateur_id)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-         RETURNING *`,
-        [
-          nom,
-          description,
-          prix,
-          categorie,
-          req.utilisateur.telephone,
-          images[0] || null,
-          images,
-          req.utilisateur.id
-        ]
-      );
-
-      res.status(201).json({
-        message: "Annonce publiée avec succès.",
-        product: result.rows[0]
-      });
-
-    } catch (error) {
-      console.error("Erreur publication :", error.message);
-
-      res.status(500).json({
-        error: error.message || "Impossible de publier cette annonce."
-      });
-    }
-  }
-);
-
-// =====================================
-// 18. MES ANNONCES
-// =====================================
-
-app.get(
-  "/api/my-products",
-  authentifier,
-  vendeurSeulement,
-  async (req, res) => {
-    try {
-      const utilisateurId = req.utilisateur.id;
-      const telephone = textePropre(req.utilisateur.telephone);
-
-      await pool.query(
-        `UPDATE produits
-         SET utilisateur_id = $1
-         WHERE utilisateur_id IS NULL
-         AND BTRIM(COALESCE(telephone_vendeur, '')) = $2`,
-        [utilisateurId, telephone]
-      );
-
-      const result = await pool.query(
-        `SELECT *
-         FROM produits
-         WHERE utilisateur_id = $1
-         ORDER BY created_at DESC`,
-        [utilisateurId]
-      );
-
-      res.json({
-        total: result.rows.length,
-        products: result.rows,
-        annonces: result.rows,
-        produits: result.rows
-      });
-
-    } catch (error) {
-      console.error("Erreur mes annonces :", error.message);
-
-      res.status(500).json({
-        error: "Impossible de charger tes annonces."
-      });
-    }
-  }
-);
-
-// =====================================
-// 19. MODIFICATION D'UNE ANNONCE
-// =====================================
-
-async function modifierMonAnnonce(req, res) {
-  try {
-    const productId = nombreValide(req.params.id);
-
-    if (!productId) {
-      return res.status(400).json({
-        error: "Identifiant d'annonce invalide."
-      });
-    }
-
-    const annonce = await pool.query(
-      `SELECT *
-       FROM produits
-       WHERE id = $1 AND utilisateur_id = $2`,
-      [productId, req.utilisateur.id]
-    );
-
-    if (annonce.rows.length === 0) {
-      return res.status(404).json({
-        error: "Annonce introuvable ou accès refusé."
-      });
-    }
-
-    const ancienne = annonce.rows[0];
-
-    const nom = req.body.nom !== undefined
-      ? textePropre(req.body.nom)
-      : ancienne.nom;
-
-    const description = req.body.description !== undefined
-      ? textePropre(req.body.description)
-      : ancienne.description || "";
-
-    const categorie = req.body.categorie !== undefined
-      ? textePropre(req.body.categorie)
-      : ancienne.categorie || "";
-
-    const prix = req.body.prix !== undefined
-      ? Number(req.body.prix)
-      : Number(ancienne.prix);
-
-    if (!nom || nom.length > 120) {
-      return res.status(400).json({
-        error: "Le nom est obligatoire et ne doit pas dépasser 120 caractères."
-      });
-    }
-
-    if (!categorie || categorie.length > 100) {
-      return res.status(400).json({
-        error: "La catégorie est obligatoire et ne doit pas dépasser 100 caractères."
-      });
-    }
-
-    if (!Number.isFinite(prix) || prix <= 0) {
-      return res.status(400).json({
-        error: "Le prix doit être supérieur à zéro."
-      });
-    }
-
-    if (description.length > 5000) {
-      return res.status(400).json({
-        error: "La description ne doit pas dépasser 5 000 caractères."
-      });
-    }
-
-    let images = Array.isArray(ancienne.image_urls)
-      ? ancienne.image_urls
-      : [];
-
-    if (images.length === 0 && ancienne.image_url) {
-      images = [ancienne.image_url];
-    }
-
-    const fichiers = [
-      ...(req.files?.photos || []),
-      ...(req.files?.photo || [])
-    ];
-
-    if (fichiers.length > 3) {
-      return res.status(400).json({
-        error: "3 photos maximum."
-      });
-    }
-
-    if (fichiers.length > 0) {
-      if (!imageStorageConfigured) {
-        return res.status(500).json({
-          error: "Le stockage des photos n'est pas configuré."
-        });
-      }
-
-      images = await Promise.all(
-        fichiers.map(fichier =>
-          envoyerPhotoCloudinary(
-            fichier.buffer,
-            fichier.mimetype,
-            fichier.originalname
-          )
-        )
-      );
-
-    } else if (req.body.image_url !== undefined) {
-      const nouvelleImage = textePropre(req.body.image_url);
-      images = nouvelleImage ? [nouvelleImage] : [];
-    }
-
-    const result = await pool.query(
-      `UPDATE produits
-       SET nom = $1,
-           description = $2,
-           prix = $3,
-           categorie = $4,
-           image_url = $5,
-           image_urls = $6
-       WHERE id = $7 AND utilisateur_id = $8
-       RETURNING *`,
-      [
-        nom,
-        description,
-        prix,
-        categorie,
-        images[0] || null,
-        images,
-        productId,
-        req.utilisateur.id
-      ]
-    );
-
-    if (result.rows.length === 0) {
-      return res.status(404).json({
-        error: "Annonce introuvable ou accès refusé."
-      });
-    }
-
-    res.json({
-      message: "Ton annonce a été modifiée avec succès.",
-      product: result.rows[0]
-    });
-
-  } catch (error) {
-    console.error("Erreur modification annonce :", error.message);
-
-    res.status(500).json({
-      error: "Impossible de modifier cette annonce."
-    });
-  }
-}
-
-app.patch(
-  "/api/products/:id",
-  authentifier,
-  vendeurSeulement,
-  upload.fields([
-    { name: "photos", maxCount: 3 },
-    { name: "photo", maxCount: 1 }
-  ]),
-  modifierMonAnnonce
-);
-
-app.put(
-  "/api/products/:id",
-  authentifier,
-  vendeurSeulement,
-  upload.fields([
-    { name: "photos", maxCount: 3 },
-    { name: "photo", maxCount: 1 }
-  ]),
-  modifierMonAnnonce
-);
-
-// =====================================
-// 20. SUPPRESSION D'UNE ANNONCE
-// =====================================
-
-app.delete(
-  "/api/products/:id",
-  authentifier,
-  vendeurSeulement,
-  async (req, res) => {
-    try {
-      const id = nombreValide(req.params.id);
-
-      if (!id) {
-        return res.status(400).json({
-          error: "Identifiant d'annonce invalide."
-        });
-      }
-
-      const result = await pool.query(
-        `DELETE FROM produits
-         WHERE id = $1 AND utilisateur_id = $2
-         RETURNING id, nom`,
-        [id, req.utilisateur.id]
-      );
-
-      if (result.rows.length === 0) {
-        return res.status(404).json({
-          error: "Annonce introuvable ou accès refusé."
-        });
-      }
-
-      res.json({
-        message: "Ton annonce a été supprimée avec succès.",
-        produit: result.rows[0]
-      });
-
-    } catch (error) {
-      console.error("Erreur suppression annonce :", error.message);
-
-      res.status(500).json({
-        error: "Impossible de supprimer cette annonce."
-      });
-    }
-  }
-);
-
-// =====================================
-// 21. MESSAGERIE : NOUVELLE CONVERSATION
-// =====================================
-
-app.post(
-  "/api/products/:id/messages",
-  authentifier,
-  async (req, res) => {
-    const client = await pool.connect();
-
-    try {
-      const produitId = nombreValide(req.params.id);
-      const contenu = textePropre(req.body.contenu);
-
-      if (!produitId) {
-        return res.status(400).json({
-          error: "Identifiant d'annonce invalide."
-        });
-      }
-
-      if (!contenu || contenu.length > 3000) {
-        return res.status(400).json({
-          error: "Le message doit contenir entre 1 et 3 000 caractères."
-        });
-      }
-
-      await client.query("BEGIN");
-
-      const produit = await client.query(
-        `SELECT id, nom, utilisateur_id
-         FROM produits
-         WHERE id = $1`,
-        [produitId]
-      );
-
-      if (produit.rows.length === 0) {
-        await client.query("ROLLBACK");
-
-        return res.status(404).json({
-          error: "Cette annonce n'existe plus."
-        });
-      }
-
-      const vendeurId = produit.rows[0].utilisateur_id;
-      const acheteurId = req.utilisateur.id;
-
-      if (!vendeurId) {
-        await client.query("ROLLBACK");
-
-        return res.status(400).json({
-          error: "Le vendeur de cette annonce n'est pas associé à un compte."
-        });
-      }
-
-      if (Number(vendeurId) === Number(acheteurId)) {
-        await client.query("ROLLBACK");
-
-        return res.status(403).json({
-          error: "Tu ne peux pas envoyer un message à propos de ta propre annonce."
-        });
-      }
-
-      const conversation = await client.query(
-        `INSERT INTO conversations
-         (produit_id, acheteur_id, vendeur_id)
-         VALUES ($1, $2, $3)
-         ON CONFLICT (produit_id, acheteur_id)
-         DO UPDATE SET updated_at = NOW()
-         RETURNING id, produit_id, acheteur_id, vendeur_id`,
-        [produitId, acheteurId, vendeurId]
-      );
-
-      const conversationId = conversation.rows[0].id;
-
-      const message = await client.query(
-        `INSERT INTO messages
-         (conversation_id, expediteur_id, contenu)
-         VALUES ($1, $2, $3)
-         RETURNING id, conversation_id, expediteur_id,
-                   contenu, lu_at, created_at`,
-        [conversationId, acheteurId, contenu]
-      );
-
-      await client.query(
-        `UPDATE conversations
-         SET updated_at = NOW()
-         WHERE id = $1`,
-        [conversationId]
-      );
-
-      await client.query("COMMIT");
-
-      res.status(201).json({
-        message: "Message envoyé.",
-        conversation_id: conversationId,
-        message_data: message.rows[0]
-      });
-
-    } catch (error) {
-      await client.query("ROLLBACK").catch(() => {});
-
-      console.error("Erreur nouveau message :", error.message);
-
-      res.status(500).json({
-        error: "Impossible d'envoyer ce message."
-      });
-
-    } finally {
-      client.release();
-    }
-  }
-);
-
-// =====================================
-// 22. MESSAGERIE : LISTE DES CONVERSATIONS
-// =====================================
-
-app.get(
-  "/api/conversations",
-  authentifier,
-  async (req, res) => {
-    try {
-      const utilisateurId = req.utilisateur.id;
-
-      const result = await pool.query(
-        `SELECT
-          c.id,
-          c.produit_id,
-          c.created_at,
-          c.updated_at,
-          p.nom AS produit_nom,
-
-          CASE
-            WHEN c.acheteur_id = $1 THEN vendeur.nom
-            ELSE acheteur.nom
-          END AS autre_nom,
-
-          CASE
-            WHEN c.acheteur_id = $1 THEN vendeur.telephone
-            ELSE acheteur.telephone
-          END AS autre_telephone,
-
-          dernier.contenu AS dernier_message,
-          dernier.created_at AS date_dernier_message,
-
-          (
-            SELECT COUNT(*)::INTEGER
-            FROM messages m
-            WHERE m.conversation_id = c.id
-              AND m.expediteur_id <> $1
-              AND m.lu_at IS NULL
-          ) AS non_lus
-
-         FROM conversations c
-
-         LEFT JOIN produits p
-           ON p.id = c.produit_id
-
-         INNER JOIN utilisateurs acheteur
-           ON acheteur.id = c.acheteur_id
-
-         INNER JOIN utilisateurs vendeur
-           ON vendeur.id = c.vendeur_id
-
-         LEFT JOIN LATERAL (
-           SELECT contenu, created_at
-           FROM messages
-           WHERE conversation_id = c.id
-           ORDER BY created_at DESC, id DESC
-           LIMIT 1
-         ) dernier ON TRUE
-
-         WHERE c.acheteur_id = $1
-            OR c.vendeur_id = $1
-
-         ORDER BY c.updated_at DESC`,
-        [utilisateurId]
-      );
-
-      const totalNonLus = result.rows.reduce(
-        (total, conversation) =>
-          total + Number(conversation.non_lus || 0),
-        0
-      );
-
-      res.json({
-        total: result.rows.length,
-        non_lus: totalNonLus,
-        conversations: result.rows
-      });
-
-    } catch (error) {
-      console.error("Erreur liste conversations :", error.message);
-
-      res.status(500).json({
-        error: "Impossible de charger tes conversations."
-      });
-    }
-  }
-);
-
-// =====================================
-// 23. MESSAGERIE : LIRE UNE CONVERSATION
-// =====================================
-
-app.get(
-  "/api/conversations/:id/messages",
-  authentifier,
-  async (req, res) => {
-    try {
-      const conversationId = nombreValide(req.params.id);
-      const utilisateurId = req.utilisateur.id;
-
-      if (!conversationId) {
-        return res.status(400).json({
-          error: "Identifiant de conversation invalide."
-        });
-      }
-
-      const conversation = await pool.query(
-        `SELECT
-          c.id,
-          c.produit_id,
-          c.acheteur_id,
-          c.vendeur_id,
-          c.created_at,
-          c.updated_at,
-          p.nom AS produit_nom
-         FROM conversations c
-         LEFT JOIN produits p ON p.id = c.produit_id
-         WHERE c.id = $1
-           AND (c.acheteur_id = $2 OR c.vendeur_id = $2)`,
-        [conversationId, utilisateurId]
-      );
-
-      if (conversation.rows.length === 0) {
-        return res.status(404).json({
-          error: "Conversation introuvable."
-        });
-      }
-
-      await pool.query(
-        `UPDATE messages
-         SET lu_at = NOW()
-         WHERE conversation_id = $1
-           AND expediteur_id <> $2
-           AND lu_at IS NULL`,
-        [conversationId, utilisateurId]
-      );
-
-      const messages = await pool.query(
-        `SELECT
-          m.id,
-          m.conversation_id,
-          m.expediteur_id,
-          m.contenu,
-          m.lu_at,
-          m.created_at,
-          u.nom AS expediteur_nom
-         FROM messages m
-         INNER JOIN utilisateurs u
-           ON u.id = m.expediteur_id
-         WHERE m.conversation_id = $1
-         ORDER BY m.created_at ASC, m.id ASC`,
-        [conversationId]
-      );
-
-      res.json({
-        conversation: conversation.rows[0],
-        total: messages.rows.length,
-        messages: messages.rows
-      });
-
-    } catch (error) {
-      console.error("Erreur lecture messages :", error.message);
-
-      res.status(500).json({
-        error: "Impossible de charger les messages."
-      });
-    }
-  }
-);
-
-// =====================================
-// 24. MESSAGERIE : RÉPONDRE
-// =====================================
-
-app.post(
-  "/api/conversations/:id/messages",
-  authentifier,
-  async (req, res) => {
-    try {
-      const conversationId = nombreValide(req.params.id);
-      const contenu = textePropre(req.body.contenu);
-      const utilisateurId = req.utilisateur.id;
-
-      if (!conversationId) {
-        return res.status(400).json({
-          error: "Identifiant de conversation invalide."
-        });
-      }
-
-      if (!contenu || contenu.length > 3000) {
-        return res.status(400).json({
-          error: "Le message doit contenir entre 1 et 3 000 caractères."
-        });
-      }
-
-      const conversation = await pool.query(
-        `SELECT id
-         FROM conversations
-         WHERE id = $1
-           AND (acheteur_id = $2 OR vendeur_id = $2)`,
-        [conversationId, utilisateurId]
-      );
-
-      if (conversation.rows.length === 0) {
-        return res.status(404).json({
-          error: "Conversation introuvable."
-        });
-      }
-
-      const message = await pool.query(
-        `INSERT INTO messages
-         (conversation_id, expediteur_id, contenu)
-         VALUES ($1, $2, $3)
-         RETURNING id, conversation_id, expediteur_id,
-                   contenu, lu_at, created_at`,
-        [conversationId, utilisateurId, contenu]
-      );
-
-      await pool.query(
-        `UPDATE conversations
-         SET updated_at = NOW()
-         WHERE id = $1`,
-        [conversationId]
-      );
-
-      res.status(201).json({
-        message: "Réponse envoyée.",
-        message_data: message.rows[0]
-      });
-
-    } catch (error) {
-      console.error("Erreur réponse message :", error.message);
-
-      res.status(500).json({
-        error: "Impossible d'envoyer ta réponse."
-      });
-    }
-  }
-);
-
-// =====================================
-// 25. SIGNALER UNE ANNONCE
-// =====================================
-
-app.post(
-  "/api/products/:id/report",
-  authentifier,
-  async (req, res) => {
-    try {
-      const productId = nombreValide(req.params.id);
-
-      const motifsAutorises = [
-        "Contenu interdit ou illégal",
-        "Annonce frauduleuse ou arnaque",
-        "Fausse information",
-        "Produit contrefait",
-        "Annonce en double",
-        "Autre"
-      ];
-
-      const motif = textePropre(req.body.motif);
-      const details = textePropre(req.body.details);
-
-      if (!productId) {
-        return res.status(400).json({
-          error: "Identifiant d'annonce invalide."
-        });
-      }
-
-      if (!motifsAutorises.includes(motif)) {
-        return res.status(400).json({
-          error: "Choisis un motif de signalement valide."
-        });
-      }
-
-      if (details.length > 1000) {
-        return res.status(400).json({
-          error: "Les détails ne doivent pas dépasser 1 000 caractères."
-        });
-      }
-
-      const produit = await pool.query(
-        `SELECT id, utilisateur_id
-         FROM produits
-         WHERE id = $1`,
-        [productId]
-      );
-
-      if (produit.rows.length === 0) {
-        return res.status(404).json({
-          error: "Cette annonce n'existe plus."
-        });
-      }
-
-      if (
-        produit.rows[0].utilisateur_id &&
-        Number(produit.rows[0].utilisateur_id) ===
-          Number(req.utilisateur.id)
-      ) {
-        return res.status(403).json({
-          error: "Tu ne peux pas signaler ta propre annonce."
-        });
-      }
-
-      await pool.query(
-        `INSERT INTO signalements
-         (produit_id, utilisateur_id, motif, details)
-         VALUES ($1, $2, $3, $4)`,
-        [
-          productId,
-          req.utilisateur.id,
-          motif,
-          details
-        ]
-      );
-
-      res.status(201).json({
-        message: "Merci. Ton signalement a été envoyé à l'équipe DIAAY-MA."
-      });
-
-    } catch (error) {
-      if (error.code === "23505") {
-        return res.status(409).json({
-          error: "Tu as déjà signalé cette annonce."
-        });
-      }
-
-      console.error("Erreur signalement :", error.message);
-
-      res.status(500).json({
-        error: "Impossible d'enregistrer le signalement."
-      });
-    }
-  }
-);
-
-// =====================================
-// 26. ESPACE ADMINISTRATEUR
-// =====================================
-
-app.get(
-  "/api/admin/me",
-  authentifier,
-  administrateurSeulement,
-  (req, res) => {
-    res.json({
-      message: "Bienvenue dans l'administration DIAAY-MA.",
-      admin: req.utilisateur
-    });
-  }
-);
-
-app.get(
-  "/api/admin/reports",
-  authentifier,
-  administrateurSeulement,
-  async (req, res) => {
-    try {
-      const result = await pool.query(`
-        SELECT
-          s.id AS signalement_id,
-          s.id AS id,
-          s.produit_id,
-          s.utilisateur_id AS signaleur_id,
-          s.motif,
-          s.details,
-          s.statut,
-
-          s.created_at AS date_signalement,
-          s.created_at AS created_at,
-          s.created_at AS date_creation,
-          s.created_at AS createdAt,
-          s.created_at AS date,
-
-          p.nom AS produit_nom,
-          p.nom AS nom_produit,
-          p.nom AS product_name,
-          p.description AS produit_description,
-          p.prix AS produit_prix,
-          p.categorie AS produit_categorie,
-          p.image_url,
-          p.image_urls,
-          p.utilisateur_id AS vendeur_id,
-
-          p.telephone_vendeur AS telephone_contact_vendeur,
-
-          v.nom AS nom_vendeur,
-          v.nom AS vendeur_nom,
-          v.nom AS seller_name,
-          v.telephone AS telephone_vendeur,
-          v.telephone AS vendeur_telephone,
-
-          u.nom AS nom_signaleur,
-          u.nom AS utilisateur_nom,
-          u.nom AS reporter_nom,
-          u.nom AS nom_utilisateur,
-          u.nom AS signaleur_nom,
-
-          u.telephone AS telephone_signaleur,
-          u.telephone AS reporter_telephone
-
-        FROM signalements s
-
-        LEFT JOIN produits p
-          ON p.id = s.produit_id
-
-        LEFT JOIN utilisateurs u
-          ON u.id = s.utilisateur_id
-
-        LEFT JOIN utilisateurs v
-          ON v.id = p.utilisateur_id
-
-        ORDER BY
-          CASE
-            WHEN s.statut = 'en_attente' THEN 0
-            WHEN s.statut = 'examine' THEN 1
-            ELSE 2
-          END,
-          s.created_at DESC
-      `);
-
-      res.json({
-        total: result.rows.length,
-        signalements: result.rows
-      });
-
-    } catch (error) {
-      console.error("Erreur administration :", error.message);
-
-      res.status(500).json({
-        error: "Impossible de charger les signalements."
-      });
-    }
-  }
-);
-
-app.patch(
-  "/api/admin/reports/:id",
-  authentifier,
-  administrateurSeulement,
-  async (req, res) => {
-    try {
-      const id = nombreValide(req.params.id);
-      const statut = textePropre(req.body.statut);
-
-      if (!id) {
-        return res.status(400).json({
-          error: "Identifiant de signalement invalide."
-        });
-      }
-
-      if (!["examine", "rejete"].includes(statut)) {
-        return res.status(400).json({
-          error: "Statut invalide."
-        });
-      }
-
-      const result = await pool.query(
-        `UPDATE signalements
-         SET statut = $1
-         WHERE id = $2
-         RETURNING id, statut`,
-        [statut, id]
-      );
-
-      if (result.rows.length === 0) {
-        return res.status(404).json({
-          error: "Signalement introuvable."
-        });
-      }
-
-      res.json({
-        message: "Signalement mis à jour.",
-        signalement: result.rows[0]
-      });
-
-    } catch (error) {
-      console.error("Erreur mise à jour :", error.message);
-
-      res.status(500).json({
-        error: "Impossible de modifier ce signalement."
-      });
-    }
-  }
-);
-
-app.delete(
-  "/api/admin/products/:id",
-  authentifier,
-  administrateurSeulement,
-  async (req, res) => {
-    try {
-      const id = nombreValide(req.params.id);
-
-      if (!id) {
-        return res.status(400).json({
-          error: "Identifiant d'annonce invalide."
-        });
-      }
-
-      const result = await pool.query(
-        `DELETE FROM produits
-         WHERE id = $1
-         RETURNING id, nom`,
-        [id]
-      );
-
-      if (result.rows.length === 0) {
-        return res.status(404).json({
-          error: "Annonce introuvable."
-        });
-      }
-
-      res.json({
-        message: "Annonce supprimée avec succès.",
-        produit: result.rows[0]
-      });
-
-    } catch (error) {
-      console.error("Erreur suppression :", error.message);
-
-      res.status(500).json({
-        error: "Impossible de supprimer cette annonce."
-      });
-    }
-  }
-);
-
-// =====================================
-// 27. GESTION DES ERREURS
-// =====================================
-
-app.use((error, req, res, next) => {
-  console.error("Erreur serveur :", error.message);
-
-  if (error instanceof multer.MulterError) {
-    if (error.code === "LIMIT_FILE_SIZE") {
-      return res.status(400).json({
-        error: "Chaque photo ne doit pas dépasser 5 Mo."
-      });
-    }
-
-    if (
-      error.code === "LIMIT_FILE_COUNT" ||
-      error.code === "LIMIT_UNEXPECTED_FILE"
-    ) {
-      return res.status(400).json({
-        error: "Tu peux ajouter 3 photos maximum par annonce."
-      });
-    }
-  }
-
-  if (
-    error.message &&
-    error.message.includes("Format accepté")
-  ) {
-    return res.status(400).json({
-      error: error.message
-    });
-  }
-
-  res.status(500).json({
-    error: "Une erreur est survenue sur le serveur."
-  });
-});
-
-// =====================================
-// 28. SITE WEB
-// =====================================
-
-app.get("/", (req, res) => {
-  res.sendFile(
-    path.join(__dirname, "index.html")
-  );
-});
-
-// =====================================
-// 29. DÉMARRAGE DU SERVEUR
-// =====================================
-
-async function demarrerServeur() {
-  try {
-    if (!process.env.DATABASE_URL) {
-      throw new Error(
-        "La variable DATABASE_URL manque dans Render."
-      );
-    }
-
-    if (!process.env.JWT_SECRET) {
-      throw new Error(
-        "La variable JWT_SECRET manque dans Render."
-      );
-    }
-
-    await initialiserBaseDeDonnees();
-
-    app.listen(PORT, "0.0.0.0", () => {
-      console.log(
-        "DIAAY-MA est démarré sur le port " + PORT
-      );
-    });
-
-  } catch (error) {
-    console.error(
-      "Impossible de démarrer DIAAY-MA :",
-      error.message
-    );
-
-    process.exit(1);
-  }
-}
-
-demarrerServeur();
