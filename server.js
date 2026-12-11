@@ -608,14 +608,48 @@ app.get("/api/categories", async (req, res) => {
 app.get("/api/products", async (req, res) => {
   try {
     const result = await pool.query(
-      `SELECT id, nom, description, prix, categorie, telephone_vendeur,
-              image_url, image_urls, utilisateur_id, created_at
-       FROM produits ORDER BY created_at DESC`
+      `SELECT p.id, p.nom, p.description, p.prix, p.categorie, p.telephone_vendeur,
+              p.image_url, p.image_urls, p.utilisateur_id, p.created_at,
+              COALESCE(ROUND(AVG(a.note)::numeric, 1), 0) AS vendeur_note_moyenne,
+              COUNT(a.id)::int AS vendeur_nombre_avis
+       FROM produits p
+       LEFT JOIN avis_vendeurs a ON a.vendeur_id = p.utilisateur_id
+       GROUP BY p.id
+       ORDER BY p.created_at DESC`
     );
     return res.json(result.rows);
   } catch (error) {
     console.error("Erreur produits :", error.message);
     return res.status(500).json({ error: "Impossible de charger les annonces." });
+  }
+});
+
+// Consultation publique de la réputation d'un vendeur depuis une annonce.
+app.get("/api/sellers/:id/reviews", async (req, res) => {
+  const sellerId = nombreValide(req.params.id);
+  if (!sellerId) return res.status(400).json({ error: "Identifiant vendeur invalide." });
+  try {
+    const seller = await pool.query(
+      `SELECT id, nom FROM utilisateurs WHERE id = $1 AND role = 'vendeur'`,
+      [sellerId]
+    );
+    if (!seller.rows.length) return res.status(404).json({ error: "Vendeur introuvable." });
+    const summary = await pool.query(
+      `SELECT COALESCE(ROUND(AVG(note)::numeric, 1), 0) AS moyenne, COUNT(*)::int AS nombre
+       FROM avis_vendeurs WHERE vendeur_id = $1`,
+      [sellerId]
+    );
+    const reviews = await pool.query(
+      `SELECT a.note, a.commentaire, a.created_at, 'Acheteur' AS acheteur_nom
+       FROM avis_vendeurs a
+       WHERE a.vendeur_id = $1
+       ORDER BY a.created_at DESC LIMIT 30`,
+      [sellerId]
+    );
+    return res.json({ vendeur: seller.rows[0], moyenne: Number(summary.rows[0].moyenne), nombre: summary.rows[0].nombre, avis: reviews.rows });
+  } catch (error) {
+    console.error("Erreur consultation publique des avis :", error.message);
+    return res.status(500).json({ error: "Impossible de charger les avis de ce vendeur." });
   }
 });
 
