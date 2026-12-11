@@ -272,14 +272,14 @@ async function authentifier(req, res, next) {
 
 function vendeurSeulement(req, res, next) {
   if (!req.utilisateur || req.utilisateur.role !== "vendeur") {
-    return res.status(403).json({ error: "Seuls les vendeurs peuvent publier une annonce." });
+    return res.status(403).json({ error: "Action réservée aux vendeurs." });
   }
   return next();
 }
 
 function acheteurSeulement(req, res, next) {
   if (!req.utilisateur || req.utilisateur.role !== "acheteur") {
-    return res.status(403).json({ error: "Seuls les acheteurs peuvent effectuer cette action." });
+    return res.status(403).json({ error: "Action réservée aux acheteurs." });
   }
   return next();
 }
@@ -1442,6 +1442,9 @@ app.post("/api/orders", authentifier, acheteurSeulement, async (req, res) => {
 app.get("/api/orders", authentifier, async (req, res) => {
   try {
     let result;
+    if (!["acheteur", "vendeur"].includes(req.utilisateur.role)) {
+      return res.status(403).json({ error: "Type de compte non autorisé." });
+    }
     if (req.utilisateur.role === "vendeur") {
       result = await pool.query(
         `SELECT c.*, u.nom AS acheteur_compte_nom
@@ -1474,23 +1477,45 @@ app.patch("/api/orders/:id/status", authentifier, vendeurSeulement, async (req, 
   if (!orderId) return res.status(400).json({ error: "Identifiant de commande invalide." });
   if (!statutsAutorises.includes(statut)) return res.status(400).json({ error: "Statut de commande invalide." });
 
+  const client = await pool.connect();
   try {
-    const result = await pool.query(
+    await client.query("BEGIN");
+    const commande = await client.query(
+      `SELECT id, statut FROM commandes
+       WHERE id = $1 AND vendeur_id = $2 FOR UPDATE`,
+      [orderId, req.utilisateur.id]
+    );
+    if (!commande.rows.length) {
+      await client.query("ROLLBACK");
+      return res.status(404).json({ error: "Commande introuvable ou accès refusé." });
+    }
+
+    const statutActuel = commande.rows[0].statut;
+    const transitions = {
+      en_attente: ["confirmee", "annulee"],
+      confirmee: ["livree", "annulee"],
+      livree: [],
+      annulee: []
+    };
+    if (!transitions[statutActuel]?.includes(statut)) {
+      await client.query("ROLLBACK");
+      return res.status(409).json({ error: "Cette transition de statut n'est pas autorisée." });
+    }
+
+    const result = await client.query(
       `UPDATE commandes SET statut = $1, updated_at = CURRENT_TIMESTAMP
        WHERE id = $2 AND vendeur_id = $3
-         AND (
-           ($1 = 'confirmee' AND statut = 'en_attente')
-           OR ($1 = 'livree' AND statut = 'confirmee')
-           OR ($1 = 'annulee' AND statut IN ('en_attente', 'confirmee'))
-         )
        RETURNING *`,
       [statut, orderId, req.utilisateur.id]
     );
-    if (!result.rows.length) return res.status(404).json({ error: "Commande introuvable ou déjà annulée." });
+    await client.query("COMMIT");
     return res.json({ message: "Statut de la commande mis à jour.", commande: result.rows[0] });
   } catch (error) {
+    await client.query("ROLLBACK").catch(() => {});
     console.error("Erreur statut commande :", error.message);
     return res.status(500).json({ error: "Impossible de modifier cette commande." });
+  } finally {
+    client.release();
   }
 });
 
