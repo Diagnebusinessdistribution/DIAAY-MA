@@ -38,10 +38,13 @@ main{max-width:1200px;margin:25px auto;padding:0 20px}
 .category .emoji{font-size:30px}.category p{margin:9px 0 0;font-size:12px;font-weight:bold}
 .products{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
 .product{background:white;border:1px solid var(--border);border-radius:13px;overflow:hidden;min-width:0}
-.product-picture{height:165px;background:var(--light);display:flex;align-items:center;justify-content:center;font-size:65px;overflow:hidden}
-.product-picture img{width:100%;height:100%;object-fit:cover}
-.product-info{padding:13px}.product-info h3{font-size:14px;margin:0 0 8px;overflow-wrap:anywhere}
-.price{font-weight:900;color:var(--blue);font-size:17px}.product-info p{font-size:12px;color:var(--muted);line-height:1.45;overflow-wrap:anywhere}
+.product-picture{height:220px;background:#eef4fb;display:flex;flex-direction:column;align-items:stretch;justify-content:center;font-size:65px;overflow:hidden}
+.product-picture .product-main-image{width:100%;height:100%;min-height:0;object-fit:contain;background:#f3f7fc}
+.product-thumbnails{display:flex;gap:7px;padding:7px;background:#fff;overflow-x:auto}
+.product-thumbnails img{width:58px;height:48px;object-fit:cover;border:2px solid transparent;border-radius:7px;flex:0 0 auto;cursor:pointer}
+.product-thumbnails img.active{border-color:var(--blue)}
+.product-info{padding:15px}.product-info h3{font-size:17px;margin:0 0 8px;overflow-wrap:anywhere}
+.price{font-weight:900;color:var(--blue);font-size:17px}.product-info p{font-size:13px;color:var(--muted);line-height:1.5;overflow-wrap:anywhere}.product-info>p:not(.product-meta){display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .product-meta{font-size:11px;color:var(--muted);margin:8px 0}
 .product-info button{width:100%;margin-top:7px}
 .notice{background:#fff7df;color:#805c08;border-radius:10px;padding:12px;font-size:12px;margin-top:15px}
@@ -88,17 +91,20 @@ footer p{font-size:12px;color:#d1e2f5}footer a{color:white;text-decoration:none;
 .admin-report-actions button{flex:1;min-width:130px}
 @media(max-width:420px){.account-tools{grid-template-columns:1fr}}
 @media(max-width:750px){
+.topbar{display:none}
+header nav{display:none}
 .header{flex-wrap:wrap}.logo{font-size:24px}.search{order:3;max-width:none;flex-basis:100%}
 .header-actions .btn{padding:9px;font-size:11px}.nav{gap:18px}main{padding:0 13px;margin-top:15px}
 .hero{padding:27px 20px}.hero h1{font-size:27px}.hero-icon{font-size:60px}
 .categories{grid-template-columns:repeat(3,1fr);gap:9px}.category{padding:13px 5px}.category p{font-size:10px}
-.products{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.product-picture{height:125px}
-.product-info{padding:10px}.product-info h3{font-size:12px}.price{font-size:15px}
+.products{grid-template-columns:minmax(0,1fr);gap:15px}.product-picture{height:235px}
+.product-info{padding:15px}.product-info h3{font-size:17px}.price{font-size:19px}
 .seller-banner{align-items:flex-start;flex-direction:column}
-.mobile-nav{display:flex;position:sticky;bottom:0;background:white;border-top:1px solid var(--border);justify-content:space-around;padding:11px 4px;z-index:20}
-.mobile-nav a{text-decoration:none;color:var(--dark);font-size:11px;text-align:center}
+.mobile-nav{display:flex;position:fixed;left:0;right:0;bottom:0;background:white;border-top:1px solid var(--border);justify-content:space-around;padding:9px 4px calc(9px + env(safe-area-inset-bottom));z-index:40;box-shadow:0 -3px 12px #102b4810}
+.mobile-nav a{text-decoration:none;color:var(--dark);font-size:11px;text-align:center;flex:1;line-height:1.35}.mobile-nav a:active{color:var(--blue)}
+body{padding-bottom:78px}.header{padding:13px 14px;gap:10px}.header-actions{gap:6px}.header-actions .btn{padding:9px 10px;font-size:12px}.search input{min-width:0;font-size:15px}
 }
-@media(max-width:420px){.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.hero-icon{display:none}.my-product-card{align-items:flex-start}.my-product-card img,.my-product-picture-placeholder{width:62px;height:62px}}
+@media(max-width:420px){.product-picture{height:215px}.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.hero-icon{display:none}.my-product-card{align-items:flex-start}.my-product-card img,.my-product-picture-placeholder{width:62px;height:62px}}
 </style>
 </head>
 <body>
@@ -349,14 +355,25 @@ const picture=document.createElement("div");picture.className="product-picture";
 const productImages=Array.isArray(product.image_urls)?product.image_urls.map(safeImageUrl).filter(Boolean):[];
 if(!productImages.length){const firstImage=safeImageUrl(product.image_url);if(firstImage)productImages.push(firstImage);}
 if(productImages.length){
-  picture.style.display="grid";
-  picture.style.gridTemplateColumns=productImages.length>1?"repeat("+Math.min(productImages.length,3)+",minmax(0,1fr))":"1fr";
-  productImages.slice(0,3).forEach((url,index)=>{
-    const img=document.createElement("img");img.src=url;img.alt=(product.nom||"Produit")+" — photo "+(index+1);img.loading="lazy";
-    img.style.cssText="width:100%;height:165px;min-width:0;object-fit:cover";
-    img.onerror=()=>img.remove();
-    picture.appendChild(img);
-  });
+  const mainImage=document.createElement("img");
+  mainImage.className="product-main-image";mainImage.src=productImages[0];
+  mainImage.alt=(product.nom||"Produit")+" — photo principale";mainImage.loading="lazy";
+  mainImage.onerror=()=>{mainImage.style.display="none";};
+  picture.appendChild(mainImage);
+  if(productImages.length>1){
+    const thumbnails=document.createElement("div");thumbnails.className="product-thumbnails";
+    productImages.slice(0,3).forEach((url,index)=>{
+      const thumb=document.createElement("img");thumb.src=url;thumb.alt="Voir la photo "+(index+1);thumb.loading="lazy";
+      if(index===0)thumb.classList.add("active");
+      thumb.addEventListener("click",()=>{
+        mainImage.src=url;
+        thumbnails.querySelectorAll("img").forEach(item=>item.classList.remove("active"));
+        thumb.classList.add("active");
+      });
+      thumbnails.appendChild(thumb);
+    });
+    picture.appendChild(thumbnails);
+  }
 }else picture.textContent="📦";
 const info=document.createElement("div");info.className="product-info";
 const name=document.createElement("h3");name.textContent=product.nom||"Produit";
