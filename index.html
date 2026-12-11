@@ -245,6 +245,7 @@ footer p{font-size:12px;color:#d1e2f5}footer a{color:white;text-decoration:none;
 </div>
 <div class="account-tools">
 <button class="btn btn-light" type="button" onclick="openMyOrders()">🧾 Mes commandes</button>
+<button class="btn btn-light" id="sellerReviewsButton" type="button" onclick="openSellerReviews()" style="display:none">⭐ Mes avis clients</button>
 <button class="btn btn-light" id="deliveryFeesButton" type="button" onclick="openDeliveryFees()" style="display:none">🚚 Mes tarifs de livraison</button>
 </div>
 <div id="deliveryFeesPanel" class="my-products-panel">
@@ -262,6 +263,11 @@ footer p{font-size:12px;color:#d1e2f5}footer a{color:white;text-decoration:none;
 <h3 style="color:var(--dark)">Mes commandes</h3>
 <div id="ordersStatus" class="status-message">Chargement des commandes...</div>
 <div id="ordersList"></div>
+</div>
+<div id="sellerReviewsPanel" class="my-products-panel">
+<h3 style="color:var(--dark)">⭐ Mes avis clients</h3>
+<p id="sellerReviewsSummary" class="status-message">Chargement des avis...</p>
+<div id="sellerReviewsList"></div>
 </div>
 <button class="btn btn-light" type="button" onclick="logoutAccount()" style="width:100%;margin-top:12px">Se déconnecter</button>
 </div>
@@ -633,6 +639,7 @@ const role=currentAccount.role==="vendeur"?"Vendeur":"Acheteur";
 document.getElementById("accountUserDetails").textContent=role+" • "+(currentAccount.telephone||"");
 document.getElementById("myProductsButton").style.display=currentAccount.role==="vendeur"?"block":"none";
 document.getElementById("deliveryFeesButton").style.display=currentAccount.role==="vendeur"?"block":"none";
+document.getElementById("sellerReviewsButton").style.display=currentAccount.role==="vendeur"?"block":"none";
 }else{
 document.getElementById("myProductsPanel").style.display="none";
 }
@@ -651,6 +658,7 @@ localStorage.removeItem(TOKEN_KEY);localStorage.removeItem(USER_KEY);
 currentAccount=null;
 document.getElementById("myProductsList").replaceChildren();
 document.getElementById("myProductsPanel").style.display="none";
+document.getElementById("sellerReviewsPanel").style.display="none";
 updateAccountDisplay();showAccountTab("login");
 }
 
@@ -843,6 +851,7 @@ async function openDeliveryFees() {
   if (!currentAccount || currentAccount.role !== "vendeur") return;
   document.getElementById("myProductsPanel").style.display = "none";
   document.getElementById("ordersPanel").style.display = "none";
+  document.getElementById("sellerReviewsPanel").style.display = "none";
   const panel = document.getElementById("deliveryFeesPanel");
   panel.style.display = "block";
   try {
@@ -890,8 +899,41 @@ document.getElementById("deliveryFeesForm").addEventListener("submit", async eve
 function openMyOrders() {
   document.getElementById("myProductsPanel").style.display = "none";
   document.getElementById("deliveryFeesPanel").style.display = "none";
+  document.getElementById("sellerReviewsPanel").style.display = "none";
   document.getElementById("ordersPanel").style.display = "block";
   loadMyOrders();
+}
+
+async function openSellerReviews() {
+  if (!currentAccount || currentAccount.role !== "vendeur") return;
+  document.getElementById("myProductsPanel").style.display = "none";
+  document.getElementById("deliveryFeesPanel").style.display = "none";
+  document.getElementById("ordersPanel").style.display = "none";
+  document.getElementById("sellerReviewsPanel").style.display = "block";
+  await loadSellerReviews();
+}
+
+async function loadSellerReviews() {
+  const summary = document.getElementById("sellerReviewsSummary");
+  const list = document.getElementById("sellerReviewsList");
+  summary.textContent = "Chargement des avis...";
+  list.replaceChildren();
+  try {
+    const data = await apiWithToken("/api/seller/reviews");
+    summary.textContent = data.nombre
+      ? "Note moyenne : " + Number(data.moyenne).toFixed(1) + " / 5 ⭐ — " + data.nombre + " avis"
+      : "Tu n'as pas encore reçu d'avis client.";
+    (data.avis || []).forEach(avis => {
+      const card = document.createElement("div");
+      card.className = "order-card";
+      const title = document.createElement("strong");
+      title.textContent = "⭐ ".repeat(Number(avis.note)) + " — " + (avis.acheteur_nom || "Acheteur");
+      const comment = document.createElement("p");
+      comment.textContent = avis.commentaire || "Aucun commentaire.";
+      card.append(title, comment);
+      list.append(card);
+    });
+  } catch (error) { summary.textContent = error.message || "Impossible de charger les avis."; }
 }
 
 async function loadMyOrders() {
@@ -944,12 +986,54 @@ async function loadMyOrders() {
         cancel.textContent = "Annuler ma commande";
         cancel.addEventListener("click", () => cancelMyOrder(order.id));
         card.append(cancel);
+      } else if (order.statut === "livree") {
+        if (order.avis_note) {
+          const review = document.createElement("p");
+          review.textContent = "Ton avis : " + "⭐".repeat(Number(order.avis_note)) + (order.avis_commentaire ? " — " + order.avis_commentaire : "");
+          card.append(review);
+        } else {
+          const reviewForm = document.createElement("div");
+          reviewForm.style.marginTop = "12px";
+          const label = document.createElement("label");
+          label.textContent = "Note le vendeur";
+          const select = document.createElement("select");
+          select.style.cssText = "display:block;width:100%;padding:11px;margin:7px 0;border:1px solid #ccd4df;border-radius:8px";
+          [5,4,3,2,1].forEach(value => {
+            const option = document.createElement("option");
+            option.value = String(value);
+            option.textContent = value + " étoile" + (value > 1 ? "s" : "");
+            select.append(option);
+          });
+          const textarea = document.createElement("textarea");
+          textarea.maxLength = 1000;
+          textarea.placeholder = "Ton commentaire (facultatif)";
+          textarea.style.cssText = "display:block;width:100%;min-height:75px;padding:10px;margin:7px 0;border:1px solid #ccd4df;border-radius:8px;box-sizing:border-box";
+          const submit = document.createElement("button");
+          submit.className = "btn btn-blue";
+          submit.textContent = "Envoyer mon avis";
+          submit.addEventListener("click", () => submitOrderReview(order.id, Number(select.value), textarea.value, submit));
+          reviewForm.append(label, select, textarea, submit);
+          card.append(reviewForm);
+        }
       }
       list.append(card);
     });
   } catch (error) {
     status.textContent = error.message || "Impossible de charger les commandes.";
   }
+}
+
+async function submitOrderReview(id, note, commentaire, button) {
+  if (!confirm("Envoyer cette note et ce commentaire au vendeur ?")) return;
+  button.disabled = true;
+  try {
+    await apiWithToken("/api/orders/" + encodeURIComponent(id) + "/review", {
+      method: "POST", body: JSON.stringify({ note, commentaire })
+    });
+    alert("Merci ! Ton avis a été enregistré.");
+    await loadMyOrders();
+  } catch (error) { alert(error.message || "Impossible d'envoyer ton avis."); }
+  finally { button.disabled = false; }
 }
 
 async function updateOrderStatus(id, statut) {
