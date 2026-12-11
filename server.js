@@ -1562,9 +1562,28 @@ app.post("/api/orders", authentifier, acheteurSeulement, async (req, res) => {
        frais, total, adresse, telephoneAcheteur, nomAcheteur]
     );
 
+    // Créer l'alerte vendeur sur la même connexion que la commande.
+    // Le SAVEPOINT permet de conserver la commande même si l'alerte échoue.
+    await client.query("SAVEPOINT notification_commande");
+    try {
+      const notificationResult = await client.query(
+        `INSERT INTO notifications (utilisateur_id, type, titre, contenu, lien)
+         VALUES ($1, $2, $3, $4, $5)
+         RETURNING id`,
+        [vendeurId, "commande", "Nouvelle commande",
+         (nomAcheteur || "Un acheteur") + " a commandé « " + produit.nom + " ». Total : " + total + " FCFA.",
+         "#account"]
+      );
+      await client.query("RELEASE SAVEPOINT notification_commande");
+      console.log("Notification nouvelle commande créée :", notificationResult.rows[0].id,
+        "pour vendeur", vendeurId, "commande", commandeResult.rows[0].id);
+    } catch (notificationError) {
+      await client.query("ROLLBACK TO SAVEPOINT notification_commande");
+      await client.query("RELEASE SAVEPOINT notification_commande");
+      console.error("ÉCHEC notification nouvelle commande — vendeur:", vendeurId,
+        "commande:", commandeResult.rows[0].id, "—", notificationError.message);
+    }
     await client.query("COMMIT");
-    await creerNotification(vendeurId, "commande", "Nouvelle commande",
-      (nomAcheteur || "Un acheteur") + " a commandé « " + produit.nom + " ». Total : " + total + " FCFA.", "#account");
     return res.status(201).json({
       message: "Commande enregistrée. Paiement en espèces à la livraison.",
       commande: commandeResult.rows[0]
