@@ -89,6 +89,19 @@ footer p{font-size:12px;color:#d1e2f5}footer a{color:white;text-decoration:none;
 .admin-report p{font-size:12px;line-height:1.5;color:#526b85;overflow-wrap:anywhere}
 .admin-report-actions{display:flex;gap:8px;flex-wrap:wrap}
 .admin-report-actions button{flex:1;min-width:130px}
+
+.messaging-panel{display:none;margin-top:18px}
+.conversation-card{background:#f8fbff;border:1px solid var(--border);border-radius:11px;padding:12px;margin:9px 0;cursor:pointer}
+.conversation-card:active{background:var(--light)}
+.conversation-card p{font-size:12px;color:var(--muted);margin:6px 0;overflow-wrap:anywhere}
+.chat-window{border:1px solid var(--border);border-radius:12px;padding:10px;margin-top:12px;background:#f8fbff}
+.chat-messages{display:flex;flex-direction:column;gap:9px;max-height:330px;overflow-y:auto;padding:4px}
+.chat-bubble{max-width:88%;padding:10px 12px;border-radius:12px;background:white;border:1px solid var(--border);font-size:13px;line-height:1.45;overflow-wrap:anywhere;white-space:pre-wrap}
+.chat-bubble.mine{align-self:flex-end;background:#e7f2ff;border-color:#c8e0ff}
+.chat-bubble small{display:block;color:var(--muted);font-size:10px;margin-top:5px}
+.chat-compose{display:flex;gap:8px;margin-top:10px;align-items:flex-end}
+.chat-compose textarea{flex:1;min-width:0;min-height:48px;max-height:110px;resize:vertical;border:1px solid var(--border);border-radius:9px;padding:10px}
+.chat-compose button{min-height:46px}
 @media(max-width:420px){.account-tools{grid-template-columns:1fr}}
 @media(max-width:750px){
 .topbar{display:none}
@@ -256,6 +269,7 @@ body{padding-bottom:78px}.header{padding:13px 14px;gap:10px}.header-actions{gap:
 <div id="myProductsList" style="display:grid;gap:12px"></div>
 </div>
 <div class="account-tools">
+<button class="btn btn-light" type="button" onclick="openMessages()">💬 Ma messagerie</button>
 <button class="btn btn-light" type="button" onclick="openMyOrders()">🧾 Mes commandes</button>
 <button class="btn btn-light" id="sellerReviewsButton" type="button" onclick="openSellerReviews()" style="display:none">⭐ Mes avis clients</button>
 <button class="btn btn-light" id="deliveryFeesButton" type="button" onclick="openDeliveryFees()" style="display:none">🚚 Mes tarifs de livraison</button>
@@ -280,6 +294,25 @@ body{padding-bottom:78px}.header{padding:13px 14px;gap:10px}.header-actions{gap:
 <h3 style="color:var(--dark)">⭐ Mes avis clients</h3>
 <p id="sellerReviewsSummary" class="status-message">Chargement des avis...</p>
 <div id="sellerReviewsList"></div>
+</div>
+<div id="messagesPanel" class="messaging-panel">
+<h3 style="color:var(--dark)">💬 Ma messagerie</h3>
+<p class="form-help">Échange en privé avec les acheteurs et les vendeurs au sujet des annonces.</p>
+<div style="display:flex;justify-content:flex-end;margin-bottom:10px"><button class="btn btn-light" type="button" onclick="loadConversations()">Actualiser</button></div>
+<div id="conversationsStatus" class="status-message">Chargement des conversations...</div>
+<div id="conversationsList"></div>
+<div id="chatWindow" class="chat-window" style="display:none">
+<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px">
+<strong id="chatTitle">Conversation</strong>
+<button class="btn btn-light" type="button" onclick="closeChatWindow()">Fermer</button>
+</div>
+<div id="chatMessages" class="chat-messages"></div>
+<form id="chatForm" class="chat-compose">
+<textarea id="chatInput" maxlength="3000" required placeholder="Écris ton message..."></textarea>
+<button class="btn btn-blue" id="chatSendButton" type="submit">Envoyer</button>
+</form>
+<div id="chatError" class="form-error" role="alert"></div>
+</div>
 </div>
 <div id="notificationsPanel" class="my-products-panel" style="display:none">
 <h3 style="color:var(--dark)">🔔 Mes notifications</h3>
@@ -385,13 +418,15 @@ const ratingCount=Number(product.vendeur_nombre_avis)||0;
 reputation.textContent=ratingCount ? "⭐ "+Number(product.vendeur_note_moyenne).toFixed(1)+"/5 • "+ratingCount+" avis vendeur" : "⭐ Nouveau vendeur • Aucun avis";
 const reviewsButton=document.createElement("button");reviewsButton.className="btn btn-light";reviewsButton.type="button";reviewsButton.textContent="Voir les avis du vendeur";
 reviewsButton.addEventListener("click",()=>openPublicSellerReviews(product.utilisateur_id));
-const contact=document.createElement("button");contact.className="btn btn-blue";contact.type="button";contact.textContent="Contacter le vendeur";
+const privateMessage=document.createElement("button");privateMessage.className="btn btn-blue";privateMessage.type="button";privateMessage.textContent="💬 Envoyer un message privé";
+privateMessage.addEventListener("click",()=>startProductConversation(product));
+const contact=document.createElement("button");contact.className="btn btn-light";contact.type="button";contact.textContent="Contacter sur WhatsApp";
 contact.addEventListener("click",()=>contactSeller(product.telephone_vendeur,product.nom));
 const reportButton=document.createElement("button");reportButton.className="btn btn-light";reportButton.type="button";reportButton.textContent="Signaler cette annonce";
 reportButton.addEventListener("click",()=>reportProduct(product));
 const orderButton=document.createElement("button");orderButton.className="btn btn-light";orderButton.type="button";orderButton.textContent="Commander • Paiement à la livraison";
 orderButton.addEventListener("click",()=>openOrderModal(product));
-info.append(name,price,description,meta,reputation,reviewsButton,contact,orderButton,reportButton);card.append(picture,info);list.appendChild(card);
+info.append(name,price,description,meta,reputation,reviewsButton,privateMessage,contact,orderButton,reportButton);card.append(picture,info);list.appendChild(card);
 });
 }
 
@@ -592,6 +627,7 @@ button.textContent="Publier le produit";
 
 /* GESTION DES ANNONCES DU VENDEUR */
 async function openMyProducts(){
+hideAccountPanels("myProductsPanel");
 if(!getToken()){
 alert("Connecte-toi pour consulter tes annonces.");
 openAccountModal();
@@ -785,6 +821,9 @@ document.getElementById("myProductsList").replaceChildren();
 document.getElementById("myProductsPanel").style.display="none";
 document.getElementById("sellerReviewsPanel").style.display="none";
 document.getElementById("notificationsPanel").style.display="none";
+document.getElementById("messagesPanel").style.display="none";
+document.getElementById("chatWindow").style.display="none";
+activeConversationId=null;
 document.getElementById("adminButton").style.display="none";
 document.getElementById("adminPanel").style.display="none";
 updateAccountDisplay();showAccountTab("login");
@@ -801,7 +840,8 @@ async function checkAdminAccess(){
 
 function openAdminPanel(){
   if(!currentAccount){openAccountModal();return;}
-  ["myProductsPanel","deliveryFeesPanel","ordersPanel","sellerReviewsPanel","notificationsPanel"].forEach(id=>{
+  hideAccountPanels("adminPanel");
+  ["myProductsPanel","deliveryFeesPanel","ordersPanel","sellerReviewsPanel","notificationsPanel","messagesPanel"].forEach(id=>{
     const el=document.getElementById(id);if(el)el.style.display="none";
   });
   document.getElementById("adminPanel").style.display="block";
@@ -933,6 +973,168 @@ if(event.target.id==="accountModal")closeAccountModal();
 });
 
 // =====================================
+// MESSAGERIE PRIVÉE ACHETEUR / VENDEUR
+// =====================================
+let activeConversationId = null;
+let activeConversationProduct = null;
+
+function hideAccountPanels(exceptId = "") {
+  ["myProductsPanel","deliveryFeesPanel","ordersPanel","sellerReviewsPanel","notificationsPanel","messagesPanel","adminPanel"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el && id !== exceptId) el.style.display = "none";
+  });
+}
+
+async function startProductConversation(product) {
+  if (!currentAccount) {
+    alert("Connecte-toi ou crée un compte pour écrire au vendeur.");
+    openAccountModal();
+    showAccountTab("login");
+    return;
+  }
+  if (currentAccount.role !== "acheteur") {
+    alert("La messagerie depuis une annonce est réservée aux comptes acheteurs. Tu peux répondre aux acheteurs depuis ta messagerie.");
+    openMessages();
+    return;
+  }
+  if (Number(product.utilisateur_id) === Number(currentAccount.id)) {
+    alert("Tu ne peux pas t'envoyer un message à propos de ta propre annonce.");
+    return;
+  }
+  const contenu = prompt("Écris ton premier message au vendeur de « " + (product.nom || "cette annonce") + " » :", "Bonjour, votre annonce m'intéresse. Le produit est-il toujours disponible ?");
+  if (contenu === null) return;
+  if (!contenu.trim()) { alert("Écris un message avant de l'envoyer."); return; }
+  try {
+    const result = await apiWithToken("/api/products/" + encodeURIComponent(product.id) + "/messages", {
+      method: "POST", body: JSON.stringify({ contenu: contenu.trim() })
+    });
+    openAccountModal();
+    await openMessages();
+    if (result.conversation_id) await openConversation(result.conversation_id);
+    alert(result.message || "Ton message a été envoyé au vendeur.");
+  } catch (error) {
+    alert(error.message || "Impossible d'envoyer ton message.");
+  }
+}
+
+async function openMessages() {
+  if (!currentAccount) { openAccountModal(); return; }
+  openAccountModal();
+  hideAccountPanels("messagesPanel");
+  document.getElementById("messagesPanel").style.display = "block";
+  document.getElementById("chatWindow").style.display = "none";
+  await loadConversations();
+}
+
+async function loadConversations() {
+  const status = document.getElementById("conversationsStatus");
+  const list = document.getElementById("conversationsList");
+  status.style.display = "block";
+  status.textContent = "Chargement de tes conversations...";
+  list.replaceChildren();
+  try {
+    const data = await apiWithToken("/api/conversations");
+    const conversations = Array.isArray(data.conversations) ? data.conversations : [];
+    status.style.display = conversations.length ? "none" : "block";
+    if (!conversations.length) status.textContent = "Aucune conversation pour le moment. Depuis une annonce, appuie sur « Envoyer un message privé ».";
+    conversations.forEach(conversation => {
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = "conversation-card";
+      card.style.width = "100%";
+      card.style.textAlign = "left";
+      const title = document.createElement("strong");
+      title.textContent = (conversation.produit_nom || "Annonce") + " — " + (conversation.autre_nom || "Utilisateur");
+      const preview = document.createElement("p");
+      preview.textContent = conversation.dernier_message || "Aucun message";
+      const meta = document.createElement("small");
+      meta.style.color = "var(--muted)";
+      const unread = Number(conversation.non_lus || 0);
+      meta.textContent = (conversation.date_dernier_message ? new Date(conversation.date_dernier_message).toLocaleString("fr-FR") : "Conversation créée") + (unread ? " • " + unread + " message(s) non lu(s)" : "");
+      if (unread) card.style.borderLeft = "4px solid var(--blue)";
+      card.append(title, preview, meta);
+      card.addEventListener("click", () => openConversation(conversation.id));
+      list.append(card);
+    });
+  } catch (error) {
+    status.textContent = error.message || "Impossible de charger tes conversations.";
+  }
+}
+
+async function openConversation(conversationId) {
+  const id = Number(conversationId);
+  if (!Number.isInteger(id) || id <= 0) return;
+  const chat = document.getElementById("chatMessages");
+  const title = document.getElementById("chatTitle");
+  const error = document.getElementById("chatError");
+  error.style.display = "none";
+  chat.replaceChildren();
+  title.textContent = "Chargement de la conversation...";
+  document.getElementById("chatWindow").style.display = "block";
+  activeConversationId = id;
+  try {
+    const data = await apiWithToken("/api/conversations/" + encodeURIComponent(id) + "/messages");
+    const conversation = data.conversation || {};
+    activeConversationProduct = conversation.produit_nom || "Annonce";
+    title.textContent = activeConversationProduct;
+    const messages = Array.isArray(data.messages) ? data.messages : [];
+    if (!messages.length) {
+      const empty = document.createElement("p");
+      empty.className = "form-help";
+      empty.textContent = "Aucun message dans cette conversation.";
+      chat.append(empty);
+    }
+    messages.forEach(message => {
+      const bubble = document.createElement("div");
+      bubble.className = "chat-bubble" + (Number(message.expediteur_id) === Number(currentAccount.id) ? " mine" : "");
+      const content = document.createElement("div");
+      content.textContent = message.contenu || "";
+      const stamp = document.createElement("small");
+      stamp.textContent = (message.expediteur_nom || "Utilisateur") + " • " + (message.created_at ? new Date(message.created_at).toLocaleString("fr-FR") : "");
+      bubble.append(content, stamp);
+      chat.append(bubble);
+    });
+    chat.scrollTop = chat.scrollHeight;
+    await loadConversations();
+  } catch (err) {
+    title.textContent = "Conversation";
+    error.textContent = err.message || "Impossible de charger cette conversation.";
+    error.style.display = "block";
+  }
+}
+
+function closeChatWindow() {
+  activeConversationId = null;
+  document.getElementById("chatWindow").style.display = "none";
+}
+
+document.getElementById("chatForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  if (!activeConversationId) return;
+  const input = document.getElementById("chatInput");
+  const button = document.getElementById("chatSendButton");
+  const error = document.getElementById("chatError");
+  const contenu = input.value.trim();
+  error.style.display = "none";
+  if (!contenu) { error.textContent = "Écris un message avant de l'envoyer."; error.style.display = "block"; return; }
+  button.disabled = true;
+  button.textContent = "Envoi...";
+  try {
+    await apiWithToken("/api/conversations/" + encodeURIComponent(activeConversationId) + "/messages", {
+      method: "POST", body: JSON.stringify({ contenu })
+    });
+    input.value = "";
+    await openConversation(activeConversationId);
+  } catch (err) {
+    error.textContent = err.message || "Impossible d'envoyer le message.";
+    error.style.display = "block";
+  } finally {
+    button.disabled = false;
+    button.textContent = "Envoyer";
+  }
+});
+
+// =====================================
 // CENTRE DE NOTIFICATIONS
 // =====================================
 async function refreshNotificationBadge(){
@@ -949,7 +1151,7 @@ async function refreshNotificationBadge(){
 async function openNotifications(){
   if(!currentAccount){openAccountModal();return;}
   openAccountModal();
-  ["myProductsPanel","deliveryFeesPanel","ordersPanel","sellerReviewsPanel"].forEach(id=>{const el=document.getElementById(id);if(el)el.style.display="none";});
+  hideAccountPanels("notificationsPanel");
   document.getElementById("notificationsPanel").style.display="block";
   await loadNotifications();
 }
@@ -1086,6 +1288,7 @@ document.getElementById("orderModal").addEventListener("click", event => {
 
 async function openDeliveryFees() {
   if (!currentAccount || currentAccount.role !== "vendeur") return;
+  hideAccountPanels("deliveryFeesPanel");
   document.getElementById("myProductsPanel").style.display = "none";
   document.getElementById("ordersPanel").style.display = "none";
   document.getElementById("sellerReviewsPanel").style.display = "none";
@@ -1134,6 +1337,7 @@ document.getElementById("deliveryFeesForm").addEventListener("submit", async eve
 });
 
 function openMyOrders() {
+  hideAccountPanels("ordersPanel");
   document.getElementById("myProductsPanel").style.display = "none";
   document.getElementById("deliveryFeesPanel").style.display = "none";
   document.getElementById("sellerReviewsPanel").style.display = "none";
@@ -1143,6 +1347,7 @@ function openMyOrders() {
 
 async function openSellerReviews() {
   if (!currentAccount || currentAccount.role !== "vendeur") return;
+  hideAccountPanels("sellerReviewsPanel");
   document.getElementById("myProductsPanel").style.display = "none";
   document.getElementById("deliveryFeesPanel").style.display = "none";
   document.getElementById("ordersPanel").style.display = "none";
