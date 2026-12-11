@@ -64,6 +64,20 @@ function textePropre(value) {
   return String(value || "").trim();
 }
 
+async function creerNotification(utilisateurId, type, titre, contenu, lien = "#account") {
+  if (!utilisateurId) return;
+  try {
+    await pool.query(
+      `INSERT INTO notifications (utilisateur_id, type, titre, contenu, lien)
+       VALUES ($1, $2, $3, $4, $5)`,
+      [utilisateurId, type, titre, contenu || "", lien || "#account"]
+    );
+  } catch (error) {
+    // Une notification ne doit jamais empêcher une commande ou un message.
+    console.error("Erreur création notification :", error.message);
+  }
+}
+
 // =====================================
 // 5. INITIALISATION DE LA BASE
 // =====================================
@@ -243,6 +257,22 @@ async function initialiserBaseDeDonnees() {
     )
   `);
   await pool.query(`CREATE INDEX IF NOT EXISTS idx_avis_vendeurs_vendeur_date ON avis_vendeurs(vendeur_id, created_at DESC)`);
+
+  // Notifications persistantes par utilisateur. Migration additive : aucune donnée existante n'est supprimée.
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS notifications (
+      id SERIAL PRIMARY KEY,
+      utilisateur_id INTEGER NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE,
+      type VARCHAR(40) NOT NULL,
+      titre VARCHAR(180) NOT NULL,
+      contenu TEXT NOT NULL DEFAULT '',
+      lien VARCHAR(300) NOT NULL DEFAULT '#account',
+      lu_at TIMESTAMP NULL,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+  await pool.query(`CREATE INDEX IF NOT EXISTS idx_notifications_user_date ON notifications(utilisateur_id, created_at DESC)`);
+  await pool.query(`CREATE INDEX IF NOT EXISTS idx_notifications_user_unread ON notifications(utilisateur_id, lu_at)`);
 
   console.log("Base de données DIAAY-MA initialisée.");
 }
@@ -1013,6 +1043,60 @@ app.post("/api/products/:id/report", authentifier, async (req, res) => {
 });
 
 // =====================================
+// NOTIFICATIONS PERSONNELLES
+// =====================================
+app.get("/api/notifications", authentifier, async (req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT id, type, titre, contenu, lien, lu_at, created_at
+       FROM notifications WHERE utilisateur_id = $1
+       ORDER BY created_at DESC, id DESC LIMIT 50`,
+      [req.utilisateur.id]
+    );
+    const unread = await pool.query(
+      `SELECT COUNT(*)::int AS nombre FROM notifications
+       WHERE utilisateur_id = $1 AND lu_at IS NULL`,
+      [req.utilisateur.id]
+    );
+    return res.json({ notifications: result.rows, non_lues: unread.rows[0].nombre });
+  } catch (error) {
+    console.error("Erreur notifications :", error.message);
+    return res.status(500).json({ error: "Impossible de charger les notifications." });
+  }
+});
+
+app.patch("/api/notifications/:id/read", authentifier, async (req, res) => {
+  const id = nombreValide(req.params.id);
+  if (!id) return res.status(400).json({ error: "Notification invalide." });
+  try {
+    const result = await pool.query(
+      `UPDATE notifications SET lu_at = COALESCE(lu_at, NOW())
+       WHERE id = $1 AND utilisateur_id = $2 RETURNING id, lu_at`,
+      [id, req.utilisateur.id]
+    );
+    if (!result.rows.length) return res.status(404).json({ error: "Notification introuvable." });
+    return res.json({ message: "Notification marquée comme lue." });
+  } catch (error) {
+    console.error("Erreur lecture notification :", error.message);
+    return res.status(500).json({ error: "Impossible de mettre à jour cette notification." });
+  }
+});
+
+app.patch("/api/notifications/read-all", authentifier, async (req, res) => {
+  try {
+    const result = await pool.query(
+      `UPDATE notifications SET lu_at = NOW()
+       WHERE utilisateur_id = $1 AND lu_at IS NULL`,
+      [req.utilisateur.id]
+    );
+    return res.json({ message: "Toutes les notifications sont lues.", nombre: result.rowCount });
+  } catch (error) {
+    console.error("Erreur lecture notifications :", error.message);
+    return res.status(500).json({ error: "Impossible de mettre à jour les notifications." });
+  }
+});
+
+// =====================================
 // 18. MESSAGERIE PRIVÉE
 // =====================================
 
@@ -1088,6 +1172,8 @@ app.post("/api/products/:id/messages", authentifier, async (req, res) => {
       `UPDATE conversations SET updated_at = NOW() WHERE id = $1`,
       [conversationId]
     );
+    await creerNotification(vendeurId, "message", "Nouveau message",
+      (req.utilisateur.nom || "Un acheteur") + " t'a envoyé un message au sujet de « " + produit.rows[0].nom + " ».", "#account");
 
     return res.status(201).json({
       message: "Message envoyé.",
@@ -1215,7 +1301,7 @@ app.post("/api/conversations/:id/messages", authentifier, async (req, res) => {
     }
 
     const conversation = await pool.query(
-      `SELECT id FROM conversations
+      `SELECT id, acheteur_id, vendeur_id FROM conversations
        WHERE id = $1 AND (acheteur_id = $2 OR vendeur_id = $2)`,
       [conversationId, utilisateurId]
     );
@@ -1233,6 +1319,10 @@ app.post("/api/conversations/:id/messages", authentifier, async (req, res) => {
       `UPDATE conversations SET updated_at = NOW() WHERE id = $1`,
       [conversationId]
     );
+    const destinataireId = Number(conversation.rows[0].acheteur_id) === Number(utilisateurId)
+      ? conversation.rows[0].vendeur_id : conversation.rows[0].acheteur_id;
+    await creerNotification(destinataireId, "message", "Nouveau message",
+      (req.utilisateur.nom || "Un membre") + " t'a envoyé un nouveau message.", "#account");
 
     return res.status(201).json({
       message: "Réponse envoyée.",
@@ -1473,6 +1563,8 @@ app.post("/api/orders", authentifier, acheteurSeulement, async (req, res) => {
     );
 
     await client.query("COMMIT");
+    await creerNotification(vendeurId, "commande", "Nouvelle commande",
+      (nomAcheteur || "Un acheteur") + " a commandé « " + produit.nom + " ». Total : " + total + " FCFA.", "#account");
     return res.status(201).json({
       message: "Commande enregistrée. Paiement en espèces à la livraison.",
       commande: commandeResult.rows[0]
@@ -1585,7 +1677,7 @@ app.patch("/api/orders/:id/status", authentifier, vendeurSeulement, async (req, 
 
   try {
     const actuelle = await pool.query(
-      `SELECT id, statut FROM commandes WHERE id = $1 AND vendeur_id = $2`,
+      `SELECT id, statut, acheteur_id, produit_nom FROM commandes WHERE id = $1 AND vendeur_id = $2`,
       [orderId, req.utilisateur.id]
     );
     if (!actuelle.rows.length) {
@@ -1610,6 +1702,9 @@ app.patch("/api/orders/:id/status", authentifier, vendeurSeulement, async (req, 
     if (!result.rows.length) {
       return res.status(409).json({ error: "La commande a changé entre-temps. Actualise la page." });
     }
+    const statusLabels = { confirmee: "confirmée", livree: "livrée", annulee: "annulée" };
+    await creerNotification(actuelle.rows[0].acheteur_id, "commande", "Commande " + statusLabels[statut],
+      "Ta commande « " + actuelle.rows[0].produit_nom + " » a été " + statusLabels[statut] + ".", "#account");
     return res.json({ message: "Statut de la commande mis à jour.", commande: result.rows[0] });
   } catch (error) {
     console.error("Erreur statut commande :", error.message);
@@ -1629,6 +1724,8 @@ app.patch("/api/orders/:id/cancel", authentifier, acheteurSeulement, async (req,
       [orderId, req.utilisateur.id]
     );
     if (!result.rows.length) return res.status(409).json({ error: "Cette commande ne peut plus être annulée." });
+    await creerNotification(result.rows[0].vendeur_id, "commande", "Commande annulée",
+      "L'acheteur a annulé la commande « " + result.rows[0].produit_nom + " ».", "#account");
     return res.json({ message: "Commande annulée.", commande: result.rows[0] });
   } catch (error) {
     console.error("Erreur annulation commande :", error.message);
