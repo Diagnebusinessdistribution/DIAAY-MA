@@ -230,6 +230,20 @@ async function initialiserBaseDeDonnees() {
   await pool.query(`CREATE INDEX IF NOT EXISTS idx_commandes_acheteur_date ON commandes(acheteur_id, created_at DESC)`);
   await pool.query(`CREATE INDEX IF NOT EXISTS idx_commandes_vendeur_date ON commandes(vendeur_id, created_at DESC)`);
 
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS avis_vendeurs (
+      id SERIAL PRIMARY KEY,
+      commande_id INTEGER NOT NULL UNIQUE REFERENCES commandes(id) ON DELETE CASCADE,
+      acheteur_id INTEGER NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE,
+      vendeur_id INTEGER NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE,
+      note INTEGER NOT NULL CHECK (note BETWEEN 1 AND 5),
+      commentaire TEXT NOT NULL DEFAULT '',
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      CHECK (LENGTH(commentaire) <= 1000)
+    )
+  `);
+  await pool.query(`CREATE INDEX IF NOT EXISTS idx_avis_vendeurs_vendeur_date ON avis_vendeurs(vendeur_id, created_at DESC)`);
+
   console.log("Base de données DIAAY-MA initialisée.");
 }
 
@@ -1455,9 +1469,11 @@ app.get("/api/orders", authentifier, async (req, res) => {
       );
     } else {
       result = await pool.query(
-        `SELECT c.*, u.nom AS vendeur_nom, u.telephone AS vendeur_telephone
+        `SELECT c.*, u.nom AS vendeur_nom, u.telephone AS vendeur_telephone,
+                a.note AS avis_note, a.commentaire AS avis_commentaire
          FROM commandes c
          JOIN utilisateurs u ON u.id = c.vendeur_id
+         LEFT JOIN avis_vendeurs a ON a.commande_id = c.id
          WHERE c.acheteur_id = $1 ORDER BY c.created_at DESC`,
         [req.utilisateur.id]
       );
@@ -1466,6 +1482,62 @@ app.get("/api/orders", authentifier, async (req, res) => {
   } catch (error) {
     console.error("Erreur liste commandes :", error.message);
     return res.status(500).json({ error: "Impossible de charger les commandes." });
+  }
+});
+
+// Un acheteur peut noter le vendeur uniquement après livraison, une seule fois par commande.
+app.post("/api/orders/:id/review", authentifier, acheteurSeulement, async (req, res) => {
+  const orderId = nombreValide(req.params.id);
+  const note = Number(req.body.note);
+  const commentaire = textePropre(req.body.commentaire);
+  if (!orderId) return res.status(400).json({ error: "Identifiant de commande invalide." });
+  if (!Number.isInteger(note) || note < 1 || note > 5) {
+    return res.status(400).json({ error: "Choisis une note entre 1 et 5 étoiles." });
+  }
+  if (commentaire.length > 1000) {
+    return res.status(400).json({ error: "Le commentaire ne doit pas dépasser 1 000 caractères." });
+  }
+  try {
+    const commande = await pool.query(
+      `SELECT id, vendeur_id, statut FROM commandes WHERE id = $1 AND acheteur_id = $2`,
+      [orderId, req.utilisateur.id]
+    );
+    if (!commande.rows.length) return res.status(404).json({ error: "Commande introuvable." });
+    if (commande.rows[0].statut !== "livree") {
+      return res.status(409).json({ error: "Tu pourras noter le vendeur après la livraison." });
+    }
+    const result = await pool.query(
+      `INSERT INTO avis_vendeurs (commande_id, acheteur_id, vendeur_id, note, commentaire)
+       VALUES ($1, $2, $3, $4, $5) RETURNING id, note, commentaire, created_at`,
+      [orderId, req.utilisateur.id, commande.rows[0].vendeur_id, note, commentaire]
+    );
+    return res.status(201).json({ message: "Merci ! Ton avis a été enregistré.", avis: result.rows[0] });
+  } catch (error) {
+    if (error.code === "23505") return res.status(409).json({ error: "Tu as déjà laissé un avis pour cette commande." });
+    console.error("Erreur création avis vendeur :", error.message);
+    return res.status(500).json({ error: "Impossible d'enregistrer ton avis." });
+  }
+});
+
+// Le vendeur consulte les avis reçus et sa note moyenne.
+app.get("/api/seller/reviews", authentifier, vendeurSeulement, async (req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT a.id, a.note, a.commentaire, a.created_at, a.commande_id, u.nom AS acheteur_nom
+       FROM avis_vendeurs a
+       JOIN utilisateurs u ON u.id = a.acheteur_id
+       WHERE a.vendeur_id = $1 ORDER BY a.created_at DESC`,
+      [req.utilisateur.id]
+    );
+    const summary = await pool.query(
+      `SELECT COALESCE(ROUND(AVG(note)::numeric, 1), 0) AS moyenne, COUNT(*)::int AS nombre
+       FROM avis_vendeurs WHERE vendeur_id = $1`,
+      [req.utilisateur.id]
+    );
+    return res.json({ avis: result.rows, moyenne: Number(summary.rows[0].moyenne), nombre: summary.rows[0].nombre });
+  } catch (error) {
+    console.error("Erreur lecture avis vendeur :", error.message);
+    return res.status(500).json({ error: "Impossible de charger les avis." });
   }
 });
 
