@@ -933,8 +933,6 @@ document.getElementById("orderForm").addEventListener("submit", async event => {
     document.getElementById("orderForm").reset();
     openAccountModal();
     openMyOrders();
-    // Le vendeur verra son alerte dès sa prochaine ouverture/actualisation du compte.
-    if(currentAccount) refreshNotificationBadge();
   } catch (error) {
     message.textContent = error.message;
     message.style.display = "block";
