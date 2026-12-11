@@ -178,7 +178,7 @@ footer p{font-size:12px;color:#d1e2f5}footer a{color:white;text-decoration:none;
 </select></div>
 <div class="field full"><label for="sellerPhone">Téléphone / WhatsApp *</label><input id="sellerPhone" name="telephone_vendeur" type="tel" maxlength="30" required placeholder="Ex. 77 123 45 67"></div>
 <div class="field full"><label for="productDescription">Description</label><textarea id="productDescription" name="description" maxlength="3000" placeholder="Décris l'état, la taille, la marque ou les détails utiles..."></textarea></div>
-<div class="field full"><label for="productImage">Photo du produit (facultatif)</label><input id="productImage" name="photo" type="file" accept="image/jpeg,image/png,image/webp"><span class="form-help">Choisis une photo depuis ta galerie. Formats acceptés : JPG, PNG ou WebP. Taille maximale : 5 Mo. En modification, laisse vide pour conserver la photo actuelle.</span><img id="productImagePreview" alt="Aperçu de la photo sélectionnée" style="display:none;max-width:100%;max-height:190px;object-fit:contain;border-radius:10px;margin-top:8px"></div>
+<div class="field full"><label for="productImage">Photos du produit (jusqu’à 3, facultatif)</label><input id="productImage" name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple><span class="form-help">Sélectionne jusqu’à 3 photos dans ta galerie. Sur Android, maintiens une photo appuyée puis sélectionne les autres. Formats acceptés : JPG, PNG ou WebP. Taille maximale : 5 Mo par photo. En modification, ne sélectionne aucune nouvelle photo pour conserver les photos actuelles.</span><div id="productImagesPreview" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px"></div><img id="productImagePreview" alt="Photo actuelle du produit" style="display:none;max-width:100%;max-height:190px;object-fit:contain;border-radius:10px;margin-top:8px"></div>
 <div class="field full"><label for="productImageUrl">Ou lien de photo déjà hébergée (facultatif)</label><input id="productImageUrl" name="image_url" type="url" maxlength="1500" placeholder="https://..."></div>
 </div>
 <div id="formError" class="form-error" role="alert"></div><div id="formSuccess" class="form-success" role="status"></div>
@@ -346,11 +346,17 @@ document.getElementById("productsTitle").textContent=activeCategory?activeCatego
 filtered.forEach(product=>{
 const card=document.createElement("article");card.className="product";
 const picture=document.createElement("div");picture.className="product-picture";
-const imageUrl=safeImageUrl(product.image_url);
-if(imageUrl){
-const img=document.createElement("img");img.src=imageUrl;img.alt=product.nom||"Produit";img.loading="lazy";
-img.onerror=()=>picture.replaceChildren(document.createTextNode("📦"));
-picture.appendChild(img);
+const productImages=Array.isArray(product.image_urls)?product.image_urls.map(safeImageUrl).filter(Boolean):[];
+if(!productImages.length){const firstImage=safeImageUrl(product.image_url);if(firstImage)productImages.push(firstImage);}
+if(productImages.length){
+  picture.style.display="grid";
+  picture.style.gridTemplateColumns=productImages.length>1?"repeat("+Math.min(productImages.length,3)+",minmax(0,1fr))":"1fr";
+  productImages.slice(0,3).forEach((url,index)=>{
+    const img=document.createElement("img");img.src=url;img.alt=(product.nom||"Produit")+" — photo "+(index+1);img.loading="lazy";
+    img.style.cssText="width:100%;height:165px;min-width:0;object-fit:cover";
+    img.onerror=()=>img.remove();
+    picture.appendChild(img);
+  });
 }else picture.textContent="📦";
 const info=document.createElement("div");info.className="product-info";
 const name=document.createElement("h3");name.textContent=product.nom||"Produit";
@@ -457,6 +463,7 @@ document.getElementById("sellerModalTitle").textContent="Publier une annonce";
 document.getElementById("submitProductButton").textContent="Publier le produit";
 document.getElementById("productImagePreview").style.display="none";
 document.getElementById("productImagePreview").removeAttribute("src");
+document.getElementById("productImagesPreview").replaceChildren();
 document.getElementById("formError").style.display="none";
 document.getElementById("formSuccess").style.display="none";
 document.getElementById("sellerModal").classList.add("open");
@@ -467,12 +474,27 @@ document.addEventListener("keydown",event=>{if(event.key==="Escape"){closeSeller
 
 const photoInput=document.getElementById("productImage");
 const photoPreview=document.getElementById("productImagePreview");
+const photosPreview=document.getElementById("productImagesPreview");
 photoInput.addEventListener("change",()=>{
-const file=photoInput.files&&photoInput.files[0];
-if(!file)return;
-if(!["image/jpeg","image/png","image/webp"].includes(file.type)){alert("Choisis une image JPG, PNG ou WebP.");photoInput.value="";return;}
-if(file.size>5*1024*1024){alert("La photo ne doit pas dépasser 5 Mo.");photoInput.value="";return;}
-photoPreview.src=URL.createObjectURL(file);photoPreview.style.display="block";
+  photosPreview.replaceChildren();
+  const files=Array.from(photoInput.files||[]);
+  if(files.length>3){alert("Tu peux sélectionner 3 photos maximum par annonce.");photoInput.value="";return;}
+  for(const file of files){
+    if(!["image/jpeg","image/png","image/webp"].includes(file.type)){
+      alert("Toutes les photos doivent être au format JPG, PNG ou WebP.");photoInput.value="";photosPreview.replaceChildren();return;
+    }
+    if(file.size>5*1024*1024){
+      alert("Chaque photo ne doit pas dépasser 5 Mo.");photoInput.value="";photosPreview.replaceChildren();return;
+    }
+  }
+  files.forEach((file,index)=>{
+    const image=document.createElement("img");
+    image.src=URL.createObjectURL(file);
+    image.alt="Aperçu photo "+(index+1);
+    image.style.cssText="width:100%;height:105px;object-fit:cover;border-radius:9px;border:1px solid #d7deea";
+    photosPreview.appendChild(image);
+  });
+  if(files.length){photoPreview.style.display="none";photoPreview.removeAttribute("src");}
 });
 
 /* PUBLICATION ET MODIFICATION : le jeton est transmis au serveur */
@@ -499,7 +521,7 @@ categorie:String(data.get("categorie")||"").trim(),
 telephone_vendeur:String(data.get("telephone_vendeur")||"").trim(),
 image_url:String(data.get("image_url")||"").trim()
 };
-const photo=photoInput.files&&photoInput.files[0];
+const photos=Array.from(photoInput.files||[]);
 
 if(!payload.nom||!payload.categorie||!payload.telephone_vendeur||!Number.isFinite(payload.prix)||payload.prix<=0){
 errorBox.textContent="Vérifie le nom, la catégorie, le téléphone et le prix.";
@@ -509,8 +531,8 @@ if(payload.image_url&&!safeImageUrl(payload.image_url)){
 errorBox.textContent="Le lien de la photo doit commencer par http:// ou https://.";
 errorBox.style.display="block";return;
 }
-if(photo&&(!["image/jpeg","image/png","image/webp"].includes(photo.type)||photo.size>5*1024*1024)){
-errorBox.textContent="Choisis une photo JPG, PNG ou WebP de 5 Mo maximum.";
+if(photos.length>3||photos.some(photo=>!["image/jpeg","image/png","image/webp"].includes(photo.type)||photo.size>5*1024*1024)){
+errorBox.textContent="Choisis jusqu’à 3 photos JPG, PNG ou WebP de 5 Mo maximum chacune.";
 errorBox.style.display="block";return;
 }
 
@@ -537,7 +559,7 @@ successBox.textContent=wasEditing
 :"Annonce publiée et enregistrée !";
 successBox.style.display="block";
 editingProductId=null;
-form.reset();photoPreview.style.display="none";photoPreview.removeAttribute("src");
+form.reset();photoPreview.style.display="none";photoPreview.removeAttribute("src");photosPreview.replaceChildren();
 await loadProducts();
 if(wasEditing)await loadMyProducts();
 setTimeout(closeSellerForm,1200);
@@ -652,6 +674,7 @@ document.getElementById("productDescription").value=product.description||"";
 document.getElementById("productImageUrl").value=product.image_url||"";
 
 const preview=document.getElementById("productImagePreview");
+document.getElementById("productImagesPreview").replaceChildren();
 if(product.image_url&&safeImageUrl(product.image_url)){
 preview.src=product.image_url;
 preview.style.display="block";
