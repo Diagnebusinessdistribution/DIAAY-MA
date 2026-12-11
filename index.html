@@ -336,12 +336,51 @@ const name=document.createElement("h3");name.textContent=product.nom||"Produit";
 const price=document.createElement("div");price.className="price";price.textContent=formatPrice(product.prix);
 const description=document.createElement("p");description.textContent=product.description||"Contacte le vendeur pour plus d'informations.";
 const meta=document.createElement("div");meta.className="product-meta";meta.textContent=(product.categorie||"Autre")+" • "+(product.telephone_vendeur||"");
+const reputation=document.createElement("p");reputation.className="product-meta";
+const ratingCount=Number(product.vendeur_nombre_avis)||0;
+reputation.textContent=ratingCount ? "⭐ "+Number(product.vendeur_note_moyenne).toFixed(1)+"/5 • "+ratingCount+" avis vendeur" : "⭐ Nouveau vendeur • Aucun avis";
+const reviewsButton=document.createElement("button");reviewsButton.className="btn btn-light";reviewsButton.type="button";reviewsButton.textContent="Voir les avis du vendeur";
+reviewsButton.addEventListener("click",()=>openPublicSellerReviews(product.utilisateur_id));
 const contact=document.createElement("button");contact.className="btn btn-blue";contact.type="button";contact.textContent="Contacter le vendeur";
 contact.addEventListener("click",()=>contactSeller(product.telephone_vendeur,product.nom));
 const orderButton=document.createElement("button");orderButton.className="btn btn-light";orderButton.type="button";orderButton.textContent="Commander • Paiement à la livraison";
 orderButton.addEventListener("click",()=>openOrderModal(product));
-info.append(name,price,description,meta,contact,orderButton);card.append(picture,info);list.appendChild(card);
+info.append(name,price,description,meta,reputation,reviewsButton,contact,orderButton);card.append(picture,info);list.appendChild(card);
 });
+}
+
+async function openPublicSellerReviews(sellerId){
+  const id=Number(sellerId);
+  if(!Number.isInteger(id)||id<=0){alert("Impossible d'identifier ce vendeur.");return;}
+  let modal=document.getElementById("publicSellerReviewsModal");
+  if(!modal){
+    modal=document.createElement("div");modal.id="publicSellerReviewsModal";
+    modal.style.cssText="position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:16px;";
+    const panel=document.createElement("div");panel.style.cssText="background:#fff;color:#172033;border-radius:14px;padding:20px;width:min(560px,100%);max-height:85vh;overflow:auto;";
+    const header=document.createElement("div");header.style.cssText="display:flex;justify-content:space-between;align-items:center;gap:12px;";
+    const title=document.createElement("h2");title.id="publicSellerReviewsTitle";title.textContent="Avis du vendeur";
+    const close=document.createElement("button");close.type="button";close.textContent="✕";close.className="close-btn";close.setAttribute("aria-label","Fermer");close.addEventListener("click",()=>modal.remove());
+    const summary=document.createElement("p");summary.id="publicSellerReviewsSummary";summary.textContent="Chargement des avis...";
+    const list=document.createElement("div");list.id="publicSellerReviewsList";
+    header.append(title,close);panel.append(header,summary,list);modal.append(panel);
+    modal.addEventListener("click",event=>{if(event.target===modal)modal.remove();});
+    document.body.append(modal);
+  }
+  const summary=document.getElementById("publicSellerReviewsSummary");
+  const list=document.getElementById("publicSellerReviewsList");
+  summary.textContent="Chargement des avis...";list.replaceChildren();
+  try{
+    const response=await fetch(API_URL+"/api/sellers/"+encodeURIComponent(id)+"/reviews");
+    const data=await response.json();if(!response.ok)throw new Error(data.error||"Impossible de charger les avis.");
+    document.getElementById("publicSellerReviewsTitle").textContent="Avis de "+(data.vendeur?.nom||"ce vendeur");
+    summary.textContent=data.nombre?"Note moyenne : "+Number(data.moyenne).toFixed(1)+" / 5 ⭐ — "+data.nombre+" avis":"Ce vendeur n'a pas encore reçu d'avis.";
+    (data.avis||[]).forEach(avis=>{
+      const card=document.createElement("div");card.style.cssText="border-top:1px solid #e4e8ef;padding:12px 0;";
+      const heading=document.createElement("strong");heading.textContent="⭐".repeat(Number(avis.note))+" — "+(avis.acheteur_nom||"Acheteur");
+      const comment=document.createElement("p");comment.textContent=avis.commentaire||"Aucun commentaire.";comment.style.margin="7px 0 0";
+      card.append(heading,comment);list.append(card);
+    });
+  }catch(error){summary.textContent=error.message||"Impossible de charger les avis.";}
 }
 
 function contactSeller(phone,productName){
