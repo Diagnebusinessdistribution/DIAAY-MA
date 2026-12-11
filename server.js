@@ -272,14 +272,14 @@ async function authentifier(req, res, next) {
 
 function vendeurSeulement(req, res, next) {
   if (!req.utilisateur || req.utilisateur.role !== "vendeur") {
-    return res.status(403).json({ error: "Action réservée aux vendeurs." });
+    return res.status(403).json({ error: "Seuls les vendeurs peuvent publier une annonce." });
   }
   return next();
 }
 
 function acheteurSeulement(req, res, next) {
   if (!req.utilisateur || req.utilisateur.role !== "acheteur") {
-    return res.status(403).json({ error: "Action réservée aux acheteurs." });
+    return res.status(403).json({ error: "Seuls les acheteurs peuvent effectuer cette action." });
   }
   return next();
 }
@@ -1440,11 +1440,11 @@ app.post("/api/orders", authentifier, acheteurSeulement, async (req, res) => {
 
 // L'acheteur consulte ses commandes ; le vendeur consulte celles reçues.
 app.get("/api/orders", authentifier, async (req, res) => {
+  if (!["acheteur", "vendeur"].includes(req.utilisateur.role)) {
+    return res.status(403).json({ error: "Rôle non autorisé à consulter les commandes." });
+  }
   try {
     let result;
-    if (!["acheteur", "vendeur"].includes(req.utilisateur.role)) {
-      return res.status(403).json({ error: "Type de compte non autorisé." });
-    }
     if (req.utilisateur.role === "vendeur") {
       result = await pool.query(
         `SELECT c.*, u.nom AS acheteur_compte_nom
@@ -1477,45 +1477,37 @@ app.patch("/api/orders/:id/status", authentifier, vendeurSeulement, async (req, 
   if (!orderId) return res.status(400).json({ error: "Identifiant de commande invalide." });
   if (!statutsAutorises.includes(statut)) return res.status(400).json({ error: "Statut de commande invalide." });
 
-  const client = await pool.connect();
   try {
-    await client.query("BEGIN");
-    const commande = await client.query(
-      `SELECT id, statut FROM commandes
-       WHERE id = $1 AND vendeur_id = $2 FOR UPDATE`,
+    const actuelle = await pool.query(
+      `SELECT id, statut FROM commandes WHERE id = $1 AND vendeur_id = $2`,
       [orderId, req.utilisateur.id]
     );
-    if (!commande.rows.length) {
-      await client.query("ROLLBACK");
-      return res.status(404).json({ error: "Commande introuvable ou accès refusé." });
+    if (!actuelle.rows.length) {
+      return res.status(404).json({ error: "Commande introuvable." });
     }
 
-    const statutActuel = commande.rows[0].statut;
-    const transitions = {
+    const transitionsAutorisees = {
       en_attente: ["confirmee", "annulee"],
-      confirmee: ["livree", "annulee"],
-      livree: [],
-      annulee: []
+      confirmee: ["livree", "annulee"]
     };
-    if (!transitions[statutActuel]?.includes(statut)) {
-      await client.query("ROLLBACK");
+    const ancienStatut = actuelle.rows[0].statut;
+    if (!transitionsAutorisees[ancienStatut] || !transitionsAutorisees[ancienStatut].includes(statut)) {
       return res.status(409).json({ error: "Cette transition de statut n'est pas autorisée." });
     }
 
-    const result = await client.query(
+    const result = await pool.query(
       `UPDATE commandes SET statut = $1, updated_at = CURRENT_TIMESTAMP
-       WHERE id = $2 AND vendeur_id = $3
+       WHERE id = $2 AND vendeur_id = $3 AND statut = $4
        RETURNING *`,
-      [statut, orderId, req.utilisateur.id]
+      [statut, orderId, req.utilisateur.id, ancienStatut]
     );
-    await client.query("COMMIT");
+    if (!result.rows.length) {
+      return res.status(409).json({ error: "La commande a changé entre-temps. Actualise la page." });
+    }
     return res.json({ message: "Statut de la commande mis à jour.", commande: result.rows[0] });
   } catch (error) {
-    await client.query("ROLLBACK").catch(() => {});
     console.error("Erreur statut commande :", error.message);
     return res.status(500).json({ error: "Impossible de modifier cette commande." });
-  } finally {
-    client.release();
   }
 });
 
