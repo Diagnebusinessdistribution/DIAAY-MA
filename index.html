@@ -103,6 +103,7 @@ footer p{font-size:12px;color:#d1e2f5}footer a{color:white;text-decoration:none;
 <div class="logo">DIAAY<span>-MA</span></div>
 <div class="search"><input id="searchInput" type="search" placeholder="Que recherchez-vous ?" aria-label="Rechercher un produit"><button id="searchButton" type="button">⌕</button></div>
 <div class="header-actions">
+<button class="btn btn-light" id="notificationsButton" type="button" onclick="openNotifications()" style="display:none">🔔 <span id="notificationBadge" style="display:none;background:#dc2626;color:white;border-radius:20px;padding:2px 6px;font-size:11px">0</span></button>
 <button class="btn btn-light" id="accountButton" type="button" onclick="openAccountModal()">Mon compte</button>
 <button class="btn btn-blue" type="button" onclick="openSellerForm()">+ Vendre</button>
 </div>
@@ -268,6 +269,12 @@ footer p{font-size:12px;color:#d1e2f5}footer a{color:white;text-decoration:none;
 <h3 style="color:var(--dark)">⭐ Mes avis clients</h3>
 <p id="sellerReviewsSummary" class="status-message">Chargement des avis...</p>
 <div id="sellerReviewsList"></div>
+</div>
+<div id="notificationsPanel" class="my-products-panel" style="display:none">
+<h3 style="color:var(--dark)">🔔 Mes notifications</h3>
+<div style="display:flex;justify-content:flex-end;margin-bottom:10px"><button class="btn btn-light" type="button" onclick="markAllNotificationsRead()">Tout marquer comme lu</button></div>
+<div id="notificationsStatus" class="status-message">Chargement des notifications...</div>
+<div id="notificationsList" style="display:grid;gap:10px"></div>
 </div>
 <button class="btn btn-light" type="button" onclick="logoutAccount()" style="width:100%;margin-top:12px">Se déconnecter</button>
 </div>
@@ -672,8 +679,10 @@ const loggedIn=!!currentAccount;
 document.getElementById("accountLoggedOut").style.display=loggedIn?"none":"block";
 document.getElementById("accountLoggedIn").style.display=loggedIn?"block":"none";
 document.getElementById("accountButton").textContent=loggedIn?"Mon profil":"Mon compte";
+document.getElementById("notificationsButton").style.display=loggedIn?"inline-flex":"none";
 if(loggedIn){
 document.getElementById("accountUserName").textContent=currentAccount.nom||"Membre DIAAY-MA";
+refreshNotificationBadge();
 const role=currentAccount.role==="vendeur"?"Vendeur":"Acheteur";
 document.getElementById("accountUserDetails").textContent=role+" • "+(currentAccount.telephone||"");
 document.getElementById("myProductsButton").style.display=currentAccount.role==="vendeur"?"block":"none";
@@ -698,6 +707,7 @@ currentAccount=null;
 document.getElementById("myProductsList").replaceChildren();
 document.getElementById("myProductsPanel").style.display="none";
 document.getElementById("sellerReviewsPanel").style.display="none";
+document.getElementById("notificationsPanel").style.display="none";
 updateAccountDisplay();showAccountTab("login");
 }
 
@@ -783,6 +793,56 @@ document.getElementById("verifyMessage").style.display="none";
 document.getElementById("accountModal").addEventListener("click",event=>{
 if(event.target.id==="accountModal")closeAccountModal();
 });
+
+// =====================================
+// CENTRE DE NOTIFICATIONS
+// =====================================
+async function refreshNotificationBadge(){
+  if(!currentAccount)return;
+  try{
+    const data=await apiWithToken("/api/notifications");
+    const badge=document.getElementById("notificationBadge");
+    const count=Number(data.non_lues||0);
+    badge.textContent=count>99?"99+":String(count);
+    badge.style.display=count?"inline-block":"none";
+  }catch(error){console.warn("Compteur notifications indisponible :",error.message);}
+}
+
+async function openNotifications(){
+  if(!currentAccount){openAccountModal();return;}
+  openAccountModal();
+  ["myProductsPanel","deliveryFeesPanel","ordersPanel","sellerReviewsPanel"].forEach(id=>{const el=document.getElementById(id);if(el)el.style.display="none";});
+  document.getElementById("notificationsPanel").style.display="block";
+  await loadNotifications();
+}
+
+async function loadNotifications(){
+  const status=document.getElementById("notificationsStatus");
+  const list=document.getElementById("notificationsList");
+  status.style.display="block";status.textContent="Chargement des notifications...";list.replaceChildren();
+  try{
+    const data=await apiWithToken("/api/notifications");
+    const items=Array.isArray(data.notifications)?data.notifications:[];
+    status.style.display=items.length?"none":"block";
+    if(!items.length)status.textContent="Tu n'as pas encore de notification.";
+    items.forEach(item=>{
+      const card=document.createElement("div");card.className="order-card";
+      if(!item.lu_at)card.style.borderLeft="4px solid var(--blue)";
+      const title=document.createElement("strong");title.textContent=(item.lu_at?"":"🔵 ")+item.titre;
+      const body=document.createElement("p");body.textContent=item.contenu||"";
+      const date=document.createElement("small");date.style.color="var(--muted)";date.textContent=new Date(item.created_at).toLocaleString("fr-FR");
+      card.append(title,body,date);
+      if(!item.lu_at){const btn=document.createElement("button");btn.type="button";btn.className="btn btn-light";btn.style.marginTop="8px";btn.textContent="Marquer comme lu";btn.addEventListener("click",async()=>{try{await apiWithToken("/api/notifications/"+encodeURIComponent(item.id)+"/read",{method:"PATCH",body:"{}"});await loadNotifications();await refreshNotificationBadge();}catch(error){alert(error.message);}});card.append(btn);}
+      list.append(card);
+    });
+    const badge=document.getElementById("notificationBadge");const count=Number(data.non_lues||0);badge.textContent=count>99?"99+":String(count);badge.style.display=count?"inline-block":"none";
+  }catch(error){status.textContent=error.message||"Impossible de charger les notifications.";}
+}
+
+async function markAllNotificationsRead(){
+  try{await apiWithToken("/api/notifications/read-all",{method:"PATCH",body:"{}"});await loadNotifications();await refreshNotificationBadge();}
+  catch(error){alert(error.message||"Impossible de mettre à jour les notifications.");}
+}
 
 // =====================================
 // COMMANDES ET LIVRAISON
@@ -1132,6 +1192,7 @@ async function restoreAccount(){
 
 restoreAccount();
 loadProducts();
+setInterval(()=>{if(currentAccount)refreshNotificationBadge();},30000);
 </script>
 </body>
 </html>
