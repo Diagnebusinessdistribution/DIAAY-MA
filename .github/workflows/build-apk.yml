@@ -1,14 +1,14 @@
 
 name: Construire l'APK DIAAY-MA
 
-on:
-  workflow_dispatch:
+'on':
+  workflow_dispatch: {}
   push:
     branches:
       - main
     paths:
-      - "mobile/**"
-      - ".github/workflows/build-apk.yml"
+      - 'mobile/**'
+      - '.github/workflows/build-apk.yml'
 
 permissions:
   contents: read
@@ -31,7 +31,7 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "21"
+          java-version: '21'
 
       - name: Installer les dépendances
         working-directory: mobile
