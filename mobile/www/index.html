@@ -334,6 +334,7 @@ body{padding-bottom:78px}.header{padding:13px 14px;gap:10px}.header-actions{gap:
 </div>
 </div>
 
+<script src="./admob.js"></script>
 <script>
 const API_URL = "https://diaay-ma-api.onrender.com";
 const TOKEN_KEY = "diaay_ma_token";
@@ -1563,53 +1564,12 @@ restoreAccount();
 loadProducts();
 setInterval(()=>{if(currentAccount)refreshNotificationBadge();},30000);
 
-/* DIAAY-MA — Bannière AdMob de TEST uniquement */
-async function demarrerBanniereAdMobTest() {
-  const capacitor = window.Capacitor;
-  if (!capacitor || typeof capacitor.isNativePlatform !== "function" || !capacitor.isNativePlatform()) return;
-  if (typeof capacitor.isPluginAvailable === "function" && !capacitor.isPluginAvailable("AdMob")) {
-    console.warn("Le plugin AdMob n'est pas disponible dans cette version.");
-    return;
+/* DIAAY-MA — Démarrage de la bannière AdMob via le module natif compilé. */
+window.addEventListener("load", () => {
+  if (window.Capacitor && typeof window.DiaayAdMobStart === "function") {
+    window.DiaayAdMobStart();
   }
-  const admob = capacitor.Plugins && capacitor.Plugins.AdMob;
-  if (!admob) {
-    console.warn("Le pont natif AdMob est introuvable.");
-    return;
-  }
-  try {
-    let consentInfo = await admob.requestConsentInfo();
-    if (consentInfo && consentInfo.isConsentFormAvailable && consentInfo.status === "REQUIRED") {
-      consentInfo = await admob.showConsentForm();
-    }
-    if (!consentInfo || consentInfo.canRequestAds !== true) {
-      console.info("AdMob : aucune annonce demandée, consentement non disponible.");
-      return;
-    }
-    await admob.initialize();
-    await admob.addListener("bannerAdSizeChanged", (size) => {
-      const height = Math.max(0, Number(size && size.height) || 0);
-      const mobileNav = document.querySelector(".mobile-nav");
-      if (window.matchMedia("(max-width: 750px)").matches) {
-        if (mobileNav) mobileNav.style.bottom = height + "px";
-        document.body.style.paddingBottom = "calc(78px + " + height + "px)";
-      }
-    });
-    await admob.addListener("bannerAdFailedToLoad", (error) => {
-      console.warn("La bannière AdMob de test n'a pas pu être chargée :", error);
-    });
-    await admob.showBanner({
-      adId: "ca-app-pub-3940256099942544/6300978111",
-      adSize: "ADAPTIVE_BANNER",
-      position: "BOTTOM_CENTER",
-      margin: 0,
-      isTesting: true
-    });
-    console.info("AdMob : demande de bannière de test envoyée.");
-  } catch (error) {
-    console.warn("AdMob est temporairement indisponible :", error);
-  }
-}
-window.addEventListener("load", demarrerBanniereAdMobTest);
+});
 
 </script>
 </body>
