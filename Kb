@@ -1,0 +1,41 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1769c2">
+  <title>DIAAY-MA</title>
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #101b2d;
+      color: white;
+      font-family: Arial, sans-serif;
+      text-align: center;
+    }
+    main { padding: 25px; }
+    h1 { color: #ffcc00; }
+    a {
+      display: inline-block;
+      padding: 14px 22px;
+      background: #1769c2;
+      color: white;
+      border-radius: 8px;
+      text-decoration: none;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>🇸🇳 DIAAY-MA</h1>
+    <p>La marketplace du Sénégal</p>
+    <p>Connexion à DIAAY-MA nécessaire pour continuer.</p>
+    <a href="https://diaay-ma-api.onrender.com">Ouvrir DIAAY-MA</a>
+  </main>
+</body>
+</html>
