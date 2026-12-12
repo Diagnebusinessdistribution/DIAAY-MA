@@ -33,7 +33,7 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Vérifier la configuration Capacitor
+      - name: Configurer Capacitor
         working-directory: mobile
         run: |
           cat > capacitor.config.json <<'EOF'
@@ -54,18 +54,20 @@ jobs:
           npm install --no-audit --no-fund
           npm install --save-dev @capacitor/assets
 
-      - name: Générer les icônes DIAAY-MA
+      - name: Préparer Android
+        working-directory: mobile
+        run: npx cap add android
+
+      - name: Générer les icônes
         working-directory: mobile
         run: |
           mkdir -p assets
           cp icon-only.png assets/icon-only.png
           npx capacitor-assets generate --android
 
-      - name: Préparer Android
+      - name: Synchroniser Android
         working-directory: mobile
-        run: |
-          npx cap add android
-          npx cap sync android
+        run: npx cap sync android
 
       - name: Construire l'APK
         working-directory: mobile/android
