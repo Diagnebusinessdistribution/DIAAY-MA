@@ -1,0 +1,10 @@
+
+{
+  "appId": "sn.diaayma.app",
+  "appName": "DIAAY-MA",
+  "webDir": "www",
+  "server": {
+    "url": "https://diaay-ma-api.onrender.com",
+    "cleartext": false
+  }
+}
