@@ -62,37 +62,15 @@ jobs:
         run: |
           mkdir -p assets
 
-          LOGO=""
-
-          if [ -f ressources/icon-only.png ]; then
-            LOGO="ressources/icon-only.png"
-          elif [ -f icon-only.png ]; then
-            LOGO="icon-only.png"
-          elif [ -f assets/icon-only.png ]; then
-            LOGO="assets/icon-only.png"
-          else
-            LOGO=$(find . -type f -iname '*.png' \
-              ! -path './node_modules/*' \
-              ! -path './android/*' \
-              -print -quit)
-          fi
-
-          if [ -z "$LOGO" ]; then
-            echo "ERREUR : aucun logo PNG trouvé."
+          if [ ! -f icon-only.png ]; then
+            echo "ERREUR : mobile/icon-only.png est introuvable."
             exit 1
           fi
 
-          echo "Logo trouvé : $LOGO"
+          cp icon-only.png assets/logo.png
 
-          if [ "$LOGO" != "assets/icon-only.png" ]; then
-            cp "$LOGO" assets/icon-only.png
-          fi
-
-          file assets/icon-only.png
-
-      - name: Générer les icônes Android
-        working-directory: mobile
-        run: npx capacitor-assets generate --android
+          file assets/logo.png
+          ls -lh assets/logo.png
 
       - name: Préparer Android
         working-directory: mobile
@@ -101,50 +79,26 @@ jobs:
             npx cap add android
           fi
 
+      - name: Générer les icônes Android
+        working-directory: mobile
+        run: |
+          npx capacitor-assets generate --android \
+            --iconBackgroundColor '#ffffff' \
+            --iconBackgroundColorDark '#ffffff'
+
       - name: Synchroniser Android
         working-directory: mobile
         run: npx cap sync android
-
-      - name: Configurer le miroir Maven
-        working-directory: mobile/android
-        run: |
-          cat > maven-mirror.init.gradle <<'EOF'
-          def mirrorUrl = 'https://maven-central-eu.storage-download.googleapis.com/maven2/'
-
-          settingsEvaluated { settings ->
-              settings.pluginManagement.repositories {
-                  maven {
-                      url = uri(mirrorUrl)
-                  }
-              }
-
-              settings.dependencyResolutionManagement.repositories {
-                  maven {
-                      url = uri(mirrorUrl)
-                  }
-              }
-          }
-
-          gradle.beforeProject { project ->
-              project.buildscript.repositories {
-                  maven {
-                      url = uri(mirrorUrl)
-                  }
-              }
-
-              project.repositories {
-                  maven {
-                      url = uri(mirrorUrl)
-                  }
-              }
-          }
-          EOF
 
       - name: Construire l'APK
         working-directory: mobile/android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon --init-script maven-mirror.init.gradle
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Vérifier l'APK
+        run: |
+          ls -lh mobile/android/app/build/outputs/apk/debug/app-debug.apk
 
       - name: Publier le fichier APK
         uses: actions/upload-artifact@v4
