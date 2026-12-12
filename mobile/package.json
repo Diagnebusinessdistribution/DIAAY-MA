@@ -6,7 +6,8 @@
   "description": "Application Android DIAAY-MA",
   "dependencies": {
     "@capacitor/core": "8.6.3",
-    "@capacitor/android": "8.6.3"
+    "@capacitor/android": "8.6.3",
+    "@capacitor-community/admob": "8.5.1"
   },
   "devDependencies": {
     "@capacitor/cli": "8.6.3"
