@@ -36,7 +36,7 @@ jobs:
       - name: Configurer le cache Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Configurer Capacitor
+      - name: Configurer Capacitor avec Render et AdMob
         working-directory: mobile
         run: |
           cat > capacitor.config.json <<'EOF'
@@ -47,6 +47,12 @@ jobs:
             "server": {
               "url": "https://diaay-ma-api.onrender.com",
               "cleartext": false
+            },
+            "plugins": {
+              "AdMob": {
+                "testing": true,
+                "initializeForTesting": true
+              }
             }
           }
           EOF
@@ -68,9 +74,6 @@ jobs:
           fi
 
           cp icon-only.png assets/logo.png
-
-          file assets/logo.png
-          ls -lh assets/logo.png
 
       - name: Préparer Android
         working-directory: mobile
