@@ -33,6 +33,23 @@ jobs:
           distribution: temurin
           java-version: '21'
 
+      - name: Vérifier et créer la configuration Capacitor
+        working-directory: mobile
+        run: |
+          cat > capacitor.config.json <<'EOF'
+          {
+            "appId": "sn.diaayma.app",
+            "appName": "DIAAY-MA",
+            "webDir": "www",
+            "server": {
+              "url": "https://diaay-ma-api.onrender.com",
+              "cleartext": false
+            }
+          }
+          EOF
+          cat capacitor.config.json
+          node -e "const c=require('./capacitor.config.json'); if(c.appId !== 'sn.diaayma.app') process.exit(1); console.log('Configuration Capacitor valide:', c.appId)"
+
       - name: Installer les dépendances
         working-directory: mobile
         run: npm install --no-audit --no-fund
