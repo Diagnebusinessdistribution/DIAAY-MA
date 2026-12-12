@@ -38,9 +38,9 @@ main{max-width:1200px;margin:25px auto;padding:0 20px}
 .category .emoji{font-size:30px}.category p{margin:9px 0 0;font-size:12px;font-weight:bold}
 .products{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
 .product{background:white;border:1px solid var(--border);border-radius:13px;overflow:hidden;min-width:0}
-.product-picture{height:220px;background:#eef4fb;display:flex;flex-direction:column;align-items:stretch;justify-content:center;font-size:65px;overflow:hidden}
-.product-picture .product-main-image{width:100%;height:100%;min-height:0;object-fit:contain;background:#f3f7fc}
-.product-thumbnails{display:flex;gap:7px;padding:7px;background:#fff;overflow-x:auto}
+.product-picture{height:220px;min-height:220px;background:#eef4fb;display:flex;flex-direction:column;align-items:stretch;justify-content:center;font-size:65px;overflow:hidden}
+.product-picture .product-main-image{display:block;flex:1 1 auto;width:100%;height:0;min-height:0;object-fit:contain;background:#f3f7fc}
+.product-thumbnails{display:flex;flex:0 0 62px;min-height:62px;gap:7px;padding:7px;background:#fff;overflow-x:auto}
 .product-thumbnails img{width:58px;height:48px;object-fit:cover;border:2px solid transparent;border-radius:7px;flex:0 0 auto;cursor:pointer}
 .product-thumbnails img.active{border-color:var(--blue)}
 .product-info{padding:15px}.product-info h3{font-size:17px;margin:0 0 8px;overflow-wrap:anywhere}
@@ -509,7 +509,16 @@ if(!getToken()){
 alert("Connecte-toi à ton compte DIAAY-MA avant de publier une annonce.");
 openAccountModal();return;
 }
+if(!currentAccount){
+alert("Vérification de ton compte en cours. Réessaie dans quelques secondes.");
+openAccountModal();return;
+}
+if(currentAccount.role!=="vendeur") {
+alert("La publication d’annonces est réservée aux comptes vendeurs. Crée un compte vendeur ou connecte-toi avec ce type de compte.");
+openAccountModal();return;
+}
 editingProductId=null;
+clearPhotoPreviewUrls();
 document.getElementById("productForm").reset();
 document.getElementById("sellerModalTitle").textContent="Publier une annonce";
 document.getElementById("submitProductButton").textContent="Publier le produit";
@@ -527,7 +536,10 @@ document.addEventListener("keydown",event=>{if(event.key==="Escape"){closeSeller
 const photoInput=document.getElementById("productImage");
 const photoPreview=document.getElementById("productImagePreview");
 const photosPreview=document.getElementById("productImagesPreview");
+let photoPreviewUrls=[];
+function clearPhotoPreviewUrls(){photoPreviewUrls.forEach(url=>URL.revokeObjectURL(url));photoPreviewUrls=[];}
 photoInput.addEventListener("change",()=>{
+  clearPhotoPreviewUrls();
   photosPreview.replaceChildren();
   const files=Array.from(photoInput.files||[]);
   if(files.length>3){alert("Tu peux sélectionner 3 photos maximum par annonce.");photoInput.value="";return;}
@@ -542,6 +554,7 @@ photoInput.addEventListener("change",()=>{
   files.forEach((file,index)=>{
     const image=document.createElement("img");
     image.src=URL.createObjectURL(file);
+    photoPreviewUrls.push(image.src);
     image.alt="Aperçu photo "+(index+1);
     image.style.cssText="width:100%;height:105px;object-fit:cover;border-radius:9px;border:1px solid #d7deea";
     photosPreview.appendChild(image);
@@ -562,6 +575,11 @@ const token=getToken();
 if(!token){
 errorBox.textContent="Ta session n'est pas reconnue. Connecte-toi à nouveau.";
 errorBox.style.display="block";openAccountModal();return;
+}
+if(!currentAccount||currentAccount.role!=="vendeur"){
+errorBox.textContent="Seuls les comptes vendeurs peuvent publier ou modifier une annonce.";
+errorBox.style.display="block";
+return;
 }
 
 const data=new FormData(form);
@@ -611,7 +629,7 @@ successBox.textContent=wasEditing
 :"Annonce publiée et enregistrée !";
 successBox.style.display="block";
 editingProductId=null;
-form.reset();photoPreview.style.display="none";photoPreview.removeAttribute("src");photosPreview.replaceChildren();
+form.reset();clearPhotoPreviewUrls();photoPreview.style.display="none";photoPreview.removeAttribute("src");photosPreview.replaceChildren();
 await loadProducts();
 if(wasEditing)await loadMyProducts();
 setTimeout(closeSellerForm,1200);
@@ -727,13 +745,21 @@ document.getElementById("productDescription").value=product.description||"";
 document.getElementById("productImageUrl").value=product.image_url||"";
 
 const preview=document.getElementById("productImagePreview");
-document.getElementById("productImagesPreview").replaceChildren();
-if(product.image_url&&safeImageUrl(product.image_url)){
-preview.src=product.image_url;
-preview.style.display="block";
+const gallery=document.getElementById("productImagesPreview");
+gallery.replaceChildren();
+const existingImages=Array.isArray(product.image_urls)?product.image_urls.map(safeImageUrl).filter(Boolean):[];
+if(!existingImages.length&&product.image_url&&safeImageUrl(product.image_url))existingImages.push(safeImageUrl(product.image_url));
+if(existingImages.length){
+  preview.src=existingImages[0];
+  preview.style.display="block";
+  existingImages.slice(1,3).forEach((url,index)=>{
+    const image=document.createElement("img");image.src=url;image.alt="Photo actuelle "+(index+2);
+    image.style.cssText="width:100%;height:90px;object-fit:cover;border-radius:9px;border:1px solid #d7deea";
+    gallery.appendChild(image);
+  });
 }else{
-preview.style.display="none";
-preview.removeAttribute("src");
+  preview.style.display="none";
+  preview.removeAttribute("src");
 }
 document.getElementById("sellerModalTitle").textContent="Modifier mon annonce";
 document.getElementById("submitProductButton").textContent="Enregistrer les modifications";
@@ -1537,65 +1563,40 @@ restoreAccount();
 loadProducts();
 setInterval(()=>{if(currentAccount)refreshNotificationBadge();},30000);
 
-
 /* DIAAY-MA — Bannière AdMob de TEST uniquement */
 async function demarrerBanniereAdMobTest() {
   const capacitor = window.Capacitor;
-
-  // Ne rien faire dans un navigateur classique : la bannière est native Android.
-  if (!capacitor || typeof capacitor.isNativePlatform !== "function" ||
-      !capacitor.isNativePlatform()) {
-    return;
-  }
-
-  if (typeof capacitor.isPluginAvailable === "function" &&
-      !capacitor.isPluginAvailable("AdMob")) {
+  if (!capacitor || typeof capacitor.isNativePlatform !== "function" || !capacitor.isNativePlatform()) return;
+  if (typeof capacitor.isPluginAvailable === "function" && !capacitor.isPluginAvailable("AdMob")) {
     console.warn("Le plugin AdMob n'est pas disponible dans cette version.");
     return;
   }
-
   const admob = capacitor.Plugins && capacitor.Plugins.AdMob;
   if (!admob) {
     console.warn("Le pont natif AdMob est introuvable.");
     return;
   }
-
   try {
-    // Vérifier le consentement avant toute demande publicitaire.
     let consentInfo = await admob.requestConsentInfo();
-
-    if (consentInfo &&
-        consentInfo.isConsentFormAvailable &&
-        consentInfo.status === "REQUIRED") {
+    if (consentInfo && consentInfo.isConsentFormAvailable && consentInfo.status === "REQUIRED") {
       consentInfo = await admob.showConsentForm();
     }
-
     if (!consentInfo || consentInfo.canRequestAds !== true) {
       console.info("AdMob : aucune annonce demandée, consentement non disponible.");
       return;
     }
-
-    // Écouter le changement de hauteur pour éviter que la bannière
-    // recouvre la navigation mobile.
+    await admob.initialize();
     await admob.addListener("bannerAdSizeChanged", (size) => {
       const height = Math.max(0, Number(size && size.height) || 0);
       const mobileNav = document.querySelector(".mobile-nav");
-
       if (window.matchMedia("(max-width: 750px)").matches) {
         if (mobileNav) mobileNav.style.bottom = height + "px";
-        document.body.style.paddingBottom =
-          "calc(78px + " + height + "px)";
+        document.body.style.paddingBottom = "calc(78px + " + height + "px)";
       }
     });
-
     await admob.addListener("bannerAdFailedToLoad", (error) => {
       console.warn("La bannière AdMob de test n'a pas pu être chargée :", error);
     });
-
-    await admob.initialize();
-
-    // Identifiant de démonstration Google pour les bannières Android.
-    // Ne pas remplacer par l'identifiant publicitaire réel pendant les tests.
     await admob.showBanner({
       adId: "ca-app-pub-3940256099942544/6300978111",
       adSize: "ADAPTIVE_BANNER",
@@ -1603,18 +1604,12 @@ async function demarrerBanniereAdMobTest() {
       margin: 0,
       isTesting: true
     });
-
     console.info("AdMob : demande de bannière de test envoyée.");
   } catch (error) {
-    // Une erreur publicitaire ne doit jamais bloquer la marketplace.
     console.warn("AdMob est temporairement indisponible :", error);
   }
 }
-
-// Laisser la marketplace démarrer normalement avant l'initialisation publicitaire.
-window.addEventListener("load", () => {
-  demarrerBanniereAdMobTest();
-});
+window.addEventListener("load", demarrerBanniereAdMobTest);
 
 </script>
 </body>
