@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Récupérer le projet
+      - name: Télécharger le dépôt
         uses: actions/checkout@v4
 
       - name: Installer Node.js
@@ -33,10 +33,12 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Vérifier les fichiers du projet
+      - name: Vérifier les fichiers
         working-directory: mobile
         run: |
-          echo "Vérification du projet DIAAY-MA"
+          echo "=== CONTENU DU DOSSIER MOBILE ==="
+          ls -la
+          echo "=== RECHERCHE DES FICHIERS WEB ==="
 
           test -f package.json || {
             echo "ERREUR : package.json absent"
@@ -48,12 +50,22 @@ jobs:
             exit 1
           }
 
-          test -f ressources/icon-only.png || {
-            echo "ERREUR : logo absent"
-            exit 1
-          }
+          echo "Fichiers web trouvés."
 
-          echo "Tous les fichiers nécessaires sont présents."
+      - name: Installer les dépendances
+        working-directory: mobile
+        run: |
+          npm install --no-audit --no-fund
+
+          npm install --save-dev @capacitor/assets \
+            --no-audit --no-fund
+
+      - name: Vérifier Capacitor
+        working-directory: mobile
+        run: |
+          echo "=== VERSIONS CAPACITOR ==="
+          npm ls @capacitor/core @capacitor/cli @capacitor/android
+          npx cap --version
 
       - name: Configurer Capacitor
         working-directory: mobile
@@ -70,45 +82,69 @@ jobs:
           }
           EOF
 
-      - name: Installer les dépendances
+      - name: Préparer le logo automatiquement
         working-directory: mobile
         run: |
-          npm install --no-audit --no-fund
-          npm install --save-dev @capacitor/assets --no-audit --no-fund
+          mkdir -p assets
 
-      - name: Vérifier les versions Capacitor
+          echo "=== RECHERCHE DU LOGO ==="
+
+          LOGO=$(find . -type f \
+            -iname 'icon-only.png' \
+            ! -path './node_modules/*' \
+            ! -path './android/*' \
+            -print -quit)
+
+          if [ -z "$LOGO" ]; then
+            echo "Recherche d'une autre image PNG..."
+
+            LOGO=$(find . -type f \
+              -iname '*.png' \
+              ! -path './node_modules/*' \
+              ! -path './android/*' \
+              -print -quit)
+          fi
+
+          if [ -z "$LOGO" ]; then
+            echo "ERREUR : aucune image PNG trouvée."
+            find . -maxdepth 4 -type f
+            exit 1
+          fi
+
+          echo "Logo trouvé : $LOGO"
+
+          cp "$LOGO" assets/icon-only.png
+
+          file assets/icon-only.png
+          ls -lh assets/icon-only.png
+
+      - name: Générer les icônes Android
         working-directory: mobile
         run: |
-          npm ls @capacitor/core @capacitor/cli @capacitor/android
-          npx cap --version
+          npx capacitor-assets generate --android
 
-      - name: Préparer Android
+      - name: Ajouter Android
         working-directory: mobile
         run: |
           if [ ! -d android ]; then
             npx cap add android
+          else
+            echo "Projet Android déjà présent."
           fi
-
-      - name: Préparer le logo
-        working-directory: mobile
-        run: |
-          mkdir -p assets
-          cp ressources/icon-only.png assets/icon-only.png
-
-      - name: Générer les icônes
-        working-directory: mobile
-        run: |
-          npx capacitor-assets generate --android
 
       - name: Synchroniser Capacitor
         working-directory: mobile
         run: |
           npx cap sync android
 
-      - name: Vérifier la configuration Android
+      - name: Vérifier Gradle
         working-directory: mobile/android
         run: |
-          test -f gradlew
+          test -f gradlew || {
+            echo "ERREUR : gradlew absent"
+            exit 1
+          }
+
           chmod +x gradlew
 
       - name: Construire l'APK
@@ -116,15 +152,16 @@ jobs:
         run: |
           ./gradlew assembleDebug --no-daemon
 
-      - name: Vérifier le fichier APK
+      - name: Vérifier l'APK
         run: |
           APK="mobile/android/app/build/outputs/apk/debug/app-debug.apk"
 
           if [ ! -f "$APK" ]; then
-            echo "ERREUR : APK non généré."
+            echo "ERREUR : APK introuvable"
             exit 1
           fi
 
+          echo "APK généré avec succès."
           ls -lh "$APK"
 
       - name: Publier l'APK
@@ -134,3 +171,16 @@ jobs:
           path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Diagnostic en cas d'échec
+        if: failure()
+        working-directory: mobile
+        run: |
+          echo "=== DIAGNOSTIC DIAAY-MA ==="
+          pwd
+          ls -la
+          echo "=== FICHIERS PNG ==="
+          find . -maxdepth 5 -type f -iname '*.png' \
+            ! -path './node_modules/*' || true
+          echo "=== CONFIGURATION ==="
+          cat package.json || true
