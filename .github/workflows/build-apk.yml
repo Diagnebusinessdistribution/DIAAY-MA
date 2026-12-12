@@ -26,8 +26,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: mobile/package-lock.json
 
       - name: Installer Java
         uses: actions/setup-java@v4
@@ -35,23 +33,27 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Vérifier les fichiers
+      - name: Vérifier les fichiers du projet
         working-directory: mobile
         run: |
+          echo "Vérification du projet DIAAY-MA"
+
           test -f package.json || {
-            echo "ERREUR : mobile/package.json introuvable"
+            echo "ERREUR : package.json absent"
             exit 1
           }
 
           test -f www/index.html || {
-            echo "ERREUR : mobile/www/index.html introuvable"
+            echo "ERREUR : www/index.html absent"
             exit 1
           }
 
           test -f ressources/icon-only.png || {
-            echo "ERREUR : mobile/ressources/icon-only.png introuvable"
+            echo "ERREUR : logo absent"
             exit 1
           }
+
+          echo "Tous les fichiers nécessaires sont présents."
 
       - name: Configurer Capacitor
         working-directory: mobile
@@ -74,11 +76,11 @@ jobs:
           npm install --no-audit --no-fund
           npm install --save-dev @capacitor/assets --no-audit --no-fund
 
-      - name: Vérifier Capacitor
+      - name: Vérifier les versions Capacitor
         working-directory: mobile
         run: |
-          npx cap --version
           npm ls @capacitor/core @capacitor/cli @capacitor/android
+          npx cap --version
 
       - name: Préparer Android
         working-directory: mobile
@@ -92,29 +94,40 @@ jobs:
         run: |
           mkdir -p assets
           cp ressources/icon-only.png assets/icon-only.png
-          file assets/icon-only.png
 
-      - name: Générer les icônes Android
+      - name: Générer les icônes
         working-directory: mobile
         run: |
           npx capacitor-assets generate --android
 
-      - name: Synchroniser Android
+      - name: Synchroniser Capacitor
         working-directory: mobile
         run: |
           npx cap sync android
 
+      - name: Vérifier la configuration Android
+        working-directory: mobile/android
+        run: |
+          test -f gradlew
+          chmod +x gradlew
+
       - name: Construire l'APK
         working-directory: mobile/android
         run: |
-          chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
 
-      - name: Vérifier l'APK
+      - name: Vérifier le fichier APK
         run: |
-          test -f mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          APK="mobile/android/app/build/outputs/apk/debug/app-debug.apk"
 
-      - name: Publier le fichier APK
+          if [ ! -f "$APK" ]; then
+            echo "ERREUR : APK non généré."
+            exit 1
+          fi
+
+          ls -lh "$APK"
+
+      - name: Publier l'APK
         uses: actions/upload-artifact@v4
         with:
           name: DIAAY-MA-APK
