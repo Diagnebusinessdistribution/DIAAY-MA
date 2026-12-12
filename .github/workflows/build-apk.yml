@@ -93,6 +93,53 @@ jobs:
         working-directory: mobile
         run: npx cap sync android
 
+      - name: Configurer l'identifiant AdMob Android
+        run: |
+          mkdir -p mobile/android/app/src/main/res/values
+
+          cat > mobile/android/app/src/main/res/values/admob.xml <<'EOF'
+          <resources>
+              <string name="admob_app_id">ca-app-pub-2138706590689601~5956884621</string>
+          </resources>
+          EOF
+
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          manifest = Path("mobile/android/app/src/main/AndroidManifest.xml")
+          content = manifest.read_text(encoding="utf-8")
+
+          meta_name = "com.google.android.gms.ads.APPLICATION_ID"
+
+          content = re.sub(
+              r'\s*<meta-data\b(?=[^>]*android:name=["\']'
+              + re.escape(meta_name)
+              + r'["\'])[^>]*/>',
+              '',
+              content
+          )
+
+          metadata = (
+              '\n        <meta-data\n'
+              '            android:name="com.google.android.gms.ads.APPLICATION_ID"\n'
+              '            android:value="@string/admob_app_id" />\n'
+          )
+
+          if "<application" not in content:
+              raise SystemExit("ERREUR : balise application introuvable.")
+
+          content = re.sub(
+              r'(<application\b[^>]*>)',
+              lambda match: match.group(1) + metadata,
+              content,
+              count=1
+          )
+
+          manifest.write_text(content, encoding="utf-8")
+          print("Identifiant AdMob ajouté au manifeste Android.")
+          PY
+
       - name: Construire l'APK
         working-directory: mobile/android
         run: |
