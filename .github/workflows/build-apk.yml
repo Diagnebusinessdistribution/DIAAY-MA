@@ -1,117 +1,22 @@
 
-name: Construire l'APK DIAAY-MA
-
-'on':
-  workflow_dispatch:
-  push:
-    branches:
-      - main
-    paths:
-      - 'mobile/**'
-      - '.github/workflows/build-apk.yml'
-
-permissions:
-  contents: read
-
-jobs:
-  build:
-    name: Générer l'application Android
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Télécharger le dépôt
-        uses: actions/checkout@v4
-
-      - name: Installer Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-
-      - name: Installer Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '21'
-
-      - name: Configurer Capacitor
-        working-directory: mobile
-        run: |
-          cat > capacitor.config.json <<'EOF'
-          {
-            "appId": "sn.diaayma.app",
-            "appName": "DIAAY-MA",
-            "webDir": "www",
-            "server": {
-              "url": "https://diaay-ma-api.onrender.com",
-              "cleartext": false
-            }
-          }
-          EOF
-
-      - name: Installer les dépendances
-        working-directory: mobile
-        run: |
-          npm install --no-audit --no-fund
-          npm install --save-dev @capacitor/assets --no-audit --no-fund
-
-      - name: Préparer le logo automatiquement
-        working-directory: mobile
-        run: |
-          mkdir -p assets
-
-          LOGO=""
-
-          if [ -f ressources/icon-only.png ]; then
-            LOGO="ressources/icon-only.png"
-          elif [ -f icon-only.png ]; then
-            LOGO="icon-only.png"
-          elif [ -f assets/icon-only.png ]; then
-            LOGO="assets/icon-only.png"
-          else
-            LOGO=$(find . -type f -iname '*.png' \
-              ! -path './node_modules/*' \
-              ! -path './android/*' \
-              -print -quit)
-          fi
-
-          if [ -z "$LOGO" ]; then
-            echo "ERREUR : aucun logo PNG trouvé."
-            exit 1
-          fi
-
-          echo "Logo trouvé : $LOGO"
-
-          if [ "$LOGO" != "assets/icon-only.png" ]; then
-            cp "$LOGO" assets/icon-only.png
-          fi
-
-          file assets/icon-only.png
-
-      - name: Générer les icônes Android
-        working-directory: mobile
-        run: npx capacitor-assets generate --android
-
-      - name: Préparer Android
-        working-directory: mobile
-        run: |
-          if [ ! -d android ]; then
-            npx cap add android
-          fi
-
-      - name: Synchroniser Android
-        working-directory: mobile
-        run: npx cap sync android
-
       - name: Construire l'APK
         working-directory: mobile/android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug
 
-      - name: Publier le fichier APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: DIAAY-MA-APK
-          path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
-          retention-days: 14
+          for attempt in 1 2 3 4; do
+            echo "Tentative de compilation $attempt sur 4"
+
+            if ./gradlew assembleDebug --no-daemon; then
+              echo "Compilation réussie !"
+              exit 0
+            fi
+
+            if [ "$attempt" -lt 4 ]; then
+              echo "Échec temporaire. Nouvelle tentative dans 30 secondes..."
+              sleep 30
+            fi
+          done
+
+          echo "Échec après 4 tentatives."
+          exit 1
