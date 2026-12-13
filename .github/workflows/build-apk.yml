@@ -1,3 +1,4 @@
+
 name: Construire l'APK DIAAY-MA
 
 'on':
@@ -48,13 +49,7 @@ jobs:
           {
             "appId": "sn.diaayma.app",
             "appName": "DIAAY-MA",
-            "webDir": "www",
-            "plugins": {
-              "AdMob": {
-                "testing": true,
-                "initializeForTesting": true
-              }
-            }
+            "webDir": "www"
           }
           EOF2
 
