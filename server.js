@@ -10,6 +10,42 @@ const { Blob } = require("buffer");
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+// CORS : autorise le site web et l'application Android Capacitor.
+// Aucun paquet supplémentaire n'est nécessaire.
+const originesAutorisees = new Set([
+  "https://gabediage.site",
+  "https://www.gabediage.site",
+  "capacitor://localhost",
+  "https://localhost",
+  "http://localhost",
+  "http://localhost:8100",
+  "http://localhost:5173"
+]);
+
+// Permet d'ajouter d'autres domaines depuis Render, sans modifier le code.
+String(process.env.FRONTEND_ORIGINS || "")
+  .split(",")
+  .map(origin => origin.trim())
+  .filter(Boolean)
+  .forEach(origin => originesAutorisees.add(origin));
+
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+  if (origin && originesAutorisees.has(origin)) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Vary", "Origin");
+    res.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+    res.setHeader("Access-Control-Max-Age", "86400");
+  }
+
+  // Les requêtes OPTIONS sont les vérifications préalables du navigateur/WebView.
+  if (req.method === "OPTIONS") {
+    return res.sendStatus(204);
+  }
+  return next();
+});
+
 app.use(express.json({ limit: "2mb" }));
 app.use(express.urlencoded({ extended: true }));
 
@@ -62,20 +98,6 @@ function nombreValide(value) {
 
 function textePropre(value) {
   return String(value || "").trim();
-}
-
-async function creerNotification(utilisateurId, type, titre, contenu, lien = "#account") {
-  if (!utilisateurId) return;
-  try {
-    await pool.query(
-      `INSERT INTO notifications (utilisateur_id, type, titre, contenu, lien)
-       VALUES ($1, $2, $3, $4, $5)`,
-      [utilisateurId, type, titre, contenu || "", lien || "#account"]
-    );
-  } catch (error) {
-    // Une notification ne doit jamais empêcher une commande ou un message.
-    console.error("Erreur création notification :", error.message);
-  }
 }
 
 // =====================================
@@ -204,76 +226,6 @@ async function initialiserBaseDeDonnees() {
   await pool.query(`CREATE INDEX IF NOT EXISTS idx_signalements_statut ON signalements(statut)`);
   await pool.query(`CREATE INDEX IF NOT EXISTS idx_inscriptions_expires ON inscriptions_en_attente(expires_at)`);
 
-  // =====================================
-  // 20 BIS. LIVRAISON ET COMMANDES
-  // Migration additive : aucune annonce, aucun compte et aucun message supprimé.
-  // =====================================
-
-  await pool.query(`
-    CREATE TABLE IF NOT EXISTS tarifs_livraison (
-      id SERIAL PRIMARY KEY,
-      vendeur_id INTEGER NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE,
-      zone VARCHAR(20) NOT NULL CHECK (zone IN ('dakar', 'banlieue', 'regions')),
-      frais NUMERIC(12, 2) NOT NULL DEFAULT 0 CHECK (frais >= 0),
-      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-      UNIQUE (vendeur_id, zone)
-    )
-  `);
-
-  await pool.query(`
-    CREATE TABLE IF NOT EXISTS commandes (
-      id SERIAL PRIMARY KEY,
-      produit_id INTEGER REFERENCES produits(id) ON DELETE SET NULL,
-      acheteur_id INTEGER NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE,
-      vendeur_id INTEGER NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE,
-      produit_nom VARCHAR(120) NOT NULL,
-      prix_produit NUMERIC(12, 2) NOT NULL CHECK (prix_produit > 0),
-      zone_livraison VARCHAR(20) NOT NULL CHECK (zone_livraison IN ('dakar', 'banlieue', 'regions')),
-      frais_livraison NUMERIC(12, 2) NOT NULL DEFAULT 0 CHECK (frais_livraison >= 0),
-      montant_total NUMERIC(12, 2) NOT NULL CHECK (montant_total > 0),
-      adresse_livraison TEXT NOT NULL,
-      telephone_acheteur VARCHAR(30) NOT NULL,
-      nom_acheteur VARCHAR(100) NOT NULL,
-      statut VARCHAR(20) NOT NULL DEFAULT 'en_attente'
-        CHECK (statut IN ('en_attente', 'confirmee', 'livree', 'annulee')),
-      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    )
-  `);
-
-  await pool.query(`CREATE INDEX IF NOT EXISTS idx_commandes_acheteur_date ON commandes(acheteur_id, created_at DESC)`);
-  await pool.query(`CREATE INDEX IF NOT EXISTS idx_commandes_vendeur_date ON commandes(vendeur_id, created_at DESC)`);
-
-  await pool.query(`
-    CREATE TABLE IF NOT EXISTS avis_vendeurs (
-      id SERIAL PRIMARY KEY,
-      commande_id INTEGER NOT NULL UNIQUE REFERENCES commandes(id) ON DELETE CASCADE,
-      acheteur_id INTEGER NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE,
-      vendeur_id INTEGER NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE,
-      note INTEGER NOT NULL CHECK (note BETWEEN 1 AND 5),
-      commentaire TEXT NOT NULL DEFAULT '',
-      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-      CHECK (LENGTH(commentaire) <= 1000)
-    )
-  `);
-  await pool.query(`CREATE INDEX IF NOT EXISTS idx_avis_vendeurs_vendeur_date ON avis_vendeurs(vendeur_id, created_at DESC)`);
-
-  // Notifications persistantes par utilisateur. Migration additive : aucune donnée existante n'est supprimée.
-  await pool.query(`
-    CREATE TABLE IF NOT EXISTS notifications (
-      id SERIAL PRIMARY KEY,
-      utilisateur_id INTEGER NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE,
-      type VARCHAR(40) NOT NULL,
-      titre VARCHAR(180) NOT NULL,
-      contenu TEXT NOT NULL DEFAULT '',
-      lien VARCHAR(300) NOT NULL DEFAULT '#account',
-      lu_at TIMESTAMP NULL,
-      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    )
-  `);
-  await pool.query(`CREATE INDEX IF NOT EXISTS idx_notifications_user_date ON notifications(utilisateur_id, created_at DESC)`);
-  await pool.query(`CREATE INDEX IF NOT EXISTS idx_notifications_user_unread ON notifications(utilisateur_id, lu_at)`);
-
   console.log("Base de données DIAAY-MA initialisée.");
 }
 
@@ -317,13 +269,6 @@ async function authentifier(req, res, next) {
 function vendeurSeulement(req, res, next) {
   if (!req.utilisateur || req.utilisateur.role !== "vendeur") {
     return res.status(403).json({ error: "Seuls les vendeurs peuvent publier une annonce." });
-  }
-  return next();
-}
-
-function acheteurSeulement(req, res, next) {
-  if (!req.utilisateur || req.utilisateur.role !== "acheteur") {
-    return res.status(403).json({ error: "Seuls les acheteurs peuvent effectuer cette action." });
   }
   return next();
 }
@@ -606,8 +551,6 @@ app.get("/api/health", async (req, res) => {
     reports: "activés",
     favorites: "activés",
     messaging: "activée",
-    commandes: "paiement à la livraison activé",
-    livraison: "gérée directement par les vendeurs",
     administration: process.env.ADMIN_TELEPHONE ? "configurée" : "non configurée",
     message: "Bienvenue sur la marketplace du Sénégal 🇸🇳"
   });
@@ -638,48 +581,14 @@ app.get("/api/categories", async (req, res) => {
 app.get("/api/products", async (req, res) => {
   try {
     const result = await pool.query(
-      `SELECT p.id, p.nom, p.description, p.prix, p.categorie, p.telephone_vendeur,
-              p.image_url, p.image_urls, p.utilisateur_id, p.created_at,
-              COALESCE(ROUND(AVG(a.note)::numeric, 1), 0) AS vendeur_note_moyenne,
-              COUNT(a.id)::int AS vendeur_nombre_avis
-       FROM produits p
-       LEFT JOIN avis_vendeurs a ON a.vendeur_id = p.utilisateur_id
-       GROUP BY p.id
-       ORDER BY p.created_at DESC`
+      `SELECT id, nom, description, prix, categorie, telephone_vendeur,
+              image_url, image_urls, utilisateur_id, created_at
+       FROM produits ORDER BY created_at DESC`
     );
     return res.json(result.rows);
   } catch (error) {
     console.error("Erreur produits :", error.message);
     return res.status(500).json({ error: "Impossible de charger les annonces." });
-  }
-});
-
-// Consultation publique de la réputation d'un vendeur depuis une annonce.
-app.get("/api/sellers/:id/reviews", async (req, res) => {
-  const sellerId = nombreValide(req.params.id);
-  if (!sellerId) return res.status(400).json({ error: "Identifiant vendeur invalide." });
-  try {
-    const seller = await pool.query(
-      `SELECT id, nom FROM utilisateurs WHERE id = $1 AND role = 'vendeur'`,
-      [sellerId]
-    );
-    if (!seller.rows.length) return res.status(404).json({ error: "Vendeur introuvable." });
-    const summary = await pool.query(
-      `SELECT COALESCE(ROUND(AVG(note)::numeric, 1), 0) AS moyenne, COUNT(*)::int AS nombre
-       FROM avis_vendeurs WHERE vendeur_id = $1`,
-      [sellerId]
-    );
-    const reviews = await pool.query(
-      `SELECT a.note, a.commentaire, a.created_at, 'Acheteur' AS acheteur_nom
-       FROM avis_vendeurs a
-       WHERE a.vendeur_id = $1
-       ORDER BY a.created_at DESC LIMIT 30`,
-      [sellerId]
-    );
-    return res.json({ vendeur: seller.rows[0], moyenne: Number(summary.rows[0].moyenne), nombre: summary.rows[0].nombre, avis: reviews.rows });
-  } catch (error) {
-    console.error("Erreur consultation publique des avis :", error.message);
-    return res.status(500).json({ error: "Impossible de charger les avis de ce vendeur." });
   }
 });
 
@@ -1043,60 +952,6 @@ app.post("/api/products/:id/report", authentifier, async (req, res) => {
 });
 
 // =====================================
-// NOTIFICATIONS PERSONNELLES
-// =====================================
-app.get("/api/notifications", authentifier, async (req, res) => {
-  try {
-    const result = await pool.query(
-      `SELECT id, type, titre, contenu, lien, lu_at, created_at
-       FROM notifications WHERE utilisateur_id = $1
-       ORDER BY created_at DESC, id DESC LIMIT 50`,
-      [req.utilisateur.id]
-    );
-    const unread = await pool.query(
-      `SELECT COUNT(*)::int AS nombre FROM notifications
-       WHERE utilisateur_id = $1 AND lu_at IS NULL`,
-      [req.utilisateur.id]
-    );
-    return res.json({ notifications: result.rows, non_lues: unread.rows[0].nombre });
-  } catch (error) {
-    console.error("Erreur notifications :", error.message);
-    return res.status(500).json({ error: "Impossible de charger les notifications." });
-  }
-});
-
-app.patch("/api/notifications/:id/read", authentifier, async (req, res) => {
-  const id = nombreValide(req.params.id);
-  if (!id) return res.status(400).json({ error: "Notification invalide." });
-  try {
-    const result = await pool.query(
-      `UPDATE notifications SET lu_at = COALESCE(lu_at, NOW())
-       WHERE id = $1 AND utilisateur_id = $2 RETURNING id, lu_at`,
-      [id, req.utilisateur.id]
-    );
-    if (!result.rows.length) return res.status(404).json({ error: "Notification introuvable." });
-    return res.json({ message: "Notification marquée comme lue." });
-  } catch (error) {
-    console.error("Erreur lecture notification :", error.message);
-    return res.status(500).json({ error: "Impossible de mettre à jour cette notification." });
-  }
-});
-
-app.patch("/api/notifications/read-all", authentifier, async (req, res) => {
-  try {
-    const result = await pool.query(
-      `UPDATE notifications SET lu_at = NOW()
-       WHERE utilisateur_id = $1 AND lu_at IS NULL`,
-      [req.utilisateur.id]
-    );
-    return res.json({ message: "Toutes les notifications sont lues.", nombre: result.rowCount });
-  } catch (error) {
-    console.error("Erreur lecture notifications :", error.message);
-    return res.status(500).json({ error: "Impossible de mettre à jour les notifications." });
-  }
-});
-
-// =====================================
 // 18. MESSAGERIE PRIVÉE
 // =====================================
 
@@ -1172,8 +1027,6 @@ app.post("/api/products/:id/messages", authentifier, async (req, res) => {
       `UPDATE conversations SET updated_at = NOW() WHERE id = $1`,
       [conversationId]
     );
-    await creerNotification(vendeurId, "message", "Nouveau message",
-      (req.utilisateur.nom || "Un acheteur") + " t'a envoyé un message au sujet de « " + produit.rows[0].nom + " ».", "#account");
 
     return res.status(201).json({
       message: "Message envoyé.",
@@ -1301,7 +1154,7 @@ app.post("/api/conversations/:id/messages", authentifier, async (req, res) => {
     }
 
     const conversation = await pool.query(
-      `SELECT id, acheteur_id, vendeur_id FROM conversations
+      `SELECT id FROM conversations
        WHERE id = $1 AND (acheteur_id = $2 OR vendeur_id = $2)`,
       [conversationId, utilisateurId]
     );
@@ -1319,10 +1172,6 @@ app.post("/api/conversations/:id/messages", authentifier, async (req, res) => {
       `UPDATE conversations SET updated_at = NOW() WHERE id = $1`,
       [conversationId]
     );
-    const destinataireId = Number(conversation.rows[0].acheteur_id) === Number(utilisateurId)
-      ? conversation.rows[0].vendeur_id : conversation.rows[0].acheteur_id;
-    await creerNotification(destinataireId, "message", "Nouveau message",
-      (req.utilisateur.nom || "Un membre") + " t'a envoyé un nouveau message.", "#account");
 
     return res.status(201).json({
       message: "Réponse envoyée.",
@@ -1441,306 +1290,6 @@ app.delete("/api/admin/products/:id", authentifier, administrateurSeulement, asy
   } catch (error) {
     console.error("Erreur suppression :", error.message);
     return res.status(500).json({ error: "Impossible de supprimer cette annonce." });
-  }
-});
-
-// =====================================
-// 19 BIS. COMMANDES ET PAIEMENT À LA LIVRAISON
-// =====================================
-
-const ZONES_LIVRAISON = ["dakar", "banlieue", "regions"];
-
-// Un vendeur consulte ses tarifs de livraison.
-app.get("/api/delivery-fees", authentifier, vendeurSeulement, async (req, res) => {
-  try {
-    const result = await pool.query(
-      `SELECT zone, frais FROM tarifs_livraison WHERE vendeur_id = $1`,
-      [req.utilisateur.id]
-    );
-    const tarifs = { dakar: 0, banlieue: 0, regions: 0 };
-    for (const row of result.rows) tarifs[row.zone] = Number(row.frais);
-    return res.json({ tarifs });
-  } catch (error) {
-    console.error("Erreur tarifs livraison :", error.message);
-    return res.status(500).json({ error: "Impossible de charger les tarifs de livraison." });
-  }
-});
-
-// Le vendeur définit ses trois frais en FCFA.
-app.put("/api/delivery-fees", authentifier, vendeurSeulement, async (req, res) => {
-  const tarifs = req.body.tarifs || req.body;
-  const valeurs = {};
-  for (const zone of ZONES_LIVRAISON) {
-    const montant = Number(tarifs[zone]);
-    if (!Number.isFinite(montant) || montant < 0 || montant > 10000000) {
-      return res.status(400).json({ error: "Indique un tarif valide et positif pour chaque zone." });
-    }
-    valeurs[zone] = Math.round(montant * 100) / 100;
-  }
-
-  const client = await pool.connect();
-  try {
-    await client.query("BEGIN");
-    for (const zone of ZONES_LIVRAISON) {
-      await client.query(
-        `INSERT INTO tarifs_livraison (vendeur_id, zone, frais)
-         VALUES ($1, $2, $3)
-         ON CONFLICT (vendeur_id, zone)
-         DO UPDATE SET frais = EXCLUDED.frais, updated_at = CURRENT_TIMESTAMP`,
-        [req.utilisateur.id, zone, valeurs[zone]]
-      );
-    }
-    await client.query("COMMIT");
-    return res.json({ message: "Tarifs de livraison enregistrés.", tarifs: valeurs });
-  } catch (error) {
-    await client.query("ROLLBACK");
-    console.error("Erreur sauvegarde tarifs :", error.message);
-    return res.status(500).json({ error: "Impossible d'enregistrer les tarifs." });
-  } finally {
-    client.release();
-  }
-});
-
-// Un acheteur passe une commande. Le paiement se fait en espèces à la livraison.
-app.post("/api/orders", authentifier, acheteurSeulement, async (req, res) => {
-  const productId = nombreValide(req.body.product_id || req.body.produit_id);
-  const zone = textePropre(req.body.zone_livraison || req.body.zone).toLowerCase();
-  const adresse = textePropre(req.body.adresse_livraison || req.body.adresse);
-  const nomAcheteur = textePropre(req.body.nom_acheteur || req.utilisateur.nom);
-  const telephoneAcheteur = textePropre(req.body.telephone_acheteur || req.utilisateur.telephone);
-
-  if (!productId) return res.status(400).json({ error: "Annonce invalide." });
-  if (!ZONES_LIVRAISON.includes(zone)) return res.status(400).json({ error: "Choisis une zone de livraison valide." });
-  if (adresse.length < 5 || adresse.length > 1000) return res.status(400).json({ error: "Indique une adresse de livraison complète." });
-  if (!nomAcheteur || nomAcheteur.length > 100 || telephoneAcheteur.length < 6 || telephoneAcheteur.length > 30) {
-    return res.status(400).json({ error: "Nom et téléphone de livraison invalides." });
-  }
-
-  const client = await pool.connect();
-  try {
-    await client.query("BEGIN");
-    const produitResult = await client.query(
-      `SELECT p.id, p.nom, p.prix, p.utilisateur_id, p.telephone_vendeur,
-              u.id AS vendeur_id
-       FROM produits p
-       LEFT JOIN utilisateurs u ON (
-         u.id = p.utilisateur_id OR
-         (p.utilisateur_id IS NULL AND u.telephone = p.telephone_vendeur)
-       )
-       WHERE p.id = $1
-       LIMIT 1`,
-      [productId]
-    );
-    if (!produitResult.rows.length || !produitResult.rows[0].vendeur_id) {
-      await client.query("ROLLBACK");
-      return res.status(404).json({ error: "Annonce ou compte vendeur introuvable." });
-    }
-
-    const produit = produitResult.rows[0];
-    const vendeurId = Number(produit.vendeur_id);
-    if (vendeurId === Number(req.utilisateur.id)) {
-      await client.query("ROLLBACK");
-      return res.status(400).json({ error: "Tu ne peux pas commander ta propre annonce." });
-    }
-
-    const tarifResult = await client.query(
-      `SELECT frais FROM tarifs_livraison WHERE vendeur_id = $1 AND zone = $2`,
-      [vendeurId, zone]
-    );
-    const prix = Number(produit.prix);
-    const frais = tarifResult.rows.length ? Number(tarifResult.rows[0].frais) : 0;
-    const total = Math.round((prix + frais) * 100) / 100;
-
-    const commandeResult = await client.query(
-      `INSERT INTO commandes
-       (produit_id, acheteur_id, vendeur_id, produit_nom, prix_produit,
-        zone_livraison, frais_livraison, montant_total, adresse_livraison,
-        telephone_acheteur, nom_acheteur)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
-       RETURNING *`,
-      [productId, req.utilisateur.id, vendeurId, produit.nom, prix, zone,
-       frais, total, adresse, telephoneAcheteur, nomAcheteur]
-    );
-
-    // Enregistrer la notification dans la même transaction que la commande.
-    // Ainsi, la commande et son alerte vendeur sont validées ensemble.
-    const notificationResult = await client.query(
-      `INSERT INTO notifications (utilisateur_id, type, titre, contenu, lien)
-       VALUES ($1, $2, $3, $4, $5)
-       RETURNING id`,
-      [vendeurId, "commande", "Nouvelle commande",
-       (nomAcheteur || "Un acheteur") + " a commandé « " + produit.nom + " ». Total : " + total + " FCFA.",
-       "#account"]
-    );
-    console.log("Notification de nouvelle commande créée :", notificationResult.rows[0].id,
-      "pour le vendeur :", vendeurId, "commande :", commandeResult.rows[0].id);
-
-    await client.query("COMMIT");
-    return res.status(201).json({
-      message: "Commande enregistrée. Paiement en espèces à la livraison.",
-      commande: commandeResult.rows[0]
-    });
-  } catch (error) {
-    await client.query("ROLLBACK");
-    console.error("Erreur création commande :", error.message);
-    return res.status(500).json({ error: "Impossible d'enregistrer cette commande." });
-  } finally {
-    client.release();
-  }
-});
-
-// L'acheteur consulte ses commandes ; le vendeur consulte celles reçues.
-app.get("/api/orders", authentifier, async (req, res) => {
-  if (!["acheteur", "vendeur"].includes(req.utilisateur.role)) {
-    return res.status(403).json({ error: "Rôle non autorisé à consulter les commandes." });
-  }
-  try {
-    let result;
-    if (req.utilisateur.role === "vendeur") {
-      result = await pool.query(
-        `SELECT c.*, u.nom AS acheteur_compte_nom
-         FROM commandes c
-         JOIN utilisateurs u ON u.id = c.acheteur_id
-         WHERE c.vendeur_id = $1 ORDER BY c.created_at DESC`,
-        [req.utilisateur.id]
-      );
-    } else {
-      result = await pool.query(
-        `SELECT c.*, u.nom AS vendeur_nom, u.telephone AS vendeur_telephone,
-                a.note AS avis_note, a.commentaire AS avis_commentaire
-         FROM commandes c
-         JOIN utilisateurs u ON u.id = c.vendeur_id
-         LEFT JOIN avis_vendeurs a ON a.commande_id = c.id
-         WHERE c.acheteur_id = $1 ORDER BY c.created_at DESC`,
-        [req.utilisateur.id]
-      );
-    }
-    return res.json({ commandes: result.rows, total: result.rows.length });
-  } catch (error) {
-    console.error("Erreur liste commandes :", error.message);
-    return res.status(500).json({ error: "Impossible de charger les commandes." });
-  }
-});
-
-// Un acheteur peut noter le vendeur uniquement après livraison, une seule fois par commande.
-app.post("/api/orders/:id/review", authentifier, acheteurSeulement, async (req, res) => {
-  const orderId = nombreValide(req.params.id);
-  const note = Number(req.body.note);
-  const commentaire = textePropre(req.body.commentaire);
-  if (!orderId) return res.status(400).json({ error: "Identifiant de commande invalide." });
-  if (!Number.isInteger(note) || note < 1 || note > 5) {
-    return res.status(400).json({ error: "Choisis une note entre 1 et 5 étoiles." });
-  }
-  if (commentaire.length > 1000) {
-    return res.status(400).json({ error: "Le commentaire ne doit pas dépasser 1 000 caractères." });
-  }
-  try {
-    const commande = await pool.query(
-      `SELECT id, vendeur_id, statut FROM commandes WHERE id = $1 AND acheteur_id = $2`,
-      [orderId, req.utilisateur.id]
-    );
-    if (!commande.rows.length) return res.status(404).json({ error: "Commande introuvable." });
-    if (commande.rows[0].statut !== "livree") {
-      return res.status(409).json({ error: "Tu pourras noter le vendeur après la livraison." });
-    }
-    const result = await pool.query(
-      `INSERT INTO avis_vendeurs (commande_id, acheteur_id, vendeur_id, note, commentaire)
-       VALUES ($1, $2, $3, $4, $5) RETURNING id, note, commentaire, created_at`,
-      [orderId, req.utilisateur.id, commande.rows[0].vendeur_id, note, commentaire]
-    );
-    return res.status(201).json({ message: "Merci ! Ton avis a été enregistré.", avis: result.rows[0] });
-  } catch (error) {
-    if (error.code === "23505") return res.status(409).json({ error: "Tu as déjà laissé un avis pour cette commande." });
-    console.error("Erreur création avis vendeur :", error.message);
-    return res.status(500).json({ error: "Impossible d'enregistrer ton avis." });
-  }
-});
-
-// Le vendeur consulte les avis reçus et sa note moyenne.
-app.get("/api/seller/reviews", authentifier, vendeurSeulement, async (req, res) => {
-  try {
-    const result = await pool.query(
-      `SELECT a.id, a.note, a.commentaire, a.created_at, a.commande_id, u.nom AS acheteur_nom
-       FROM avis_vendeurs a
-       JOIN utilisateurs u ON u.id = a.acheteur_id
-       WHERE a.vendeur_id = $1 ORDER BY a.created_at DESC`,
-      [req.utilisateur.id]
-    );
-    const summary = await pool.query(
-      `SELECT COALESCE(ROUND(AVG(note)::numeric, 1), 0) AS moyenne, COUNT(*)::int AS nombre
-       FROM avis_vendeurs WHERE vendeur_id = $1`,
-      [req.utilisateur.id]
-    );
-    return res.json({ avis: result.rows, moyenne: Number(summary.rows[0].moyenne), nombre: summary.rows[0].nombre });
-  } catch (error) {
-    console.error("Erreur lecture avis vendeur :", error.message);
-    return res.status(500).json({ error: "Impossible de charger les avis." });
-  }
-});
-
-// Seul le vendeur concerné peut confirmer, livrer ou annuler une commande.
-app.patch("/api/orders/:id/status", authentifier, vendeurSeulement, async (req, res) => {
-  const orderId = nombreValide(req.params.id);
-  const statut = textePropre(req.body.statut).toLowerCase();
-  const statutsAutorises = ["confirmee", "livree", "annulee"];
-  if (!orderId) return res.status(400).json({ error: "Identifiant de commande invalide." });
-  if (!statutsAutorises.includes(statut)) return res.status(400).json({ error: "Statut de commande invalide." });
-
-  try {
-    const actuelle = await pool.query(
-      `SELECT id, statut, acheteur_id, produit_nom FROM commandes WHERE id = $1 AND vendeur_id = $2`,
-      [orderId, req.utilisateur.id]
-    );
-    if (!actuelle.rows.length) {
-      return res.status(404).json({ error: "Commande introuvable." });
-    }
-
-    const transitionsAutorisees = {
-      en_attente: ["confirmee", "annulee"],
-      confirmee: ["livree", "annulee"]
-    };
-    const ancienStatut = actuelle.rows[0].statut;
-    if (!transitionsAutorisees[ancienStatut] || !transitionsAutorisees[ancienStatut].includes(statut)) {
-      return res.status(409).json({ error: "Cette transition de statut n'est pas autorisée." });
-    }
-
-    const result = await pool.query(
-      `UPDATE commandes SET statut = $1, updated_at = CURRENT_TIMESTAMP
-       WHERE id = $2 AND vendeur_id = $3 AND statut = $4
-       RETURNING *`,
-      [statut, orderId, req.utilisateur.id, ancienStatut]
-    );
-    if (!result.rows.length) {
-      return res.status(409).json({ error: "La commande a changé entre-temps. Actualise la page." });
-    }
-    const statusLabels = { confirmee: "confirmée", livree: "livrée", annulee: "annulée" };
-    await creerNotification(actuelle.rows[0].acheteur_id, "commande", "Commande " + statusLabels[statut],
-      "Ta commande « " + actuelle.rows[0].produit_nom + " » a été " + statusLabels[statut] + ".", "#account");
-    return res.json({ message: "Statut de la commande mis à jour.", commande: result.rows[0] });
-  } catch (error) {
-    console.error("Erreur statut commande :", error.message);
-    return res.status(500).json({ error: "Impossible de modifier cette commande." });
-  }
-});
-
-// L'acheteur peut annuler uniquement une commande encore en attente.
-app.patch("/api/orders/:id/cancel", authentifier, acheteurSeulement, async (req, res) => {
-  const orderId = nombreValide(req.params.id);
-  if (!orderId) return res.status(400).json({ error: "Identifiant de commande invalide." });
-  try {
-    const result = await pool.query(
-      `UPDATE commandes SET statut = 'annulee', updated_at = CURRENT_TIMESTAMP
-       WHERE id = $1 AND acheteur_id = $2 AND statut = 'en_attente'
-       RETURNING *`,
-      [orderId, req.utilisateur.id]
-    );
-    if (!result.rows.length) return res.status(409).json({ error: "Cette commande ne peut plus être annulée." });
-    await creerNotification(result.rows[0].vendeur_id, "commande", "Commande annulée",
-      "L'acheteur a annulé la commande « " + result.rows[0].produit_nom + " ».", "#account");
-    return res.json({ message: "Commande annulée.", commande: result.rows[0] });
-  } catch (error) {
-    console.error("Erreur annulation commande :", error.message);
-    return res.status(500).json({ error: "Impossible d'annuler cette commande." });
   }
 });
 
