@@ -1,4 +1,3 @@
-
 name: Construire l'APK DIAAY-MA
 
 'on':
@@ -36,18 +35,20 @@ jobs:
       - name: Configurer le cache Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Configurer Capacitor avec Render et AdMob
+      - name: Vérifier les fichiers de l'application
+        run: |
+          test -f mobile/www/index.html || (echo "ERREUR : mobile/www/index.html introuvable." && exit 1)
+          test -f mobile/admob-entry.js || (echo "ERREUR : mobile/admob-entry.js introuvable." && exit 1)
+          test -f mobile/icon-only.png || (echo "ERREUR : mobile/icon-only.png introuvable." && exit 1)
+
+      - name: Configurer Capacitor
         working-directory: mobile
         run: |
-          cat > capacitor.config.json <<'EOF'
+          cat > capacitor.config.json <<'EOF2'
           {
             "appId": "sn.diaayma.app",
             "appName": "DIAAY-MA",
             "webDir": "www",
-            "server": {
-              "url": "https://diaay-ma-api.onrender.com",
-              "cleartext": false
-            },
             "plugins": {
               "AdMob": {
                 "testing": true,
@@ -55,24 +56,19 @@ jobs:
               }
             }
           }
-          EOF
+          EOF2
 
-      - name: Installer les dépendances
+      - name: Installer les dépendances et compiler AdMob
         working-directory: mobile
         run: |
           npm install --no-audit --no-fund
-          npm install --save-dev @capacitor/assets --no-audit --no-fund
+          npm install --no-save esbuild --no-audit --no-fund
+          npx esbuild admob-entry.js --bundle --platform=browser --format=iife --target=es2020 --outfile=www/admob.js
 
       - name: Préparer le logo
         working-directory: mobile
         run: |
           mkdir -p assets
-
-          if [ ! -f icon-only.png ]; then
-            echo "ERREUR : mobile/icon-only.png est introuvable."
-            exit 1
-          fi
-
           cp icon-only.png assets/logo.png
 
       - name: Préparer Android
@@ -85,9 +81,8 @@ jobs:
       - name: Générer les icônes Android
         working-directory: mobile
         run: |
-          npx capacitor-assets generate --android \
-            --iconBackgroundColor '#ffffff' \
-            --iconBackgroundColorDark '#ffffff'
+          npm install --save-dev @capacitor/assets --no-audit --no-fund
+          npx capacitor-assets generate --android --iconBackgroundColor '#ffffff' --iconBackgroundColorDark '#ffffff'
 
       - name: Synchroniser Android
         working-directory: mobile
@@ -96,46 +91,29 @@ jobs:
       - name: Configurer l'identifiant AdMob Android
         run: |
           mkdir -p mobile/android/app/src/main/res/values
-
-          cat > mobile/android/app/src/main/res/values/admob.xml <<'EOF'
+          cat > mobile/android/app/src/main/res/values/admob.xml <<'EOF2'
           <resources>
               <string name="admob_app_id">ca-app-pub-2138706590689601~5956884621</string>
           </resources>
-          EOF
-
+          EOF2
           python3 - <<'PY'
           from pathlib import Path
           import re
-
           manifest = Path("mobile/android/app/src/main/AndroidManifest.xml")
           content = manifest.read_text(encoding="utf-8")
-
           meta_name = "com.google.android.gms.ads.APPLICATION_ID"
-
           content = re.sub(
-              r'\s*<meta-data\b(?=[^>]*android:name=["\']'
-              + re.escape(meta_name)
-              + r'["\'])[^>]*/>',
-              '',
-              content
+              r'\s*<meta-data\b(?=[^>]*android:name=["\']' + re.escape(meta_name) + r'["\'])[^>]*/>',
+              '', content
           )
-
           metadata = (
               '\n        <meta-data\n'
               '            android:name="com.google.android.gms.ads.APPLICATION_ID"\n'
               '            android:value="@string/admob_app_id" />\n'
           )
-
           if "<application" not in content:
               raise SystemExit("ERREUR : balise application introuvable.")
-
-          content = re.sub(
-              r'(<application\b[^>]*>)',
-              lambda match: match.group(1) + metadata,
-              content,
-              count=1
-          )
-
+          content = re.sub(r'(<application\b[^>]*>)', lambda m: m.group(1) + metadata, content, count=1)
           manifest.write_text(content, encoding="utf-8")
           print("Identifiant AdMob ajouté au manifeste Android.")
           PY
