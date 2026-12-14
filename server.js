@@ -1319,6 +1319,11 @@ app.use((error, req, res, next) => {
 // 21. SITE WEB
 // =====================================
 
+// Vérification du site DIAAY-MA par Google Search Console.
+app.get("/google9b90919ff182d2de.html", (req, res) => {
+  res.type("text/plain").send("google-site-verification: google9b90919ff182d2de.html");
+});
+
 app.get("/", (req, res) => {
   res.sendFile(path.join(__dirname, "index.html"));
 });
