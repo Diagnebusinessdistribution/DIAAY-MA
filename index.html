@@ -55,9 +55,9 @@
     .footer-inner{max-width:1200px;margin:auto;display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
     footer p{font-size:12px;color:#d1e2f5}footer a{color:white;text-decoration:none;font-size:12px}
     .mobile-nav{display:none}
-    .modal-backdrop{display:none;position:fixed;inset:0;background:#0b1c30aa;z-index:50;padding:18px;overflow-y:auto;align-items:center;justify-content:center}
+    .modal-backdrop{display:none;position:fixed;inset:0;background:#0b1c30aa;z-index:50;padding:18px;overflow-y:auto;align-items:flex-start;justify-content:center;-webkit-overflow-scrolling:touch}
     .modal-backdrop.open{display:flex}
-    .modal{background:white;border-radius:16px;width:min(100%,520px);padding:22px;box-shadow:0 15px 50px #0003}
+    .modal{background:white;border-radius:16px;width:min(100%,520px);padding:22px;box-shadow:0 15px 50px #0003;max-height:calc(100vh - 36px);max-height:calc(100dvh - 36px);overflow-y:auto;overscroll-behavior:contain;margin: auto 0}
     .modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
     .modal-head h2{margin:0;color:var(--dark);font-size:21px}
     .close-btn{border:0;background:var(--light);color:var(--dark);border-radius:50%;width:36px;height:36px;font-size:22px}
@@ -586,6 +586,10 @@
     document.getElementById("formError").style.display="none";
     document.getElementById("formSuccess").style.display="none";
     document.getElementById("sellerModal").classList.add("open");
+    const sellerModal=document.getElementById("sellerModal");
+    const sellerDialog=sellerModal.querySelector(".modal");
+    sellerModal.scrollTop=0;
+    sellerDialog.scrollTop=0;
     }
     function closeSellerForm(){document.getElementById("sellerModal").classList.remove("open");}
     document.getElementById("sellerModal").addEventListener("click",event=>{if(event.target.id==="sellerModal")closeSellerForm();});
