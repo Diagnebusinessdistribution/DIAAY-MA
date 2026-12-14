@@ -11,7 +11,6 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 
 // CORS : autorise le site web et l'application Android Capacitor.
-// Aucun paquet supplémentaire n'est nécessaire.
 const originesAutorisees = new Set([
   "https://gabediage.site",
   "https://www.gabediage.site",
@@ -22,7 +21,6 @@ const originesAutorisees = new Set([
   "http://localhost:5173"
 ]);
 
-// Permet d'ajouter d'autres domaines depuis Render, sans modifier le code.
 String(process.env.FRONTEND_ORIGINS || "")
   .split(",")
   .map(origin => origin.trim())
@@ -38,11 +36,7 @@ app.use((req, res, next) => {
     res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
     res.setHeader("Access-Control-Max-Age", "86400");
   }
-
-  // Les requêtes OPTIONS sont les vérifications préalables du navigateur/WebView.
-  if (req.method === "OPTIONS") {
-    return res.sendStatus(204);
-  }
+  if (req.method === "OPTIONS") return res.sendStatus(204);
   return next();
 });
 
@@ -60,7 +54,7 @@ const pool = new Pool({
     : false
 });
 
-pool.on("error", (error) => {
+pool.on("error", error => {
   console.error("Erreur PostgreSQL inattendue :", error.message);
 });
 
@@ -176,7 +170,6 @@ async function initialiserBaseDeDonnees() {
     )
   `);
 
-  // Tables de messagerie : une conversation par acheteur et annonce.
   await pool.query(`
     CREATE TABLE IF NOT EXISTS conversations (
       id SERIAL PRIMARY KEY,
@@ -226,8 +219,7 @@ async function initialiserBaseDeDonnees() {
   await pool.query(`CREATE INDEX IF NOT EXISTS idx_signalements_statut ON signalements(statut)`);
   await pool.query(`CREATE INDEX IF NOT EXISTS idx_inscriptions_expires ON inscriptions_en_attente(expires_at)`);
 
-
-  // Commandes, tarifs de livraison et avis clients.
+  // Tarifs de livraison des vendeurs.
   await pool.query(`
     CREATE TABLE IF NOT EXISTS tarifs_livraison_vendeurs (
       vendeur_id INTEGER PRIMARY KEY REFERENCES utilisateurs(id) ON DELETE CASCADE,
@@ -238,6 +230,7 @@ async function initialiserBaseDeDonnees() {
     )
   `);
 
+  // Commandes et avis clients.
   await pool.query(`
     CREATE TABLE IF NOT EXISTS commandes (
       id SERIAL PRIMARY KEY,
@@ -264,9 +257,18 @@ async function initialiserBaseDeDonnees() {
     )
   `);
 
+  // Migration indispensable pour les bases déjà créées avant l'ajout des avis.
+  await pool.query(`ALTER TABLE commandes ADD COLUMN IF NOT EXISTS avis_note INTEGER`);
+  await pool.query(`ALTER TABLE commandes ADD COLUMN IF NOT EXISTS avis_commentaire VARCHAR(1000) DEFAULT ''`);
+  await pool.query(`ALTER TABLE commandes ADD COLUMN IF NOT EXISTS avis_created_at TIMESTAMP NULL`);
+
   await pool.query(`CREATE INDEX IF NOT EXISTS idx_commandes_acheteur ON commandes(acheteur_id, created_at DESC)`);
   await pool.query(`CREATE INDEX IF NOT EXISTS idx_commandes_vendeur ON commandes(vendeur_id, created_at DESC)`);
   await pool.query(`CREATE INDEX IF NOT EXISTS idx_commandes_statut ON commandes(statut)`);
+  await pool.query(`
+    CREATE INDEX IF NOT EXISTS idx_commandes_avis_publics
+    ON commandes(vendeur_id, statut, avis_created_at DESC)
+  `);
 
   console.log("Base de données DIAAY-MA initialisée.");
 }
@@ -310,7 +312,7 @@ async function authentifier(req, res, next) {
 
 function vendeurSeulement(req, res, next) {
   if (!req.utilisateur || req.utilisateur.role !== "vendeur") {
-    return res.status(403).json({ error: "Seuls les vendeurs peuvent publier une annonce." });
+    return res.status(403).json({ error: "Seuls les vendeurs peuvent effectuer cette action." });
   }
   return next();
 }
@@ -1000,7 +1002,6 @@ app.post("/api/products/:id/report", authentifier, async (req, res) => {
 // 18. MESSAGERIE PRIVÉE
 // =====================================
 
-// Envoyer le premier message depuis une annonce.
 app.post("/api/products/:id/messages", authentifier, async (req, res) => {
   try {
     const produitId = nombreValide(req.params.id);
@@ -1031,8 +1032,6 @@ app.post("/api/products/:id/messages", authentifier, async (req, res) => {
       return res.status(403).json({ error: "Tu ne peux pas envoyer un message à propos de ta propre annonce." });
     }
 
-    // Si le propriétaire de l'annonce a changé, on refuse de réutiliser
-    // une ancienne conversation liée à un autre vendeur.
     const ancienneConversation = await pool.query(
       `SELECT id, vendeur_id FROM conversations
        WHERE produit_id = $1 AND acheteur_id = $2`,
@@ -1084,7 +1083,6 @@ app.post("/api/products/:id/messages", authentifier, async (req, res) => {
   }
 });
 
-// Boîte de réception et conversations envoyées.
 app.get("/api/conversations", authentifier, async (req, res) => {
   try {
     const utilisateurId = req.utilisateur.id;
@@ -1134,7 +1132,6 @@ app.get("/api/conversations", authentifier, async (req, res) => {
   }
 });
 
-// Lire une conversation : seuls ses deux participants sont autorisés.
 app.get("/api/conversations/:id/messages", authentifier, async (req, res) => {
   try {
     const conversationId = nombreValide(req.params.id);
@@ -1184,7 +1181,6 @@ app.get("/api/conversations/:id/messages", authentifier, async (req, res) => {
   }
 });
 
-// Répondre dans une conversation existante.
 app.post("/api/conversations/:id/messages", authentifier, async (req, res) => {
   try {
     const conversationId = nombreValide(req.params.id);
@@ -1259,7 +1255,6 @@ async function obtenirTarifLivraison(vendeurId, zone) {
   return Number.isFinite(valeur) && valeur >= 0 ? valeur : 0;
 }
 
-// Le devis est calculé par le serveur à partir du tarif du vendeur.
 app.post("/api/orders/quote", authentifier, async (req, res) => {
   try {
     if (req.utilisateur.role !== "acheteur") {
@@ -1302,7 +1297,6 @@ app.post("/api/orders/quote", authentifier, async (req, res) => {
   }
 });
 
-// Création d'une commande avec paiement à la livraison.
 app.post("/api/orders", authentifier, async (req, res) => {
   try {
     if (req.utilisateur.role !== "acheteur") {
@@ -1354,7 +1348,6 @@ app.post("/api/orders", authentifier, async (req, res) => {
       return res.status(400).json({ error: "Le prix de cette annonce est invalide." });
     }
 
-    // Le tarif est relu ici : le client ne peut pas imposer ses propres frais.
     const frais = await obtenirTarifLivraison(vendeurId, zone);
     const total = prix + frais;
 
@@ -1382,7 +1375,6 @@ app.post("/api/orders", authentifier, async (req, res) => {
   }
 });
 
-// Acheteur : ses commandes. Vendeur : les commandes reçues.
 app.get("/api/orders", authentifier, async (req, res) => {
   try {
     const colonne = req.utilisateur.role === "vendeur" ? "vendeur_id" : "acheteur_id";
@@ -1403,7 +1395,6 @@ app.get("/api/orders", authentifier, async (req, res) => {
   }
 });
 
-// Le vendeur peut confirmer, marquer livrée ou annuler une commande reçue.
 app.patch("/api/orders/:id/status", authentifier, vendeurSeulement, async (req, res) => {
   try {
     const id = nombreValide(req.params.id);
@@ -1433,7 +1424,6 @@ app.patch("/api/orders/:id/status", authentifier, vendeurSeulement, async (req, 
   }
 });
 
-// L'acheteur peut annuler uniquement une commande encore en attente.
 app.patch("/api/orders/:id/cancel", authentifier, async (req, res) => {
   try {
     const id = nombreValide(req.params.id);
@@ -1458,7 +1448,6 @@ app.patch("/api/orders/:id/cancel", authentifier, async (req, res) => {
   }
 });
 
-// Un acheteur peut noter le vendeur une seule fois après livraison.
 app.post("/api/orders/:id/review", authentifier, async (req, res) => {
   try {
     const id = nombreValide(req.params.id);
@@ -1500,6 +1489,57 @@ app.post("/api/orders/:id/review", authentifier, async (req, res) => {
   }
 });
 
+// Avis publics d'un vendeur : aucune connexion n'est nécessaire.
+app.get("/api/sellers/:id/reviews", async (req, res) => {
+  try {
+    const vendeurId = nombreValide(req.params.id);
+    if (!vendeurId) {
+      return res.status(400).json({ error: "Identifiant du vendeur invalide." });
+    }
+
+    const vendeur = await pool.query(
+      `SELECT id, nom FROM utilisateurs
+       WHERE id = $1 AND role = 'vendeur'`,
+      [vendeurId]
+    );
+    if (!vendeur.rows.length) {
+      return res.status(404).json({ error: "Vendeur introuvable." });
+    }
+
+    const result = await pool.query(
+      `SELECT c.id AS commande_id,
+              c.avis_note AS note,
+              c.avis_commentaire AS commentaire,
+              c.avis_created_at AS created_at,
+              u.nom AS acheteur_nom
+       FROM commandes c
+       INNER JOIN utilisateurs u ON u.id = c.acheteur_id
+       WHERE c.vendeur_id = $1
+         AND c.statut = 'livree'
+         AND c.avis_note IS NOT NULL
+       ORDER BY c.avis_created_at DESC, c.id DESC`,
+      [vendeurId]
+    );
+
+    const nombre = result.rows.length;
+    const moyenne = nombre
+      ? result.rows.reduce((total, avis) => total + Number(avis.note), 0) / nombre
+      : 0;
+
+    return res.json({
+      vendeur: vendeur.rows[0],
+      moyenne: Number(moyenne.toFixed(2)),
+      nombre,
+      avis: result.rows
+    });
+  } catch (error) {
+    console.error("Erreur avis publics vendeur :", error.message);
+    return res.status(500).json({
+      error: "Impossible de charger les avis de ce vendeur."
+    });
+  }
+});
+
 // Le vendeur consulte uniquement les avis reçus sur ses propres commandes.
 app.get("/api/seller/reviews", authentifier, vendeurSeulement, async (req, res) => {
   try {
@@ -1510,7 +1550,9 @@ app.get("/api/seller/reviews", authentifier, vendeurSeulement, async (req, res) 
               u.nom AS acheteur_nom
        FROM commandes c
        INNER JOIN utilisateurs u ON u.id = c.acheteur_id
-       WHERE c.vendeur_id = $1 AND c.avis_note IS NOT NULL
+       WHERE c.vendeur_id = $1
+         AND c.statut = 'livree'
+         AND c.avis_note IS NOT NULL
        ORDER BY c.avis_created_at DESC, c.id DESC`,
       [req.utilisateur.id]
     );
@@ -1518,14 +1560,18 @@ app.get("/api/seller/reviews", authentifier, vendeurSeulement, async (req, res) 
     const moyenne = nombre
       ? result.rows.reduce((total, avis) => total + Number(avis.note), 0) / nombre
       : 0;
-    return res.json({ nombre, moyenne, avis: result.rows });
+    return res.json({
+      nombre,
+      moyenne: Number(moyenne.toFixed(2)),
+      avis: result.rows
+    });
   } catch (error) {
     console.error("Erreur avis vendeur :", error.message);
     return res.status(500).json({ error: "Impossible de charger les avis clients." });
   }
 });
 
-// Chaque vendeur peut enregistrer et consulter ses propres tarifs.
+// Tarifs de livraison du vendeur connecté.
 app.get("/api/delivery-fees", authentifier, vendeurSeulement, async (req, res) => {
   try {
     const result = await pool.query(
@@ -1579,7 +1625,7 @@ app.put("/api/delivery-fees", authentifier, vendeurSeulement, async (req, res) =
 });
 
 // =====================================
-// 19. ESPACE ADMINISTRATEUR
+// 20. ESPACE ADMINISTRATEUR
 // =====================================
 
 app.get("/api/admin/me", authentifier, administrateurSeulement, (req, res) => {
@@ -1689,7 +1735,7 @@ app.delete("/api/admin/products/:id", authentifier, administrateurSeulement, asy
 });
 
 // =====================================
-// 20. GESTION DES ERREURS
+// 21. GESTION DES ERREURS
 // =====================================
 
 app.use((error, req, res, next) => {
@@ -1711,10 +1757,9 @@ app.use((error, req, res, next) => {
 });
 
 // =====================================
-// 21. SITE WEB
+// 22. SITE WEB
 // =====================================
 
-// Vérification du site DIAAY-MA par Google Search Console.
 app.get("/google9b90919ff182d2de.html", (req, res) => {
   res.type("text/plain").send("google-site-verification: google9b90919ff182d2de.html");
 });
@@ -1724,7 +1769,7 @@ app.get("/", (req, res) => {
 });
 
 // =====================================
-// 22. DÉMARRAGE
+// 23. DÉMARRAGE
 // =====================================
 
 async function demarrerServeur() {
