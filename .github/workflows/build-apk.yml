@@ -11,7 +11,7 @@ name: Construire l'APK DIAAY-MA
       - '.github/workflows/build-apk.yml'
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -163,10 +163,19 @@ jobs:
           test -f mobile/android/app/build/outputs/apk/debug/app-debug.apk
           ls -lh mobile/android/app/build/outputs/apk/debug/app-debug.apk
 
-      - name: Publier le fichier APK
+      - name: Publier le fichier APK dans Artifacts
         uses: actions/upload-artifact@v4
         with:
           name: DIAAY-MA-APK
           path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Publier directement l'APK dans GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: diaay-ma-apk-${{ github.run_number }}
+          name: DIAAY-MA APK ${{ github.run_number }}
+          files: mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          generate_release_notes: true
+          fail_on_unmatched_files: true
