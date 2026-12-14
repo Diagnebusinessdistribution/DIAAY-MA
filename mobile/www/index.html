@@ -51,13 +51,20 @@ main{max-width:1200px;margin:25px auto;padding:0 20px}
 .status-message{padding:13px;background:white;border:1px solid var(--border);border-radius:10px;color:var(--muted);font-size:13px}
 .seller-banner{background:var(--light);border:1px solid #d5e7ff;border-radius:15px;padding:25px;display:flex;align-items:center;justify-content:space-between;gap:15px}
 .seller-banner h2{color:var(--dark);margin-top:0}.seller-banner p{font-size:13px;color:#526b85}
+
+.info-page{background:#fff;border:1px solid var(--border);border-radius:15px;padding:24px;margin-top:30px;scroll-margin-top:110px}
+.info-page h2{color:var(--dark);margin-top:0;font-size:23px}
+.info-page h3{color:var(--dark);font-size:16px;margin:22px 0 8px}
+.info-page p,.info-page li{font-size:14px;line-height:1.7;color:#40556e}
+.info-page a{color:var(--blue);font-weight:bold;overflow-wrap:anywhere}
+.info-page .info-back{display:inline-block;margin-top:15px;padding:10px 14px;background:var(--light);border-radius:8px;text-decoration:none}
 footer{background:#103d70;color:white;margin-top:50px;padding:35px 20px}
 .footer-inner{max-width:1200px;margin:auto;display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 footer p{font-size:12px;color:#d1e2f5}footer a{color:white;text-decoration:none;font-size:12px}
 .mobile-nav{display:none}
-.modal-backdrop{display:none;position:fixed;inset:0;background:#0b1c30aa;z-index:50;padding:18px;overflow-y:auto;align-items:flex-start;justify-content:center;-webkit-overflow-scrolling:touch}
+.modal-backdrop{display:none;position:fixed;inset:0;background:#0b1c30aa;z-index:50;padding:18px;overflow-y:auto;align-items:center;justify-content:center}
 .modal-backdrop.open{display:flex}
-.modal{background:white;border-radius:16px;width:min(100%,520px);padding:22px;box-shadow:0 15px 50px #0003;max-height:calc(100vh - 36px);max-height:calc(100dvh - 36px);overflow-y:auto;overscroll-behavior:contain;margin: auto 0}
+.modal{background:white;border-radius:16px;width:min(100%,520px);padding:22px;box-shadow:0 15px 50px #0003}
 .modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
 .modal-head h2{margin:0;color:var(--dark);font-size:21px}
 .close-btn{border:0;background:var(--light);color:var(--dark);border-radius:50%;width:36px;height:36px;font-size:22px}
@@ -171,11 +178,46 @@ body{padding-bottom:78px}.header{padding:13px 14px;gap:10px}.header-actions{gap:
 <button class="btn btn-blue" type="button" onclick="openSellerForm()">Publier un produit →</button>
 </div>
 </section>
+<section class="info-page" id="privacyPage">
+<h2>Politique de confidentialité</h2>
+<p><strong>Dernière mise à jour : 14 décembre 2026</strong></p>
+<p>DIAAY-MA est une marketplace qui permet aux utilisateurs de publier des annonces, de découvrir des produits et de communiquer avec les vendeurs. Cette politique explique quelles informations peuvent être utilisées lorsque vous utilisez notre application ou notre site.</p>
+<h3>1. Informations utilisées</h3>
+<p>Selon les fonctions que vous utilisez, DIAAY-MA peut traiter les informations que vous fournissez, notamment votre nom, votre numéro de téléphone, les informations de votre compte, les annonces publiées, les photos des produits, ainsi que les messages et informations nécessaires au suivi des commandes et des livraisons.</p>
+<h3>2. Pourquoi ces informations sont-elles utilisées ?</h3>
+<ul>
+<li>Créer et gérer votre compte ;</li>
+<li>Afficher et gérer vos annonces et leurs photos ;</li>
+<li>Permettre aux acheteurs et aux vendeurs de communiquer ;</li>
+<li>Faciliter le suivi des commandes et des livraisons ;</li>
+<li>Répondre aux demandes d'assistance, prévenir les abus et protéger le service.</li>
+</ul>
+<h3>3. Partage des informations</h3>
+<p>Les informations nécessaires peuvent être communiquées aux autres utilisateurs dans le cadre d'une annonce, d'un échange ou d'une commande. DIAAY-MA peut également s'appuyer sur des prestataires techniques nécessaires au fonctionnement du service, par exemple pour l'hébergement, la base de données ou le stockage des images. Nous ne vendons pas vos informations personnelles.</p>
+<h3>4. Conservation et sécurité</h3>
+<p>Les informations sont conservées pendant la durée nécessaire au fonctionnement du compte, au traitement des échanges et des commandes, à la sécurité du service ou au respect des obligations applicables. Des mesures techniques et organisationnelles raisonnables sont mises en œuvre pour protéger les informations, sans qu'aucun système ne puisse garantir une sécurité absolue.</p>
+<h3>5. Vos choix et vos demandes</h3>
+<p>Vous pouvez contacter DIAAY-MA pour demander des renseignements sur les informations associées à votre compte, signaler une erreur ou demander leur rectification ou leur suppression, sous réserve des obligations qui peuvent nécessiter leur conservation.</p>
+<h3>6. Contact</h3>
+<p>Pour toute question concernant cette politique ou vos informations personnelles, contactez-nous à <a href="mailto:diagnekabou@gmail.com">diagnekabou@gmail.com</a> ou au <a href="tel:+221775331711">+221 77 533 17 11</a>.</p>
+<a class="info-back" href="#footer">Retour aux informations</a>
+</section>
+<section class="info-page" id="contactPage">
+<h2>Contactez-nous</h2>
+<p>Une question, un problème avec votre compte ou besoin d'aide pour une annonce ou une commande ? L'équipe DIAAY-MA est à votre disposition.</p>
+<h3>Téléphone</h3>
+<p><a href="tel:+221775331711">+221 77 533 17 11</a></p>
+<h3>WhatsApp</h3>
+<p><a href="https://wa.me/221775331711" target="_blank" rel="noopener noreferrer">Nous contacter sur WhatsApp</a></p>
+<h3>E-mail</h3>
+<p><a href="mailto:diagnekabou@gmail.com">diagnekabou@gmail.com</a></p>
+<a class="info-back" href="#footer">Retour aux informations</a>
+</section>
 </main>
 <footer id="footer">
 <div class="footer-inner">
 <div><h2>DIAAY-MA 🇸🇳</h2><p>Acheter • Vendre • Prospérer</p><p>La marketplace du Sénégal.</p></div>
-<div><h3>Informations</h3><p><a href="#categories">Catégories</a></p><p><a href="#seller">Devenir vendeur</a></p><p><a href="#products">Produits</a></p></div>
+<div><h3>Informations</h3><p><a href="#categories">Catégories</a></p><p><a href="#seller">Devenir vendeur</a></p><p><a href="#products">Produits</a></p><p><a href="#privacyPage">Politique de confidentialité</a></p><p><a href="#contactPage">Contact</a></p></div>
 </div>
 <p style="text-align:center;margin-top:25px">© 2026 DIAAY-MA — Tous droits réservés.</p>
 </footer>
@@ -334,7 +376,6 @@ body{padding-bottom:78px}.header{padding:13px 14px;gap:10px}.header-actions{gap:
 </div>
 </div>
 
-<script src="./admob.js"></script>
 <script>
 const API_URL = "https://diaay-ma-api.onrender.com";
 const TOKEN_KEY = "diaay_ma_token";
@@ -1564,12 +1605,53 @@ restoreAccount();
 loadProducts();
 setInterval(()=>{if(currentAccount)refreshNotificationBadge();},30000);
 
-/* DIAAY-MA — Démarrage de la bannière AdMob via le module natif compilé. */
-window.addEventListener("load", () => {
-  if (window.Capacitor && typeof window.DiaayAdMobStart === "function") {
-    window.DiaayAdMobStart();
+/* DIAAY-MA — Bannière AdMob de TEST uniquement */
+async function demarrerBanniereAdMobTest() {
+  const capacitor = window.Capacitor;
+  if (!capacitor || typeof capacitor.isNativePlatform !== "function" || !capacitor.isNativePlatform()) return;
+  if (typeof capacitor.isPluginAvailable === "function" && !capacitor.isPluginAvailable("AdMob")) {
+    console.warn("Le plugin AdMob n'est pas disponible dans cette version.");
+    return;
   }
-});
+  const admob = capacitor.Plugins && capacitor.Plugins.AdMob;
+  if (!admob) {
+    console.warn("Le pont natif AdMob est introuvable.");
+    return;
+  }
+  try {
+    let consentInfo = await admob.requestConsentInfo();
+    if (consentInfo && consentInfo.isConsentFormAvailable && consentInfo.status === "REQUIRED") {
+      consentInfo = await admob.showConsentForm();
+    }
+    if (!consentInfo || consentInfo.canRequestAds !== true) {
+      console.info("AdMob : aucune annonce demandée, consentement non disponible.");
+      return;
+    }
+    await admob.initialize();
+    await admob.addListener("bannerAdSizeChanged", (size) => {
+      const height = Math.max(0, Number(size && size.height) || 0);
+      const mobileNav = document.querySelector(".mobile-nav");
+      if (window.matchMedia("(max-width: 750px)").matches) {
+        if (mobileNav) mobileNav.style.bottom = height + "px";
+        document.body.style.paddingBottom = "calc(78px + " + height + "px)";
+      }
+    });
+    await admob.addListener("bannerAdFailedToLoad", (error) => {
+      console.warn("La bannière AdMob de test n'a pas pu être chargée :", error);
+    });
+    await admob.showBanner({
+      adId: "ca-app-pub-3940256099942544/6300978111",
+      adSize: "ADAPTIVE_BANNER",
+      position: "BOTTOM_CENTER",
+      margin: 0,
+      isTesting: true
+    });
+    console.info("AdMob : demande de bannière de test envoyée.");
+  } catch (error) {
+    console.warn("AdMob est temporairement indisponible :", error);
+  }
+}
+window.addEventListener("load", demarrerBanniereAdMobTest);
 
 </script>
 </body>
