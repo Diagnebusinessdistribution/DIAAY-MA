@@ -118,6 +118,17 @@ header nav{display:none}
 body{padding-bottom:78px}.header{padding:13px 14px;gap:10px}.header-actions{gap:6px}.header-actions .btn{padding:9px 10px;font-size:12px}.search input{min-width:0;font-size:15px}
 }
 @media(max-width:420px){.product-picture{height:215px}.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.hero-icon{display:none}.my-product-card{align-items:flex-start}.my-product-card img,.my-product-picture-placeholder{width:62px;height:62px}}
+
+/* PAGE POLITIQUE DE CONFIDENTIALITÉ */
+.privacy-page{display:none;max-width:920px;margin:28px auto;padding:28px;background:#fff;border:1px solid var(--border);border-radius:16px;line-height:1.7}
+.privacy-page.open{display:block}
+.privacy-page h1{color:var(--dark);font-size:28px;margin:0 0 8px}
+.privacy-page h2{color:var(--dark);font-size:18px;margin:25px 0 8px}
+.privacy-page p,.privacy-page li{font-size:14px;color:#40556e}
+.privacy-page .privacy-back{margin:0 0 18px}
+.privacy-page a{color:var(--blue);overflow-wrap:anywhere}
+@media(max-width:600px){.privacy-page{margin:14px 10px;padding:18px}.privacy-page h1{font-size:23px}}
+
 </style>
 </head>
 <body>
@@ -172,10 +183,66 @@ body{padding-bottom:78px}.header{padding:13px 14px;gap:10px}.header-actions{gap:
 </div>
 </section>
 </main>
+
+<section class="privacy-page" id="privacyPolicy" aria-labelledby="privacyTitle">
+  <button class="btn btn-light privacy-back" type="button" id="privacyBack">← Retour à DIAAY-MA</button>
+  <h1 id="privacyTitle">Politique de confidentialité de DIAAY-MA</h1>
+  <p><strong>Dernière mise à jour :</strong> 14 décembre 2026</p>
+  <p>DIAAY-MA est une marketplace destinée à faciliter la mise en relation entre acheteurs et vendeurs au Sénégal. La présente politique explique quelles informations peuvent être traitées lorsque vous utilisez le site, pourquoi elles le sont et comment nous contacter.</p>
+
+  <h2>1. Responsable et contact</h2>
+  <p>Pour toute question concernant cette politique ou vos informations personnelles, vous pouvez contacter DIAAY-MA à l'adresse suivante : <a href="mailto:diagnekabou@gmail.com">diagnekabou@gmail.com</a>.</p>
+
+  <h2>2. Informations que nous pouvons traiter</h2>
+  <ul>
+    <li><strong>Compte :</strong> nom, numéro de téléphone, mot de passe (conservé sous forme protégée par le service), et rôle choisi (acheteur ou vendeur).</li>
+    <li><strong>Annonces :</strong> nom du produit, description, prix, catégorie, numéro de contact du vendeur et photos ou liens vers des photos ajoutés à l'annonce.</li>
+    <li><strong>Commandes :</strong> nom et téléphone de l'acheteur, zone et adresse de livraison, produit commandé et informations nécessaires au suivi de la commande.</li>
+    <li><strong>Échanges et activité :</strong> messages privés, avis, signalements, favoris et notifications liés à l'utilisation de la marketplace.</li>
+    <li><strong>Données techniques :</strong> informations nécessaires au fonctionnement, à la sécurité et au diagnostic du site, qui peuvent être fournies par votre navigateur ou l'hébergement.</li>
+  </ul>
+  <p>Ne communiquez pas dans les annonces ou les messages des informations personnelles qui ne sont pas nécessaires à votre transaction.</p>
+
+  <h2>3. Pourquoi ces informations sont utilisées</h2>
+  <ul>
+    <li>Créer et gérer les comptes acheteurs et vendeurs ;</li>
+    <li>publier et afficher les annonces et permettre le contact entre utilisateurs ;</li>
+    <li>gérer les commandes, la livraison, les avis, les favoris et les notifications ;</li>
+    <li>traiter les messages et les signalements, prévenir les abus et sécuriser le service ;</li>
+    <li>répondre aux demandes des utilisateurs et respecter les obligations applicables.</li>
+  </ul>
+
+  <h2>4. Partage avec des prestataires et d'autres utilisateurs</h2>
+  <p>Les informations sont accessibles uniquement aux personnes et prestataires qui en ont besoin pour les usages décrits dans cette politique. Les annonces publiques affichent les informations que le vendeur choisit d'y publier, notamment son numéro de contact et les photos de ses produits. Les messages privés sont destinés aux participants de la conversation. Les informations de commande nécessaires sont communiquées au vendeur concerné pour organiser la livraison.</p>
+  <p>Le fonctionnement du service peut faire appel à des prestataires techniques, notamment pour l'hébergement du site et de la base de données, ainsi que pour le stockage des images. Ces prestataires traitent les informations nécessaires à leurs services selon leurs propres conditions et mesures de sécurité.</p>
+  <p>Si vous choisissez de contacter un vendeur via WhatsApp, vous quittez le site DIAAY-MA et utilisez un service tiers soumis à sa propre politique de confidentialité.</p>
+
+  <h2>5. Conservation et sécurité</h2>
+  <p>Les informations sont conservées pendant la durée nécessaire au fonctionnement du compte, à la gestion des annonces, commandes et échanges, à la sécurité du service et au respect des obligations applicables. Certaines données peuvent devoir être conservées plus longtemps lorsqu'un litige ou une obligation légale le nécessite.</p>
+  <p>DIAAY-MA met en œuvre des mesures techniques et organisationnelles raisonnables pour protéger les informations. Aucun service en ligne ne peut toutefois garantir une sécurité absolue. Gardez votre mot de passe confidentiel et signalez-nous toute utilisation suspecte de votre compte.</p>
+
+  <h2>6. Cookies, stockage local et publicités</h2>
+  <p>Le site utilise le stockage local du navigateur pour maintenir votre session (notamment le jeton de connexion et les informations de profil mémorisées sur votre appareil). Vous pouvez effacer ces données dans les paramètres de votre navigateur, mais vous devrez alors éventuellement vous reconnecter.</p>
+  <p>Si des annonces Google AdSense ou d'autres publicités sont activées sur le site, Google et ses partenaires peuvent utiliser des cookies ou des technologies similaires pour diffuser, mesurer et, selon les paramètres applicables, personnaliser les annonces. Les utilisateurs peuvent consulter et gérer les paramètres publicitaires de Google depuis leur compte Google. Les pratiques de Google sont décrites dans sa propre politique de confidentialité et ses informations sur la publicité.</p>
+
+  <h2>7. Vos choix et demandes</h2>
+  <p>Vous pouvez demander l'accès, la correction ou la suppression des informations personnelles associées à votre compte, sous réserve des données que DIAAY-MA doit conserver pour des raisons légales, de sécurité ou de gestion des litiges. Pour présenter une demande, écrivez à <a href="mailto:diagnekabou@gmail.com">diagnekabou@gmail.com</a> en précisant votre demande. Ne transmettez jamais votre mot de passe.</p>
+
+  <h2>8. Protection des mineurs</h2>
+  <p>DIAAY-MA n'est pas destiné aux enfants qui ne sont pas autorisés à utiliser ce type de service. Si vous pensez qu'un enfant nous a transmis des informations personnelles de manière inappropriée, contactez-nous à l'adresse indiquée ci-dessus.</p>
+
+  <h2>9. Modifications de cette politique</h2>
+  <p>Cette politique peut être mise à jour pour refléter l'évolution du site, de ses fonctionnalités ou des exigences applicables. La version publiée sur cette page est la version en vigueur. Nous vous invitons à la consulter périodiquement.</p>
+
+  <h2>10. Contact</h2>
+  <p>Pour toute question relative à la confidentialité : <a href="mailto:diagnekabou@gmail.com">diagnekabou@gmail.com</a>.</p>
+  <button class="btn btn-light privacy-back" type="button" id="privacyBackBottom">← Retour à DIAAY-MA</button>
+</section>
+
 <footer id="footer">
 <div class="footer-inner">
 <div><h2>DIAAY-MA 🇸🇳</h2><p>Acheter • Vendre • Prospérer</p><p>La marketplace du Sénégal.</p></div>
-<div><h3>Informations</h3><p><a href="#categories">Catégories</a></p><p><a href="#seller">Devenir vendeur</a></p><p><a href="#products">Produits</a></p></div>
+<div><h3>Informations</h3><p><a href="#categories">Catégories</a></p><p><a href="#seller">Devenir vendeur</a></p><p><a href="#products">Produits</a></p><p><a href="#confidentialite" id="privacyLink">Politique de confidentialité</a></p></div>
 </div>
 <p style="text-align:center;margin-top:25px">© 2026 DIAAY-MA — Tous droits réservés.</p>
 </footer>
@@ -1532,6 +1599,31 @@ async function restoreAccount(){
  }
  updateAccountDisplay();
 }
+
+
+// Affichage de la politique de confidentialité depuis le lien du pied de page.
+function showPrivacyPolicy() {
+  const policy = document.getElementById("privacyPolicy");
+  const homeSections = document.querySelectorAll("main > .hero, main > #categories, main > #products, main > #seller");
+  homeSections.forEach(section => section.style.display = "none");
+  policy.classList.add("open");
+  policy.scrollIntoView({ behavior: "smooth", block: "start" });
+  history.replaceState(null, "", "#confidentialite");
+}
+function hidePrivacyPolicy() {
+  document.getElementById("privacyPolicy").classList.remove("open");
+  const homeSections = document.querySelectorAll("main > .hero, main > #categories, main > #products, main > #seller");
+  homeSections.forEach(section => section.style.display = "");
+  history.replaceState(null, "", location.pathname + location.search);
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+document.getElementById("privacyLink").addEventListener("click", event => {
+  event.preventDefault();
+  showPrivacyPolicy();
+});
+document.getElementById("privacyBack").addEventListener("click", hidePrivacyPolicy);
+document.getElementById("privacyBackBottom").addEventListener("click", hidePrivacyPolicy);
+if (location.hash === "#confidentialite") showPrivacyPolicy();
 
 restoreAccount();
 loadProducts();
