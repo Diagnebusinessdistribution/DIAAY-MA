@@ -125,6 +125,34 @@ header nav{display:none}
 body{padding-bottom:78px}.header{padding:13px 14px;gap:10px}.header-actions{gap:6px}.header-actions .btn{padding:9px 10px;font-size:12px}.search input{min-width:0;font-size:15px}
 }
 @media(max-width:420px){.product-picture{height:215px}.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.hero-icon{display:none}.my-product-card{align-items:flex-start}.my-product-card img,.my-product-picture-placeholder{width:62px;height:62px}}
+/* CORRECTION ANDROID : formulaire vendeur entièrement accessible */
+.modal-backdrop{
+  align-items:flex-start;
+  justify-content:center;
+  padding:12px;
+  padding-top:max(12px, env(safe-area-inset-top));
+  padding-bottom:max(12px, env(safe-area-inset-bottom));
+  overflow-y:auto;
+  -webkit-overflow-scrolling:touch;
+}
+.modal{
+  box-sizing:border-box;
+  width:min(100%,520px);
+  max-height:calc(100vh - 24px);
+  max-height:calc(100dvh - 24px);
+  margin:0 auto;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+}
+#sellerModal .modal-head{
+  position:sticky;
+  top:-22px;
+  z-index:2;
+  background:#fff;
+  padding:4px 0 10px;
+}
+#sellerModal #productName{width:100%;box-sizing:border-box;min-height:48px;}
 </style>
 </head>
 <body>
