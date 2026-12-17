@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   build:
-    name: Générer l'application Android
+    name: Générer l'application Android signée
     runs-on: ubuntu-latest
 
     steps:
@@ -38,19 +38,19 @@ jobs:
 
       - name: Vérifier les fichiers de l'application
         run: |
-          test -f mobile/www/index.html || (echo "ERREUR : index.html introuvable." && exit 1)
-          test -f mobile/admob-entry.js || (echo "ERREUR : admob-entry.js introuvable." && exit 1)
-          test -f mobile/icon-only.png || (echo "ERREUR : icon-only.png introuvable." && exit 1)
+          test -f mobile/www/index.html
+          test -f mobile/admob-entry.js
+          test -f mobile/icon-only.png
 
       - name: Vérifier la configuration AdMob réelle
         run: |
-          grep -Fq 'ca-app-pub-2138706590689601/8906481596' mobile/admob-entry.js || (echo "ERREUR : identifiant de bannière incorrect." && exit 1)
-          grep -Fq 'isTesting: false' mobile/admob-entry.js || (echo "ERREUR : mode réel non configuré." && exit 1)
+          grep -Fq 'ca-app-pub-2138706590689601/8906481596' mobile/admob-entry.js || exit 1
+          grep -Fq 'isTesting: false' mobile/admob-entry.js || exit 1
           if grep -Fq 'ca-app-pub-3940256099942544' mobile/admob-entry.js; then
             echo "ERREUR : identifiant publicitaire de test détecté."
             exit 1
           fi
-          echo "Configuration de la bannière réelle vérifiée."
+          echo "Configuration AdMob vérifiée."
 
       - name: Configurer Capacitor
         working-directory: mobile
@@ -109,12 +109,10 @@ jobs:
           import re
 
           manifest = Path("mobile/android/app/src/main/AndroidManifest.xml")
-
           if not manifest.exists():
-              raise SystemExit("ERREUR : AndroidManifest.xml introuvable.")
+              raise SystemExit("AndroidManifest.xml introuvable.")
 
           content = manifest.read_text(encoding="utf-8")
-
           meta_name = "com.google.android.gms.ads.APPLICATION_ID"
 
           pattern = (
@@ -122,7 +120,6 @@ jobs:
               r'(?=[^>]*android:name=["\']' + re.escape(meta_name) + r'["\'])'
               r'[^>]*(?:/>|>.*?</meta-data>)'
           )
-
           content = re.sub(pattern, '', content, flags=re.DOTALL)
 
           metadata = (
@@ -132,7 +129,7 @@ jobs:
           )
 
           if not re.search(r'<application\b', content):
-              raise SystemExit("ERREUR : balise application introuvable.")
+              raise SystemExit("Balise application introuvable.")
 
           content = re.sub(
               r'(<application\b[^>]*>)',
@@ -140,42 +137,128 @@ jobs:
               content,
               count=1
           )
-
           manifest.write_text(content, encoding="utf-8")
-
-          print("Identifiant AdMob ajouté au manifeste Android.")
+          print("Identifiant AdMob ajouté.")
           PY
 
-      - name: Vérifier la configuration Android AdMob
+      - name: Vérifier AdMob Android
         run: |
-          grep -Fq 'ca-app-pub-2138706590689601~5956884621' mobile/android/app/src/main/res/values/admob.xml || (echo "ERREUR : App ID AdMob absent." && exit 1)
-          grep -Fq 'android:name="com.google.android.gms.ads.APPLICATION_ID"' mobile/android/app/src/main/AndroidManifest.xml || (echo "ERREUR : déclaration AdMob absente du manifeste." && exit 1)
-          echo "Configuration Android AdMob vérifiée."
+          grep -Fq 'ca-app-pub-2138706590689601~5956884621' mobile/android/app/src/main/res/values/admob.xml
+          grep -Fq 'android:name="com.google.android.gms.ads.APPLICATION_ID"' mobile/android/app/src/main/AndroidManifest.xml
+          echo "AdMob Android vérifié."
 
-      - name: Construire l'APK
+      - name: Installer la clé de signature
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          test -n "$ANDROID_KEYSTORE_BASE64" || (echo "Secret de clé absent." && exit 1)
+          mkdir -p mobile/android/app
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > mobile/android/app/diaay-ma-cle-secrete.jks
+          test -s mobile/android/app/diaay-ma-cle-secrete.jks
+          echo "Clé de signature installée."
+
+      - name: Configurer la signature RELEASE
         working-directory: mobile/android
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          test -n "$ANDROID_KEYSTORE_PASSWORD"
+          test -n "$ANDROID_KEY_ALIAS"
+          test -n "$ANDROID_KEY_PASSWORD"
+
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          gradle = Path("app/build.gradle")
+          if not gradle.exists():
+              raise SystemExit("app/build.gradle introuvable.")
+
+          content = gradle.read_text(encoding="utf-8")
+
+          if "signingConfigs" in content and "diaay-ma-cle-secrete.jks" in content:
+              raise SystemExit("Une configuration de signature existe déjà. Vérification manuelle nécessaire.")
+
+          android_match = re.search(r'\bandroid\s*\{', content)
+          if not android_match:
+              raise SystemExit("Bloc android introuvable.")
+
+          signing = """
+              signingConfigs {
+                  release {
+                      storeFile file("diaay-ma-cle-secrete.jks")
+                      storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                      keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                      keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+                  }
+              }
+          """
+
+          content = content[:android_match.end()] + signing + content[android_match.end():]
+
+          build_types = re.search(r'\bbuildTypes\s*\{', content)
+          if not build_types:
+              raise SystemExit("Bloc buildTypes introuvable.")
+
+          release = re.search(r'\brelease\s*\{', content[build_types.end():])
+          if not release:
+              raise SystemExit("Bloc release introuvable.")
+
+          position = build_types.end() + release.end()
+          content = content[:position] + "\n            signingConfig signingConfigs.release\n" + content[position:]
+
+          default_config = re.search(r'\bdefaultConfig\s*\{', content)
+          if not default_config:
+              raise SystemExit("Bloc defaultConfig introuvable.")
+
+          version = re.search(r'\bversionCode\s+\d+', content[default_config.end():])
+          if version:
+              start = default_config.end() + version.start()
+              end = default_config.end() + version.end()
+              content = content[:start] + "versionCode 2" + content[end:]
+          else:
+              raise SystemExit("versionCode introuvable : arrêt par sécurité.")
+
+          gradle.write_text(content, encoding="utf-8")
+          print("Signature RELEASE configurée, versionCode 2.")
+          PY
+
+      - name: Construire l'APK RELEASE signé
+        working-directory: mobile/android
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          ./gradlew assembleRelease --no-daemon
 
-      - name: Vérifier l'APK
+      - name: Vérifier la signature de l'APK
         run: |
-          test -f mobile/android/app/build/outputs/apk/debug/app-debug.apk
-          ls -lh mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          APK="mobile/android/app/build/outputs/apk/release/app-release.apk"
+          test -f "$APK" || (echo "APK RELEASE introuvable." && exit 1)
+
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)
+          test -n "$APKSIGNER" || (echo "apksigner introuvable." && exit 1)
+
+          "$APKSIGNER" verify --verbose --print-certs "$APK"
+          ls -lh "$APK"
 
       - name: Publier le fichier APK dans Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: DIAAY-MA-APK
-          path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          name: DIAAY-MA-RELEASE-SIGNE
+          path: mobile/android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 14
 
-      - name: Publier directement l'APK dans GitHub Releases
+      - name: Publier l'APK dans GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: diaay-ma-apk-${{ github.run_number }}
-          name: DIAAY-MA APK ${{ github.run_number }}
-          files: mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          tag_name: diaay-ma-release-${{ github.run_number }}
+          name: DIAAY-MA RELEASE signé ${{ github.run_number }}
+          files: mobile/android/app/build/outputs/apk/release/app-release.apk
           generate_release_notes: true
           fail_on_unmatched_files: true
