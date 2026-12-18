@@ -1,4 +1,5 @@
 const express = require("express");
+const cors = require("cors");
 const path = require("path");
 const crypto = require("crypto");
 const { Pool } = require("pg");
@@ -9,6 +10,39 @@ const { Blob } = require("buffer");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+
+// CORS : autorise l'application Android Capacitor et le site DIAAY-MA.
+// FRONTEND_ORIGINS peut contenir d'autres domaines séparés par des virgules.
+const originesAutorisees = new Set([
+  "capacitor://localhost",
+  "https://localhost",
+  "http://localhost",
+  "http://localhost:8100",
+  "http://localhost:5173",
+  "https://gabediage.site",
+  "https://www.gabediage.site",
+  "https://diaay-ma-api.onrender.com"
+]);
+
+String(process.env.FRONTEND_ORIGINS || "")
+  .split(",")
+  .map(origin => origin.trim())
+  .filter(Boolean)
+  .forEach(origin => originesAutorisees.add(origin));
+
+app.use(cors({
+  origin: (origin, callback) => {
+    // Les applications natives peuvent envoyer des requêtes sans en-tête Origin.
+    if (!origin || originesAutorisees.has(origin)) {
+      return callback(null, true);
+    }
+    return callback(null, false);
+  },
+  methods: ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization"],
+  optionsSuccessStatus: 204,
+  maxAge: 86400
+}));
 
 app.use(express.json({ limit: "2mb" }));
 app.use(express.urlencoded({ extended: true }));
@@ -328,10 +362,11 @@ app.post("/api/auth/register/start", async (req, res) => {
 });
 
 app.post("/api/auth/register/verify", async (req, res) => {
-  const client = await pool.connect();
+  let client = null;
   let transactionOuverte = false;
 
   try {
+    client = await pool.connect();
     const telephone = textePropre(req.body.telephone);
     const code = textePropre(req.body.code);
 
@@ -427,7 +462,7 @@ app.post("/api/auth/register/verify", async (req, res) => {
     }
     return res.status(500).json({ error: "Impossible de vérifier le code ou de créer le compte." });
   } finally {
-    client.release();
+    if (client) client.release();
   }
 });
 
