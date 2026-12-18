@@ -10,36 +10,6 @@ const { Blob } = require("buffer");
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-// CORS : autorise le site web et l'application Android Capacitor.
-const originesAutorisees = new Set([
-  "https://gabediage.site",
-  "https://www.gabediage.site",
-  "capacitor://localhost",
-  "https://localhost",
-  "http://localhost",
-  "http://localhost:8100",
-  "http://localhost:5173"
-]);
-
-String(process.env.FRONTEND_ORIGINS || "")
-  .split(",")
-  .map(origin => origin.trim())
-  .filter(Boolean)
-  .forEach(origin => originesAutorisees.add(origin));
-
-app.use((req, res, next) => {
-  const origin = req.headers.origin;
-  if (origin && originesAutorisees.has(origin)) {
-    res.setHeader("Access-Control-Allow-Origin", origin);
-    res.setHeader("Vary", "Origin");
-    res.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS");
-    res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
-    res.setHeader("Access-Control-Max-Age", "86400");
-  }
-  if (req.method === "OPTIONS") return res.sendStatus(204);
-  return next();
-});
-
 app.use(express.json({ limit: "2mb" }));
 app.use(express.urlencoded({ extended: true }));
 
@@ -54,7 +24,7 @@ const pool = new Pool({
     : false
 });
 
-pool.on("error", error => {
+pool.on("error", (error) => {
   console.error("Erreur PostgreSQL inattendue :", error.message);
 });
 
@@ -170,6 +140,7 @@ async function initialiserBaseDeDonnees() {
     )
   `);
 
+  // Tables de messagerie : une conversation par acheteur et annonce.
   await pool.query(`
     CREATE TABLE IF NOT EXISTS conversations (
       id SERIAL PRIMARY KEY,
@@ -219,57 +190,6 @@ async function initialiserBaseDeDonnees() {
   await pool.query(`CREATE INDEX IF NOT EXISTS idx_signalements_statut ON signalements(statut)`);
   await pool.query(`CREATE INDEX IF NOT EXISTS idx_inscriptions_expires ON inscriptions_en_attente(expires_at)`);
 
-  // Tarifs de livraison des vendeurs.
-  await pool.query(`
-    CREATE TABLE IF NOT EXISTS tarifs_livraison_vendeurs (
-      vendeur_id INTEGER PRIMARY KEY REFERENCES utilisateurs(id) ON DELETE CASCADE,
-      dakar NUMERIC(12, 0) NOT NULL DEFAULT 0 CHECK (dakar >= 0),
-      banlieue NUMERIC(12, 0) NOT NULL DEFAULT 0 CHECK (banlieue >= 0),
-      regions NUMERIC(12, 0) NOT NULL DEFAULT 0 CHECK (regions >= 0),
-      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    )
-  `);
-
-  // Commandes et avis clients.
-  await pool.query(`
-    CREATE TABLE IF NOT EXISTS commandes (
-      id SERIAL PRIMARY KEY,
-      produit_id INTEGER REFERENCES produits(id) ON DELETE SET NULL,
-      produit_nom VARCHAR(120) NOT NULL,
-      prix_produit NUMERIC(14, 0) NOT NULL CHECK (prix_produit > 0),
-      acheteur_id INTEGER NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE,
-      vendeur_id INTEGER NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE,
-      nom_acheteur VARCHAR(100) NOT NULL,
-      telephone_acheteur VARCHAR(30) NOT NULL,
-      zone_livraison VARCHAR(20) NOT NULL
-        CHECK (zone_livraison IN ('dakar', 'banlieue', 'regions')),
-      adresse_livraison TEXT NOT NULL,
-      frais_livraison NUMERIC(14, 0) NOT NULL DEFAULT 0 CHECK (frais_livraison >= 0),
-      montant_total NUMERIC(14, 0) NOT NULL CHECK (montant_total > 0),
-      statut VARCHAR(20) NOT NULL DEFAULT 'en_attente'
-        CHECK (statut IN ('en_attente', 'confirmee', 'livree', 'annulee')),
-      avis_note INTEGER CHECK (avis_note BETWEEN 1 AND 5),
-      avis_commentaire VARCHAR(1000) DEFAULT '',
-      avis_created_at TIMESTAMP NULL,
-      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-      CHECK (acheteur_id <> vendeur_id)
-    )
-  `);
-
-  // Migration indispensable pour les bases déjà créées avant l'ajout des avis.
-  await pool.query(`ALTER TABLE commandes ADD COLUMN IF NOT EXISTS avis_note INTEGER`);
-  await pool.query(`ALTER TABLE commandes ADD COLUMN IF NOT EXISTS avis_commentaire VARCHAR(1000) DEFAULT ''`);
-  await pool.query(`ALTER TABLE commandes ADD COLUMN IF NOT EXISTS avis_created_at TIMESTAMP NULL`);
-
-  await pool.query(`CREATE INDEX IF NOT EXISTS idx_commandes_acheteur ON commandes(acheteur_id, created_at DESC)`);
-  await pool.query(`CREATE INDEX IF NOT EXISTS idx_commandes_vendeur ON commandes(vendeur_id, created_at DESC)`);
-  await pool.query(`CREATE INDEX IF NOT EXISTS idx_commandes_statut ON commandes(statut)`);
-  await pool.query(`
-    CREATE INDEX IF NOT EXISTS idx_commandes_avis_publics
-    ON commandes(vendeur_id, statut, avis_created_at DESC)
-  `);
-
   console.log("Base de données DIAAY-MA initialisée.");
 }
 
@@ -312,7 +232,7 @@ async function authentifier(req, res, next) {
 
 function vendeurSeulement(req, res, next) {
   if (!req.utilisateur || req.utilisateur.role !== "vendeur") {
-    return res.status(403).json({ error: "Seuls les vendeurs peuvent effectuer cette action." });
+    return res.status(403).json({ error: "Seuls les vendeurs peuvent publier une annonce." });
   }
   return next();
 }
@@ -595,9 +515,6 @@ app.get("/api/health", async (req, res) => {
     reports: "activés",
     favorites: "activés",
     messaging: "activée",
-    commandes: "paiement à la livraison activé",
-    livraison: "tarifs définis par les vendeurs",
-    avisVendeurs: "activés après livraison",
     administration: process.env.ADMIN_TELEPHONE ? "configurée" : "non configurée",
     message: "Bienvenue sur la marketplace du Sénégal 🇸🇳"
   });
@@ -1002,6 +919,7 @@ app.post("/api/products/:id/report", authentifier, async (req, res) => {
 // 18. MESSAGERIE PRIVÉE
 // =====================================
 
+// Envoyer le premier message depuis une annonce.
 app.post("/api/products/:id/messages", authentifier, async (req, res) => {
   try {
     const produitId = nombreValide(req.params.id);
@@ -1032,6 +950,8 @@ app.post("/api/products/:id/messages", authentifier, async (req, res) => {
       return res.status(403).json({ error: "Tu ne peux pas envoyer un message à propos de ta propre annonce." });
     }
 
+    // Si le propriétaire de l'annonce a changé, on refuse de réutiliser
+    // une ancienne conversation liée à un autre vendeur.
     const ancienneConversation = await pool.query(
       `SELECT id, vendeur_id FROM conversations
        WHERE produit_id = $1 AND acheteur_id = $2`,
@@ -1083,6 +1003,7 @@ app.post("/api/products/:id/messages", authentifier, async (req, res) => {
   }
 });
 
+// Boîte de réception et conversations envoyées.
 app.get("/api/conversations", authentifier, async (req, res) => {
   try {
     const utilisateurId = req.utilisateur.id;
@@ -1132,6 +1053,7 @@ app.get("/api/conversations", authentifier, async (req, res) => {
   }
 });
 
+// Lire une conversation : seuls ses deux participants sont autorisés.
 app.get("/api/conversations/:id/messages", authentifier, async (req, res) => {
   try {
     const conversationId = nombreValide(req.params.id);
@@ -1181,6 +1103,7 @@ app.get("/api/conversations/:id/messages", authentifier, async (req, res) => {
   }
 });
 
+// Répondre dans une conversation existante.
 app.post("/api/conversations/:id/messages", authentifier, async (req, res) => {
   try {
     const conversationId = nombreValide(req.params.id);
@@ -1225,407 +1148,7 @@ app.post("/api/conversations/:id/messages", authentifier, async (req, res) => {
 });
 
 // =====================================
-// 19. COMMANDES, LIVRAISON ET AVIS VENDEURS
-// =====================================
-
-function zoneLivraisonValide(zone) {
-  return ["dakar", "banlieue", "regions"].includes(textePropre(zone));
-}
-
-async function obtenirVendeurProduit(produit) {
-  if (produit.utilisateur_id) return Number(produit.utilisateur_id);
-  const telephone = textePropre(produit.telephone_vendeur);
-  if (!telephone) return null;
-
-  const vendeur = await pool.query(
-    `SELECT id FROM utilisateurs WHERE telephone = $1 AND role = 'vendeur' LIMIT 1`,
-    [telephone]
-  );
-  return vendeur.rows.length ? Number(vendeur.rows[0].id) : null;
-}
-
-async function obtenirTarifLivraison(vendeurId, zone) {
-  const result = await pool.query(
-    `SELECT dakar, banlieue, regions
-     FROM tarifs_livraison_vendeurs WHERE vendeur_id = $1`,
-    [vendeurId]
-  );
-  if (!result.rows.length) return 0;
-  const valeur = Number(result.rows[0][zone] || 0);
-  return Number.isFinite(valeur) && valeur >= 0 ? valeur : 0;
-}
-
-app.post("/api/orders/quote", authentifier, async (req, res) => {
-  try {
-    if (req.utilisateur.role !== "acheteur") {
-      return res.status(403).json({ error: "Seuls les acheteurs peuvent demander un devis." });
-    }
-
-    const productId = nombreValide(req.body.product_id);
-    const zone = textePropre(req.body.zone_livraison);
-    if (!productId) return res.status(400).json({ error: "Identifiant de produit invalide." });
-    if (!zoneLivraisonValide(zone)) {
-      return res.status(400).json({ error: "Choisis une zone de livraison valide." });
-    }
-
-    const produitResult = await pool.query(
-      `SELECT id, nom, prix, utilisateur_id, telephone_vendeur
-       FROM produits WHERE id = $1`,
-      [productId]
-    );
-    if (!produitResult.rows.length) {
-      return res.status(404).json({ error: "Cette annonce n'existe plus." });
-    }
-
-    const produit = produitResult.rows[0];
-    const vendeurId = await obtenirVendeurProduit(produit);
-    if (!vendeurId || vendeurId === Number(req.utilisateur.id)) {
-      return res.status(400).json({ error: "Cette annonce ne peut pas recevoir de commande." });
-    }
-
-    const frais = await obtenirTarifLivraison(vendeurId, zone);
-    return res.json({
-      product_id: productId,
-      prix_produit: Number(produit.prix),
-      frais_livraison: frais,
-      montant_total: Number(produit.prix) + frais,
-      zone_livraison: zone
-    });
-  } catch (error) {
-    console.error("Erreur devis livraison :", error.message);
-    return res.status(500).json({ error: "Impossible de calculer les frais de livraison." });
-  }
-});
-
-app.post("/api/orders", authentifier, async (req, res) => {
-  try {
-    if (req.utilisateur.role !== "acheteur") {
-      return res.status(403).json({ error: "Seuls les acheteurs peuvent passer une commande." });
-    }
-
-    const productId = nombreValide(req.body.product_id);
-    const zone = textePropre(req.body.zone_livraison);
-    const nomAcheteur = textePropre(req.body.nom_acheteur);
-    const telephoneAcheteur = textePropre(req.body.telephone_acheteur);
-    const adresse = textePropre(req.body.adresse_livraison);
-
-    if (!productId) return res.status(400).json({ error: "Identifiant de produit invalide." });
-    if (!zoneLivraisonValide(zone)) {
-      return res.status(400).json({ error: "Choisis une zone de livraison valide." });
-    }
-    if (!nomAcheteur || nomAcheteur.length > 100) {
-      return res.status(400).json({ error: "Saisis un nom valide (100 caractères maximum)." });
-    }
-    if (!telephoneAcheteur || telephoneAcheteur.length > 30) {
-      return res.status(400).json({ error: "Saisis un numéro de téléphone valide." });
-    }
-    if (!adresse || adresse.length > 1000) {
-      return res.status(400).json({ error: "Saisis une adresse de livraison (1 000 caractères maximum)." });
-    }
-
-    const produitResult = await pool.query(
-      `SELECT id, nom, prix, utilisateur_id, telephone_vendeur
-       FROM produits WHERE id = $1`,
-      [productId]
-    );
-    if (!produitResult.rows.length) {
-      return res.status(404).json({ error: "Cette annonce n'existe plus." });
-    }
-
-    const produit = produitResult.rows[0];
-    const vendeurId = await obtenirVendeurProduit(produit);
-    if (!vendeurId) {
-      return res.status(400).json({
-        error: "Le vendeur doit posséder un compte DIAAY-MA pour recevoir cette commande."
-      });
-    }
-    if (vendeurId === Number(req.utilisateur.id)) {
-      return res.status(403).json({ error: "Tu ne peux pas commander ton propre produit." });
-    }
-
-    const prix = Number(produit.prix);
-    if (!Number.isFinite(prix) || prix <= 0) {
-      return res.status(400).json({ error: "Le prix de cette annonce est invalide." });
-    }
-
-    const frais = await obtenirTarifLivraison(vendeurId, zone);
-    const total = prix + frais;
-
-    const result = await pool.query(
-      `INSERT INTO commandes
-       (produit_id, produit_nom, prix_produit, acheteur_id, vendeur_id,
-        nom_acheteur, telephone_acheteur, zone_livraison, adresse_livraison,
-        frais_livraison, montant_total)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
-       RETURNING id, produit_nom, prix_produit, frais_livraison, montant_total,
-                 zone_livraison, statut, created_at`,
-      [
-        productId, produit.nom, prix, req.utilisateur.id, vendeurId,
-        nomAcheteur, telephoneAcheteur, zone, adresse, frais, total
-      ]
-    );
-
-    return res.status(201).json({
-      message: "Commande enregistrée. Paiement à la livraison.",
-      commande: result.rows[0]
-    });
-  } catch (error) {
-    console.error("Erreur création commande :", error.message);
-    return res.status(500).json({ error: "Impossible d'enregistrer cette commande." });
-  }
-});
-
-app.get("/api/orders", authentifier, async (req, res) => {
-  try {
-    const colonne = req.utilisateur.role === "vendeur" ? "vendeur_id" : "acheteur_id";
-    const result = await pool.query(
-      `SELECT id, produit_id, produit_nom, prix_produit, frais_livraison,
-              montant_total, zone_livraison, adresse_livraison,
-              nom_acheteur, telephone_acheteur, statut, avis_note,
-              avis_commentaire, avis_created_at, created_at, updated_at
-       FROM commandes
-       WHERE ${colonne} = $1
-       ORDER BY created_at DESC, id DESC`,
-      [req.utilisateur.id]
-    );
-    return res.json({ total: result.rows.length, commandes: result.rows });
-  } catch (error) {
-    console.error("Erreur liste commandes :", error.message);
-    return res.status(500).json({ error: "Impossible de charger les commandes." });
-  }
-});
-
-app.patch("/api/orders/:id/status", authentifier, vendeurSeulement, async (req, res) => {
-  try {
-    const id = nombreValide(req.params.id);
-    const statut = textePropre(req.body.statut);
-    if (!id) return res.status(400).json({ error: "Identifiant de commande invalide." });
-    if (!["confirmee", "livree", "annulee"].includes(statut)) {
-      return res.status(400).json({ error: "Statut de commande invalide." });
-    }
-
-    const result = await pool.query(
-      `UPDATE commandes
-       SET statut = $1, updated_at = NOW()
-       WHERE id = $2 AND vendeur_id = $3
-         AND statut IN ('en_attente', 'confirmee')
-       RETURNING id, statut`,
-      [statut, id, req.utilisateur.id]
-    );
-    if (!result.rows.length) {
-      return res.status(404).json({
-        error: "Commande introuvable, déjà terminée ou tu ne peux pas la modifier."
-      });
-    }
-    return res.json({ message: "Statut de la commande mis à jour.", commande: result.rows[0] });
-  } catch (error) {
-    console.error("Erreur statut commande :", error.message);
-    return res.status(500).json({ error: "Impossible de modifier cette commande." });
-  }
-});
-
-app.patch("/api/orders/:id/cancel", authentifier, async (req, res) => {
-  try {
-    const id = nombreValide(req.params.id);
-    if (!id) return res.status(400).json({ error: "Identifiant de commande invalide." });
-
-    const result = await pool.query(
-      `UPDATE commandes
-       SET statut = 'annulee', updated_at = NOW()
-       WHERE id = $1 AND acheteur_id = $2 AND statut = 'en_attente'
-       RETURNING id, statut`,
-      [id, req.utilisateur.id]
-    );
-    if (!result.rows.length) {
-      return res.status(404).json({
-        error: "Commande introuvable ou elle ne peut plus être annulée."
-      });
-    }
-    return res.json({ message: "Commande annulée.", commande: result.rows[0] });
-  } catch (error) {
-    console.error("Erreur annulation commande :", error.message);
-    return res.status(500).json({ error: "Impossible d'annuler cette commande." });
-  }
-});
-
-app.post("/api/orders/:id/review", authentifier, async (req, res) => {
-  try {
-    const id = nombreValide(req.params.id);
-    const note = Number(req.body.note);
-    const commentaire = textePropre(req.body.commentaire);
-
-    if (!id) return res.status(400).json({ error: "Identifiant de commande invalide." });
-    if (req.utilisateur.role !== "acheteur") {
-      return res.status(403).json({ error: "Seuls les acheteurs peuvent noter un vendeur." });
-    }
-    if (!Number.isInteger(note) || note < 1 || note > 5) {
-      return res.status(400).json({ error: "La note doit être comprise entre 1 et 5 étoiles." });
-    }
-    if (commentaire.length > 1000) {
-      return res.status(400).json({ error: "Le commentaire ne doit pas dépasser 1 000 caractères." });
-    }
-
-    const result = await pool.query(
-      `UPDATE commandes
-       SET avis_note = $1, avis_commentaire = $2, avis_created_at = NOW(),
-           updated_at = NOW()
-       WHERE id = $3 AND acheteur_id = $4
-         AND statut = 'livree' AND avis_note IS NULL
-       RETURNING id, avis_note, avis_commentaire, avis_created_at`,
-      [note, commentaire, id, req.utilisateur.id]
-    );
-    if (!result.rows.length) {
-      return res.status(400).json({
-        error: "Tu peux noter uniquement une commande livrée, et une seule fois."
-      });
-    }
-    return res.status(201).json({
-      message: "Merci ! Ton avis a été enregistré.",
-      avis: result.rows[0]
-    });
-  } catch (error) {
-    console.error("Erreur enregistrement avis :", error.message);
-    return res.status(500).json({ error: "Impossible d'enregistrer ton avis." });
-  }
-});
-
-// Avis publics d'un vendeur : aucune connexion n'est nécessaire.
-app.get("/api/sellers/:id/reviews", async (req, res) => {
-  try {
-    const vendeurId = nombreValide(req.params.id);
-    if (!vendeurId) {
-      return res.status(400).json({ error: "Identifiant du vendeur invalide." });
-    }
-
-    const vendeur = await pool.query(
-      `SELECT id, nom FROM utilisateurs
-       WHERE id = $1 AND role = 'vendeur'`,
-      [vendeurId]
-    );
-    if (!vendeur.rows.length) {
-      return res.status(404).json({ error: "Vendeur introuvable." });
-    }
-
-    const result = await pool.query(
-      `SELECT c.id AS commande_id,
-              c.avis_note AS note,
-              c.avis_commentaire AS commentaire,
-              c.avis_created_at AS created_at,
-              u.nom AS acheteur_nom
-       FROM commandes c
-       INNER JOIN utilisateurs u ON u.id = c.acheteur_id
-       WHERE c.vendeur_id = $1
-         AND c.statut = 'livree'
-         AND c.avis_note IS NOT NULL
-       ORDER BY c.avis_created_at DESC, c.id DESC`,
-      [vendeurId]
-    );
-
-    const nombre = result.rows.length;
-    const moyenne = nombre
-      ? result.rows.reduce((total, avis) => total + Number(avis.note), 0) / nombre
-      : 0;
-
-    return res.json({
-      vendeur: vendeur.rows[0],
-      moyenne: Number(moyenne.toFixed(2)),
-      nombre,
-      avis: result.rows
-    });
-  } catch (error) {
-    console.error("Erreur avis publics vendeur :", error.message);
-    return res.status(500).json({
-      error: "Impossible de charger les avis de ce vendeur."
-    });
-  }
-});
-
-// Le vendeur consulte uniquement les avis reçus sur ses propres commandes.
-app.get("/api/seller/reviews", authentifier, vendeurSeulement, async (req, res) => {
-  try {
-    const result = await pool.query(
-      `SELECT c.id AS commande_id, c.avis_note AS note,
-              c.avis_commentaire AS commentaire,
-              c.avis_created_at AS created_at,
-              u.nom AS acheteur_nom
-       FROM commandes c
-       INNER JOIN utilisateurs u ON u.id = c.acheteur_id
-       WHERE c.vendeur_id = $1
-         AND c.statut = 'livree'
-         AND c.avis_note IS NOT NULL
-       ORDER BY c.avis_created_at DESC, c.id DESC`,
-      [req.utilisateur.id]
-    );
-    const nombre = result.rows.length;
-    const moyenne = nombre
-      ? result.rows.reduce((total, avis) => total + Number(avis.note), 0) / nombre
-      : 0;
-    return res.json({
-      nombre,
-      moyenne: Number(moyenne.toFixed(2)),
-      avis: result.rows
-    });
-  } catch (error) {
-    console.error("Erreur avis vendeur :", error.message);
-    return res.status(500).json({ error: "Impossible de charger les avis clients." });
-  }
-});
-
-// Tarifs de livraison du vendeur connecté.
-app.get("/api/delivery-fees", authentifier, vendeurSeulement, async (req, res) => {
-  try {
-    const result = await pool.query(
-      `SELECT dakar, banlieue, regions
-       FROM tarifs_livraison_vendeurs WHERE vendeur_id = $1`,
-      [req.utilisateur.id]
-    );
-    const tarifs = result.rows[0] || { dakar: 0, banlieue: 0, regions: 0 };
-    return res.json({ tarifs });
-  } catch (error) {
-    console.error("Erreur lecture tarifs :", error.message);
-    return res.status(500).json({ error: "Impossible de charger les tarifs de livraison." });
-  }
-});
-
-app.put("/api/delivery-fees", authentifier, vendeurSeulement, async (req, res) => {
-  try {
-    const tarifs = req.body.tarifs || {};
-    const dakar = Number(tarifs.dakar);
-    const banlieue = Number(tarifs.banlieue);
-    const regions = Number(tarifs.regions);
-
-    if (![dakar, banlieue, regions].every(value =>
-      Number.isFinite(value) && Number.isInteger(value) && value >= 0 && value <= 10000000
-    )) {
-      return res.status(400).json({
-        error: "Les trois tarifs doivent être des nombres entiers positifs ou égaux à zéro."
-      });
-    }
-
-    const result = await pool.query(
-      `INSERT INTO tarifs_livraison_vendeurs
-       (vendeur_id, dakar, banlieue, regions, updated_at)
-       VALUES ($1, $2, $3, $4, NOW())
-       ON CONFLICT (vendeur_id) DO UPDATE SET
-         dakar = EXCLUDED.dakar,
-         banlieue = EXCLUDED.banlieue,
-         regions = EXCLUDED.regions,
-         updated_at = NOW()
-       RETURNING dakar, banlieue, regions`,
-      [req.utilisateur.id, dakar, banlieue, regions]
-    );
-    return res.json({
-      message: "Tes tarifs de livraison ont été enregistrés.",
-      tarifs: result.rows[0]
-    });
-  } catch (error) {
-    console.error("Erreur enregistrement tarifs :", error.message);
-    return res.status(500).json({ error: "Impossible d'enregistrer les tarifs de livraison." });
-  }
-});
-
-// =====================================
-// 20. ESPACE ADMINISTRATEUR
+// 19. ESPACE ADMINISTRATEUR
 // =====================================
 
 app.get("/api/admin/me", authentifier, administrateurSeulement, (req, res) => {
@@ -1735,7 +1258,7 @@ app.delete("/api/admin/products/:id", authentifier, administrateurSeulement, asy
 });
 
 // =====================================
-// 21. GESTION DES ERREURS
+// 20. GESTION DES ERREURS
 // =====================================
 
 app.use((error, req, res, next) => {
@@ -1757,11 +1280,15 @@ app.use((error, req, res, next) => {
 });
 
 // =====================================
-// 22. SITE WEB
+// 21. SITE WEB ET FICHIERS POUR LES ROBOTS
 // =====================================
 
-app.get("/google9b90919ff182d2de.html", (req, res) => {
-  res.type("text/plain").send("google-site-verification: google9b90919ff182d2de.html");
+// Autorise les moteurs de recherche à explorer les pages publiques.
+// Cette route doit être déclarée avant la route de la page d'accueil.
+app.get("/robots.txt", (req, res) => {
+  res.status(200);
+  res.type("text/plain");
+  res.send("User-agent: *\nAllow: /\n");
 });
 
 app.get("/", (req, res) => {
@@ -1769,7 +1296,7 @@ app.get("/", (req, res) => {
 });
 
 // =====================================
-// 23. DÉMARRAGE
+// 22. DÉMARRAGE
 // =====================================
 
 async function demarrerServeur() {
