@@ -219,8 +219,8 @@ async function initialiserBaseDeDonnees() {
   await pool.query(`CREATE INDEX IF NOT EXISTS idx_signalements_statut ON signalements(statut)`);
   await pool.query(`CREATE INDEX IF NOT EXISTS idx_inscriptions_expires ON inscriptions_en_attente(expires_at)`);
 
-  // Les tarifs existants sont conservés dans la table tarifs_livraison.
-  // Aucune nouvelle table parallèle n'est créée ici.
+  // Les tarifs sont conservés dans la table existante tarifs_livraison
+  // (une ligne par vendeur et par zone). Aucune nouvelle table n'est créée.
 
   // Commandes et avis clients.
   await pool.query(`
@@ -303,8 +303,11 @@ async function authentifier(req, res, next) {
 }
 
 function vendeurSeulement(req, res, next) {
-  // Un compte DIAAY-MA peut acheter et vendre. L'authentification est
-  // déjà vérifiée par le middleware authentifier placé avant celui-ci.
+  // Un même compte peut acheter et vendre. Les routes vérifient
+  // ensuite la propriété de chaque annonce ou commande.
+  if (!req.utilisateur) {
+    return res.status(401).json({ error: "Connexion nécessaire." });
+  }
   return next();
 }
 
@@ -330,13 +333,13 @@ function administrateurSeulement(req, res, next) {
 app.post("/api/auth/register/start", async (req, res) => {
   try {
     const { nom, telephone, mot_de_passe } = req.body;
-    const role = textePropre(req.body.role) || "acheteur";
+    const role = "acheteur";
     const nomPropre = textePropre(nom);
     const telephonePropre = textePropre(telephone);
     const motDePasse = String(mot_de_passe || "");
 
     if (!nomPropre || !telephonePropre || !motDePasse) {
-      return res.status(400).json({ error: "Nom, téléphone et mot de passe sont obligatoires." });
+      return res.status(400).json({ error: "Tous les champs sont obligatoires." });
     }
     if (nomPropre.length > 100) {
       return res.status(400).json({ error: "Le nom est trop long." });
@@ -1236,44 +1239,15 @@ async function obtenirVendeurProduit(produit) {
   return vendeur.rows.length ? Number(vendeur.rows[0].id) : null;
 }
 
-let schemaTarifsLivraison = null;
-
-async function obtenirSchemaTarifsLivraison() {
-  if (schemaTarifsLivraison) return schemaTarifsLivraison;
-
-  const colonnes = await pool.query(
-    `SELECT column_name
-     FROM information_schema.columns
-     WHERE table_schema = 'public' AND table_name = 'tarifs_livraison'`
-  );
-  const noms = new Set(colonnes.rows.map(row => row.column_name));
-
-  if (noms.has("vendeur_id") && noms.has("zone") && noms.has("frais")) {
-    schemaTarifsLivraison = "par_zone";
-  } else if (noms.has("vendeur_id") && ["dakar", "banlieue", "regions"].every(n => noms.has(n))) {
-    schemaTarifsLivraison = "colonnes";
-  } else {
-    throw new Error("La structure de la table tarifs_livraison n'est pas reconnue. Aucune donnée n'a été modifiée.");
-  }
-  return schemaTarifsLivraison;
-}
-
 async function obtenirTarifLivraison(vendeurId, zone) {
-  const schema = await obtenirSchemaTarifsLivraison();
-  let result;
-  if (schema === "par_zone") {
-    result = await pool.query(
-      `SELECT frais FROM tarifs_livraison WHERE vendeur_id = $1 AND zone = $2 LIMIT 1`,
-      [vendeurId, zone]
-    );
-    return result.rows.length ? Math.max(0, Number(result.rows[0].frais) || 0) : 0;
-  }
-
-  result = await pool.query(
-    `SELECT ${zone} AS frais FROM tarifs_livraison WHERE vendeur_id = $1 LIMIT 1`,
-    [vendeurId]
+  const result = await pool.query(
+    `SELECT frais FROM tarifs_livraison
+     WHERE vendeur_id = $1 AND zone = $2 LIMIT 1`,
+    [vendeurId, zone]
   );
-  return result.rows.length ? Math.max(0, Number(result.rows[0].frais) || 0) : 0;
+  if (!result.rows.length) return 0;
+  const valeur = Number(result.rows[0].frais || 0);
+  return Number.isFinite(valeur) && valeur >= 0 ? valeur : 0;
 }
 
 app.post("/api/orders/quote", authentifier, async (req, res) => {
@@ -1391,10 +1365,11 @@ app.post("/api/orders", authentifier, async (req, res) => {
 app.get("/api/orders", authentifier, async (req, res) => {
   try {
     const result = await pool.query(
-      `SELECT id, produit_id, acheteur_id, vendeur_id, produit_nom,
-              prix_produit, frais_livraison, montant_total, zone_livraison,
-              adresse_livraison, nom_acheteur, telephone_acheteur, statut,
-              avis_note, avis_commentaire, avis_created_at, created_at, updated_at,
+      `SELECT id, produit_id, produit_nom, prix_produit, frais_livraison,
+              montant_total, zone_livraison, adresse_livraison,
+              acheteur_id, vendeur_id, nom_acheteur, telephone_acheteur,
+              statut, avis_note, avis_commentaire, avis_created_at,
+              created_at, updated_at,
               (acheteur_id = $1) AS est_acheteur,
               (vendeur_id = $1) AS est_vendeur
        FROM commandes
@@ -1509,8 +1484,7 @@ app.get("/api/sellers/:id/reviews", async (req, res) => {
     }
 
     const vendeur = await pool.query(
-      `SELECT id, nom FROM utilisateurs
-       WHERE id = $1`,
+      `SELECT id, nom FROM utilisateurs WHERE id = $1`,
       [vendeurId]
     );
     if (!vendeur.rows.length) {
@@ -1585,24 +1559,15 @@ app.get("/api/seller/reviews", authentifier, vendeurSeulement, async (req, res) 
 // Tarifs de livraison du vendeur connecté.
 app.get("/api/delivery-fees", authentifier, vendeurSeulement, async (req, res) => {
   try {
-    const schema = await obtenirSchemaTarifsLivraison();
-    let tarifs = { dakar: 0, banlieue: 0, regions: 0 };
-    if (schema === "par_zone") {
-      const result = await pool.query(
-        `SELECT zone, frais FROM tarifs_livraison WHERE vendeur_id = $1`,
-        [req.utilisateur.id]
-      );
-      for (const ligne of result.rows) {
-        if (Object.prototype.hasOwnProperty.call(tarifs, ligne.zone)) {
-          tarifs[ligne.zone] = Number(ligne.frais) || 0;
-        }
+    const result = await pool.query(
+      `SELECT zone, frais FROM tarifs_livraison WHERE vendeur_id = $1`,
+      [req.utilisateur.id]
+    );
+    const tarifs = { dakar: 0, banlieue: 0, regions: 0 };
+    for (const ligne of result.rows) {
+      if (Object.prototype.hasOwnProperty.call(tarifs, ligne.zone)) {
+        tarifs[ligne.zone] = Number(ligne.frais || 0);
       }
-    } else {
-      const result = await pool.query(
-        `SELECT dakar, banlieue, regions FROM tarifs_livraison WHERE vendeur_id = $1`,
-        [req.utilisateur.id]
-      );
-      if (result.rows.length) tarifs = result.rows[0];
     }
     return res.json({ tarifs });
   } catch (error) {
@@ -1612,13 +1577,13 @@ app.get("/api/delivery-fees", authentifier, vendeurSeulement, async (req, res) =
 });
 
 app.put("/api/delivery-fees", authentifier, vendeurSeulement, async (req, res) => {
+  const client = await pool.connect();
   try {
     const tarifs = req.body.tarifs || {};
-    const dakar = Number(tarifs.dakar);
-    const banlieue = Number(tarifs.banlieue);
-    const regions = Number(tarifs.regions);
+    const zones = ["dakar", "banlieue", "regions"];
+    const valeurs = zones.map(zone => Number(tarifs[zone]));
 
-    if (![dakar, banlieue, regions].every(value =>
+    if (!valeurs.every(value =>
       Number.isFinite(value) && Number.isInteger(value) && value >= 0 && value <= 10000000
     )) {
       return res.status(400).json({
@@ -1626,51 +1591,27 @@ app.put("/api/delivery-fees", authentifier, vendeurSeulement, async (req, res) =
       });
     }
 
-    const schema = await obtenirSchemaTarifsLivraison();
-    let tarifsEnregistres;
-    if (schema === "par_zone") {
-      const client = await pool.connect();
-      try {
-        await client.query("BEGIN");
-        for (const [zone, frais] of [["dakar", dakar], ["banlieue", banlieue], ["regions", regions]]) {
-          await client.query(
-            `INSERT INTO tarifs_livraison (vendeur_id, zone, frais, updated_at)
-             VALUES ($1, $2, $3, NOW())
-             ON CONFLICT (vendeur_id, zone) DO UPDATE
-             SET frais = EXCLUDED.frais, updated_at = NOW()`,
-            [req.utilisateur.id, zone, frais]
-          );
-        }
-        await client.query("COMMIT");
-      } catch (error) {
-        await client.query("ROLLBACK");
-        throw error;
-      } finally {
-        client.release();
-      }
-      tarifsEnregistres = { dakar, banlieue, regions };
-    } else {
-      const result = await pool.query(
-        `INSERT INTO tarifs_livraison
-         (vendeur_id, dakar, banlieue, regions, updated_at)
-         VALUES ($1, $2, $3, $4, NOW())
-         ON CONFLICT (vendeur_id) DO UPDATE SET
-           dakar = EXCLUDED.dakar,
-           banlieue = EXCLUDED.banlieue,
-           regions = EXCLUDED.regions,
-           updated_at = NOW()
-         RETURNING dakar, banlieue, regions`,
-        [req.utilisateur.id, dakar, banlieue, regions]
+    await client.query("BEGIN");
+    for (let i = 0; i < zones.length; i++) {
+      await client.query(
+        `INSERT INTO tarifs_livraison (vendeur_id, zone, frais, updated_at)
+         VALUES ($1, $2, $3, NOW())
+         ON CONFLICT (vendeur_id, zone) DO UPDATE SET
+           frais = EXCLUDED.frais, updated_at = NOW()`,
+        [req.utilisateur.id, zones[i], valeurs[i]]
       );
-      tarifsEnregistres = result.rows[0];
     }
+    await client.query("COMMIT");
     return res.json({
       message: "Tes tarifs de livraison ont été enregistrés.",
-      tarifs: tarifsEnregistres
+      tarifs: { dakar: valeurs[0], banlieue: valeurs[1], regions: valeurs[2] }
     });
   } catch (error) {
+    await client.query("ROLLBACK");
     console.error("Erreur enregistrement tarifs :", error.message);
     return res.status(500).json({ error: "Impossible d'enregistrer les tarifs de livraison." });
+  } finally {
+    client.release();
   }
 });
 
