@@ -41,6 +41,7 @@ jobs:
           test -f mobile/www/index.html
           test -f mobile/admob-entry.js
           test -f mobile/icon-only.png
+          test -f mobile/google-services.json
 
       - name: Vérifier la configuration AdMob réelle
         run: |
@@ -82,6 +83,14 @@ jobs:
           if [ ! -d android ]; then
             npx cap add android
           fi
+
+      - name: Installer la configuration Firebase
+        working-directory: mobile
+        run: |
+          test -f google-services.json || (echo "Fichier Firebase introuvable." && exit 1)
+          mkdir -p android/app
+          cp google-services.json android/app/google-services.json
+          echo "Configuration Firebase installée."
 
       - name: Générer les icônes Android
         working-directory: mobile
