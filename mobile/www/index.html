@@ -311,7 +311,7 @@ body{padding-bottom:78px}.header{padding:13px 14px;gap:10px}.header-actions{gap:
 <div class="field"><label for="registerName">Nom complet</label><input id="registerName" type="text" maxlength="100" autocomplete="name" required></div>
 <div class="field"><label for="registerPhone">Téléphone</label><input id="registerPhone" type="tel" autocomplete="tel" placeholder="Ex. 77 123 45 67" required></div>
 <div class="field"><label for="registerPassword">Mot de passe (8 caractères minimum)</label><input id="registerPassword" type="password" minlength="8" autocomplete="new-password" required></div>
-<div class="field"><label for="registerRole">Je souhaite être</label><select id="registerRole" required><option value="acheteur">Acheteur</option><option value="vendeur">Vendeur</option></select></div>
+<p class="form-help">Avec un seul compte DIAAY-MA, tu peux acheter des produits et publier tes propres annonces. Tu n'as pas besoin de choisir un profil acheteur ou vendeur.</p>
 <div id="registerMessage" class="form-error" role="alert"></div>
 <button class="btn btn-blue" id="registerSubmit" type="submit" style="width:100%">Continuer</button>
 </form>
@@ -326,7 +326,7 @@ body{padding-bottom:78px}.header{padding:13px 14px;gap:10px}.header-actions{gap:
 <button class="btn btn-light" id="backToRegister" type="button" style="width:100%;margin-top:9px">Retour au formulaire</button>
 </form>
 </div>
-<p class="form-help">Tes informations servent à créer ton compte sur DIAAY-MA. Ne partage jamais ton mot de passe.</p>
+<p class="form-help">Ton compte te permet d'acheter et de vendre. Tes informations servent à créer ton compte sur DIAAY-MA. Ne partage jamais ton mot de passe.</p>
 </div>
 <div id="accountLoggedIn" style="display:none">
 <p style="font-size:13px;color:var(--muted)">Tu es connecté(e) à DIAAY-MA.</p>
@@ -404,6 +404,7 @@ body{padding-bottom:78px}.header{padding:13px 14px;gap:10px}.header-actions{gap:
 </div>
 </div>
 
+<script src="push.js"></script>
 <script>
 const API_URL = "https://diaay-ma-api.onrender.com";
 const TOKEN_KEY = "diaay_ma_token";
@@ -583,7 +584,6 @@ if(!currentAccount){
 alert("Vérification de ton compte en cours. Réessaie dans quelques secondes.");
 openAccountModal();return;
 }
-// Tous les comptes connectés peuvent publier des annonces.
 editingProductId=null;
 clearPhotoPreviewUrls();
 document.getElementById("productForm").reset();
@@ -642,12 +642,6 @@ const token=getToken();
 if(!token){
 errorBox.textContent="Ta session n'est pas reconnue. Connecte-toi à nouveau.";
 errorBox.style.display="block";openAccountModal();return;
-}
-if(!currentAccount){
-errorBox.textContent="Connecte-toi pour publier ou modifier une annonce.";
-errorBox.style.display="block";
-openAccountModal();
-return;
 }
 
 const data=new FormData(form);
@@ -905,9 +899,11 @@ localStorage.setItem(TOKEN_KEY,data.token);
 localStorage.setItem(USER_KEY,JSON.stringify(data.user));
 currentAccount=data.user;
 updateAccountDisplay();
+if(window.DiaayPushRegisterForAccount){window.DiaayPushRegisterForAccount();}
 }
 
 function logoutAccount(){
+if(window.DiaayPushUnregisterForAccount){window.DiaayPushUnregisterForAccount();}
 localStorage.removeItem(TOKEN_KEY);localStorage.removeItem(USER_KEY);
 currentAccount=null;
 document.getElementById("myProductsList").replaceChildren();
@@ -1019,7 +1015,6 @@ const result=await accountRequest("/api/auth/register/start",{
 nom:document.getElementById("registerName").value.trim(),
 telephone,
 mot_de_passe:document.getElementById("registerPassword").value,
-role:document.getElementById("registerRole").value
 });
 if(!result.demo_code)throw new Error("Le serveur n'a pas renvoyé le code de démonstration. Réessaie.");
 pendingRegistrationPhone=telephone;
@@ -1085,7 +1080,6 @@ async function startProductConversation(product) {
     showAccountTab("login");
     return;
   }
-  // Tous les comptes peuvent contacter le vendeur d'une annonce.
   if (Number(product.utilisateur_id) === Number(currentAccount.id)) {
     alert("Tu ne peux pas t'envoyer un message à propos de ta propre annonce.");
     return;
@@ -1296,7 +1290,6 @@ function openOrderModal(product) {
     openAccountModal();
     return;
   }
-  // Tous les comptes connectés peuvent passer une commande.
   selectedOrderProduct = product;
   document.getElementById("orderProductName").textContent = product.nom || "Produit";
   document.getElementById("orderProductPrice").textContent = formatPrice(product.prix);
@@ -1373,7 +1366,6 @@ document.getElementById("orderModal").addEventListener("click", event => {
 });
 
 async function openDeliveryFees() {
-  if (!currentAccount) return;
   hideAccountPanels("deliveryFeesPanel");
   document.getElementById("myProductsPanel").style.display = "none";
   document.getElementById("ordersPanel").style.display = "none";
@@ -1432,7 +1424,6 @@ function openMyOrders() {
 }
 
 async function openSellerReviews() {
-  if (!currentAccount) return;
   hideAccountPanels("sellerReviewsPanel");
   document.getElementById("myProductsPanel").style.display = "none";
   document.getElementById("deliveryFeesPanel").style.display = "none";
@@ -1478,6 +1469,8 @@ async function loadMyOrders() {
     orders.forEach(order => {
       const card = document.createElement("div");
       card.className = "order-card";
+      const isBuyerOrder = order.est_acheteur === true || Number(order.acheteur_id) === Number(currentAccount.id);
+      const isSellerOrder = order.est_vendeur === true || Number(order.vendeur_id) === Number(currentAccount.id);
       const title = document.createElement("strong");
       title.textContent = "Commande n°" + order.id + " — " + (order.produit_nom || "Produit");
       const details = document.createElement("p");
@@ -1485,7 +1478,7 @@ async function loadMyOrders() {
       details.textContent = "Produit : " + formatPrice(order.prix_produit) + " • Livraison : " + formatPrice(order.frais_livraison) + " • Total : " + formatPrice(order.montant_total) + "\nZone : " + (zoneNames[order.zone_livraison] || order.zone_livraison) + "\nAdresse : " + (order.adresse_livraison || "") + "\nTéléphone acheteur : " + (order.telephone_acheteur || "") + "\nStatut : " + (order.statut || "en_attente").replace("_", " ");
       details.style.whiteSpace = "pre-line";
       card.append(title, details);
-      if (Number(order.vendeur_id) === Number(currentAccount.id) || order.est_vendeur === true) {
+      if (isSellerOrder) {
         const actions = document.createElement("div");
         actions.className = "my-product-actions";
         if (order.statut === "en_attente") {
@@ -1508,13 +1501,13 @@ async function loadMyOrders() {
           actions.append(cancel);
         }
         card.append(actions);
-      } else if ((Number(order.acheteur_id) === Number(currentAccount.id) || order.est_acheteur === true) && order.statut === "en_attente") {
+      } else if (isBuyerOrder && order.statut === "en_attente") {
         const cancel = document.createElement("button");
         cancel.className = "btn btn-danger";
         cancel.textContent = "Annuler ma commande";
         cancel.addEventListener("click", () => cancelMyOrder(order.id));
         card.append(cancel);
-      } else if ((Number(order.acheteur_id) === Number(currentAccount.id) || order.est_acheteur === true) && order.statut === "livree") {
+      } else if (isBuyerOrder && order.statut === "livree") {
         if (order.avis_note) {
           const review = document.createElement("p");
           review.textContent = "Ton avis : " + "⭐".repeat(Number(order.avis_note)) + (order.avis_commentaire ? " — " + order.avis_commentaire : "");
