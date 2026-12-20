@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "799267845523",
+    "project_id": "diaay-ma",
+    "storage_bucket": "diaay-ma.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:799267845523:android:a3e790f32a1c8b3d37a466",
+        "android_client_info": {
+          "package_name": "sn.diaayma.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCAf6_z4gk-JtCbTFaV59u1jNI4iCyhutc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
