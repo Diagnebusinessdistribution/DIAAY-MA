@@ -1296,7 +1296,8 @@ function openOrderModal(product) {
     openAccountModal();
     return;
   }
-  // Tous les comptes connectés peuvent passer une commande.  selectedOrderProduct = product;
+  // Tous les comptes connectés peuvent passer une commande.
+  selectedOrderProduct = product;
   document.getElementById("orderProductName").textContent = product.nom || "Produit";
   document.getElementById("orderProductPrice").textContent = formatPrice(product.prix);
   document.getElementById("orderDeliveryFee").textContent = "Choisis une zone";
