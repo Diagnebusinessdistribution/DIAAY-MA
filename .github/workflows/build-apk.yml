@@ -41,6 +41,7 @@ jobs:
           test -f mobile/admob-entry.js
           test -f mobile/icon-only.png
           test -f mobile/google-services.json
+          test -f mobile/push-entry.js
 
       - name: Vérifier la configuration AdMob réelle
         run: |
@@ -69,6 +70,7 @@ jobs:
           npm install --no-audit --no-fund
           npm install --no-save esbuild --no-audit --no-fund
           npx esbuild admob-entry.js --bundle --platform=browser --format=iife --target=es2020 --outfile=www/admob.js
+          npx esbuild push-entry.js --bundle --platform=browser --format=iife --target=es2020 --outfile=www/push.js
 
       - name: Préparer le logo
         working-directory: mobile
@@ -101,6 +103,35 @@ jobs:
         working-directory: mobile
         run: |
           npx cap sync android
+
+      - name: Activer Google Services pour Firebase
+        working-directory: mobile
+        run: |
+          python3 - <<'PY2'
+          from pathlib import Path
+          import re
+
+          root = Path("android/build.gradle")
+          app = Path("android/app/build.gradle")
+          if not root.exists() or not app.exists():
+              raise SystemExit("Fichiers Gradle Android introuvables.")
+
+          root_text = root.read_text(encoding="utf-8")
+          dependency = "classpath 'com.google.gms:google-services:4.4.2'"
+          if dependency not in root_text:
+              match = re.search(r'buildscript\s*\{[\s\S]*?dependencies\s*\{', root_text)
+              if not match:
+                  raise SystemExit("Bloc dependencies du buildscript introuvable.")
+              pos = match.end()
+              root_text = root_text[:pos] + "\n        " + dependency + root_text[pos:]
+              root.write_text(root_text, encoding="utf-8")
+
+          app_text = app.read_text(encoding="utf-8")
+          plugin = "apply plugin: 'com.google.gms.google-services'"
+          if plugin not in app_text:
+              app.write_text(app_text.rstrip() + "\n\n" + plugin + "\n", encoding="utf-8")
+          print("Plugin Google Services configuré.")
+          PY2
 
       - name: Configurer l'identifiant AdMob Android
         run: |
