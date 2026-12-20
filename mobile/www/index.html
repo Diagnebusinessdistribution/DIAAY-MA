@@ -583,6 +583,7 @@ if(!currentAccount){
 alert("Vérification de ton compte en cours. Réessaie dans quelques secondes.");
 openAccountModal();return;
 }
+// Tous les comptes connectés peuvent publier des annonces.
 editingProductId=null;
 clearPhotoPreviewUrls();
 document.getElementById("productForm").reset();
@@ -641,6 +642,12 @@ const token=getToken();
 if(!token){
 errorBox.textContent="Ta session n'est pas reconnue. Connecte-toi à nouveau.";
 errorBox.style.display="block";openAccountModal();return;
+}
+if(!currentAccount){
+errorBox.textContent="Connecte-toi pour publier ou modifier une annonce.";
+errorBox.style.display="block";
+openAccountModal();
+return;
 }
 
 const data=new FormData(form);
@@ -1078,6 +1085,7 @@ async function startProductConversation(product) {
     showAccountTab("login");
     return;
   }
+  // Tous les comptes peuvent contacter le vendeur d'une annonce.
   if (Number(product.utilisateur_id) === Number(currentAccount.id)) {
     alert("Tu ne peux pas t'envoyer un message à propos de ta propre annonce.");
     return;
@@ -1288,7 +1296,7 @@ function openOrderModal(product) {
     openAccountModal();
     return;
   }
-  selectedOrderProduct = product;
+  // Tous les comptes connectés peuvent passer une commande.  selectedOrderProduct = product;
   document.getElementById("orderProductName").textContent = product.nom || "Produit";
   document.getElementById("orderProductPrice").textContent = formatPrice(product.prix);
   document.getElementById("orderDeliveryFee").textContent = "Choisis une zone";
@@ -1364,6 +1372,7 @@ document.getElementById("orderModal").addEventListener("click", event => {
 });
 
 async function openDeliveryFees() {
+  if (!currentAccount) return;
   hideAccountPanels("deliveryFeesPanel");
   document.getElementById("myProductsPanel").style.display = "none";
   document.getElementById("ordersPanel").style.display = "none";
@@ -1422,6 +1431,7 @@ function openMyOrders() {
 }
 
 async function openSellerReviews() {
+  if (!currentAccount) return;
   hideAccountPanels("sellerReviewsPanel");
   document.getElementById("myProductsPanel").style.display = "none";
   document.getElementById("deliveryFeesPanel").style.display = "none";
@@ -1474,9 +1484,7 @@ async function loadMyOrders() {
       details.textContent = "Produit : " + formatPrice(order.prix_produit) + " • Livraison : " + formatPrice(order.frais_livraison) + " • Total : " + formatPrice(order.montant_total) + "\nZone : " + (zoneNames[order.zone_livraison] || order.zone_livraison) + "\nAdresse : " + (order.adresse_livraison || "") + "\nTéléphone acheteur : " + (order.telephone_acheteur || "") + "\nStatut : " + (order.statut || "en_attente").replace("_", " ");
       details.style.whiteSpace = "pre-line";
       card.append(title, details);
-      const estVendeurCommande = Number(order.vendeur_id) === Number(currentAccount.id) || order.est_vendeur === true;
-      const estAcheteurCommande = Number(order.acheteur_id) === Number(currentAccount.id) || order.est_acheteur === true;
-      if (estVendeurCommande) {
+      if (Number(order.vendeur_id) === Number(currentAccount.id) || order.est_vendeur === true) {
         const actions = document.createElement("div");
         actions.className = "my-product-actions";
         if (order.statut === "en_attente") {
@@ -1499,14 +1507,13 @@ async function loadMyOrders() {
           actions.append(cancel);
         }
         card.append(actions);
-      }
-      if (estAcheteurCommande && order.statut === "en_attente") {
+      } else if ((Number(order.acheteur_id) === Number(currentAccount.id) || order.est_acheteur === true) && order.statut === "en_attente") {
         const cancel = document.createElement("button");
         cancel.className = "btn btn-danger";
         cancel.textContent = "Annuler ma commande";
         cancel.addEventListener("click", () => cancelMyOrder(order.id));
         card.append(cancel);
-      } else if (estAcheteurCommande && order.statut === "livree") {
+      } else if ((Number(order.acheteur_id) === Number(currentAccount.id) || order.est_acheteur === true) && order.statut === "livree") {
         if (order.avis_note) {
           const review = document.createElement("p");
           review.textContent = "Ton avis : " + "⭐".repeat(Number(order.avis_note)) + (order.avis_commentaire ? " — " + order.avis_commentaire : "");
