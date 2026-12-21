@@ -1903,6 +1903,11 @@ app.use((error, req, res, next) => {
 // 23. SITE WEB
 // =====================================
 
+// Autorise les moteurs de recherche à explorer le site.
+app.get("/robots.txt", (req, res) => {
+  res.type("text/plain").send("User-agent: *\\nAllow: /\\n");
+});
+
 app.get("/google9b90919ff182d2de.html", (req, res) => {
   res.type("text/plain").send("google-site-verification: google9b90919ff182d2de.html");
 });
