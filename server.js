@@ -1905,7 +1905,9 @@ app.use((error, req, res, next) => {
 
 // Autorise les moteurs de recherche à explorer le site.
 app.get("/robots.txt", (req, res) => {
-  res.type("text/plain").send("User-agent: *\\nAllow: /\\n");
+  res.type("text/plain").send(
+    ["User-agent: *", "Allow: /", ""].join("\n")
+  );
 });
 
 app.get("/google9b90919ff182d2de.html", (req, res) => {
