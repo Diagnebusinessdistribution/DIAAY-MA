@@ -173,6 +173,9 @@ jobs:
           mkdir -p android/app
           cp google-services.json android/app/google-services.json
 
+      - name: Copier le logo dans les fichiers de l'application
+        run: cp mobile/icon-only.png mobile/www/icon-only.png
+
       - name: Synchroniser Capacitor
         working-directory: mobile
         run: npx cap sync android
@@ -207,7 +210,7 @@ jobs:
           values = res / "values"
           values.mkdir(parents=True, exist_ok=True)
           (values / "ic_launcher_background.xml").write_text(
-              '<resources><color name="ic_launcher_background">#1769c2</color></resources>\\n',
+              '<resources><color name="ic_launcher_background">#1769c2</color></resources>',
               encoding="utf-8"
           )
           adaptive = res / "mipmap-anydpi-v26"
