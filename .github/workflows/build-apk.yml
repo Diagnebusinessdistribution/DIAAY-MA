@@ -187,6 +187,7 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           from PIL import Image
+          import re
 
           source = Image.open("mobile/icon-only.png").convert("RGBA")
           sizes = {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}
