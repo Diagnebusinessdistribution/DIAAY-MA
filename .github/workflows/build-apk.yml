@@ -203,7 +203,7 @@ jobs:
           # Icône adaptative Android : fond bleu et logo centré.
           foreground = Image.new("RGBA", (432, 432), (0, 0, 0, 0))
           fitted = source.copy()
-          fitted.thumbnail((380, 380), Image.Resampling.LANCZOS)
+          fitted.thumbnail((288, 288), Image.Resampling.LANCZOS)
           foreground.alpha_composite(fitted, ((432 - fitted.width) // 2, (432 - fitted.height) // 2))
           (res / "drawable").mkdir(parents=True, exist_ok=True)
           foreground.save(res / "drawable" / "ic_launcher_foreground.png")
@@ -394,7 +394,7 @@ jobs:
 
           start = default.end() + version.start()
           end = default.end() + version.end()
-          text = text[:start] + "versionCode 4" + text[end:]
+          text = text[:start] + "versionCode 5" + text[end:]
 
           build_types = re.search(r'\bbuildTypes\s*\{', text)
           if not build_types:
@@ -413,7 +413,7 @@ jobs:
           )
 
           path.write_text(text)
-          print("Signature configurée. versionCode 4.")
+          print("Signature configurée. versionCode 5.")
           PY
 
       - name: Compiler l'APK RELEASE
