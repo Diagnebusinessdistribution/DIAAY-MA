@@ -189,42 +189,33 @@ jobs:
           from PIL import Image
           import re
 
-          source = Image.open("mobile/icon-only.png").convert("RGBA")
-          sizes = {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}
-          res = Path("mobile/android/app/src/main/res")
+          # Utiliser directement le logo officiel fourni dans le dépôt.
+          source_path = Path("mobile/icon-only.png")
+          if not source_path.is_file():
+              raise SystemExit("Logo officiel introuvable : mobile/icon-only.png")
+          source = Image.open(source_path).convert("RGBA")
+          if source.width < 1 or source.height < 1:
+              raise SystemExit("Le logo officiel est vide.")
 
-          # Icônes classiques utilisées par Android et les lanceurs plus anciens.
+          res = Path("mobile/android/app/src/main/res")
+          sizes = {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}
           for density, size in sizes.items():
               folder = res / f"mipmap-{density}"
               folder.mkdir(parents=True, exist_ok=True)
-              source.resize((size, size), Image.Resampling.LANCZOS).save(folder / "ic_launcher.png")
-              source.resize((size, size), Image.Resampling.LANCZOS).save(folder / "ic_launcher_round.png")
+              icon = source.resize((size, size), Image.Resampling.LANCZOS)
+              icon.save(folder / "ic_launcher.png", format="PNG")
+              icon.save(folder / "ic_launcher_round.png", format="PNG")
 
-          # Icône adaptative Android : fond bleu et logo centré.
-          foreground = Image.new("RGBA", (432, 432), (0, 0, 0, 0))
-          fitted = source.copy()
-          fitted.thumbnail((288, 288), Image.Resampling.LANCZOS)
-          foreground.alpha_composite(fitted, ((432 - fitted.width) // 2, (432 - fitted.height) // 2))
-          (res / "drawable").mkdir(parents=True, exist_ok=True)
-          foreground.save(res / "drawable" / "ic_launcher_foreground.png")
-
-          values = res / "values"
-          values.mkdir(parents=True, exist_ok=True)
-          (values / "ic_launcher_background.xml").write_text(
-              '<resources><color name="ic_launcher_background">#1769c2</color></resources>',
-              encoding="utf-8"
-          )
+          # Supprimer les anciennes définitions adaptatives : Android doit utiliser
+          # les PNG vérifiés ci-dessus, sans retomber sur l'icône robot par défaut.
           adaptive = res / "mipmap-anydpi-v26"
-          adaptive.mkdir(parents=True, exist_ok=True)
-          xml = '''<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-              <background android:drawable="@color/ic_launcher_background" />
-              <foreground android:drawable="@drawable/ic_launcher_foreground" />
-          </adaptive-icon>
-          '''
-          (adaptive / "ic_launcher.xml").write_text(xml, encoding="utf-8")
-          (adaptive / "ic_launcher_round.xml").write_text(xml, encoding="utf-8")
+          if adaptive.exists():
+              for name in ("ic_launcher.xml", "ic_launcher_round.xml"):
+                  p = adaptive / name
+                  if p.exists():
+                      p.unlink()
 
-          # Forcer le manifeste Android à utiliser les icônes DIAAY-MA.
+          # Forcer le manifeste principal à pointer vers les PNG du logo.
           manifest = Path("mobile/android/app/src/main/AndroidManifest.xml")
           manifest_text = manifest.read_text(encoding="utf-8")
           app_start = manifest_text.find("<application")
@@ -242,7 +233,15 @@ jobs:
                   app_tag = app_tag[:-1] + ' ' + attr + '="@mipmap/ic_launcher">'
           manifest_text = manifest_text[:app_start] + app_tag + manifest_text[app_end + 1:]
           manifest.write_text(manifest_text, encoding="utf-8")
-          print("Icônes DIAAY-MA installées et déclarées dans AndroidManifest.xml.")
+
+          # Vérifier que les cinq densités contiennent bien une image PNG.
+          for density in sizes:
+              p = res / f"mipmap-{density}" / "ic_launcher.png"
+              with Image.open(p) as check:
+                  check.verify()
+          print("OK : logo officiel installé en PNG dans les cinq densités Android.")
+          print("OK : manifeste Android configuré sur @mipmap/ic_launcher.")
+          print("OK : anciennes icônes adaptatives supprimées pour éviter le robot Android.")
           PY
 
       - name: Configurer Google Services
