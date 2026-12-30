@@ -1,4 +1,3 @@
-
 import { Capacitor } from '@capacitor/core';
 import {
   AdMob,
@@ -54,7 +53,7 @@ async function startDiaayAdMob() {
     });
 
     await AdMob.showBanner({
-      adId: 'ca-app-pub-2138706590689601/8906481596',
+      adId: 'ca-app-pub-2138706590689601/3887666580',
       adSize: BannerAdSize.ADAPTIVE_BANNER,
       position: BannerAdPosition.BOTTOM_CENTER,
       margin: 0,
@@ -62,6 +61,7 @@ async function startDiaayAdMob() {
     });
 
     console.info('DIAAY-MA : demande de bannière réelle envoyée.');
+
   } catch (error) {
     started = false;
     console.warn(
