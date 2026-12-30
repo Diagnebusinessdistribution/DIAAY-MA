@@ -1,3 +1,4 @@
+
 name: Construire l'APK DIAAY-MA
 
 'on':
@@ -20,6 +21,9 @@ jobs:
     steps:
       - name: Télécharger le dépôt
         uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
 
       - name: Installer Node.js
         uses: actions/setup-node@v4
@@ -37,14 +41,39 @@ jobs:
 
       - name: Vérifier les fichiers de l'application
         run: |
-          test -f mobile/www/index.html
-          test -f mobile/admob-entry.js
-          test -f mobile/icon-only.png
-          test -f mobile/google-services.json
-          test -f mobile/push-entry.js
-          test -f mobile/capacitor.config.json
+          echo "Racine du dépôt :"
+          pwd
 
-      - name: Vérifier la configuration AdMob réelle
+          echo "Branche :"
+          git branch --show-current
+
+          echo "Fichiers du dépôt :"
+          ls -la
+
+          echo "Contenu de mobile :"
+          ls -la mobile || true
+
+          echo "Contenu de mobile/www :"
+          ls -la mobile/www || true
+
+          for file in \
+            mobile/www/index.html \
+            mobile/admob-entry.js \
+            mobile/icon-only.png \
+            mobile/google-services.json \
+            mobile/push-entry.js \
+            mobile/capacitor.config.json
+          do
+            if [ ! -f "$file" ]; then
+              echo "ERREUR : fichier manquant : $file"
+              echo "Fichiers index.html suivis par Git :"
+              git ls-tree -r --name-only HEAD | grep 'index.html' || true
+              exit 1
+            fi
+            echo "OK : $file"
+          done
+
+      - name: Vérifier la configuration AdMob
         run: |
           python3 - <<'PY'
           import json
@@ -57,26 +86,36 @@ jobs:
           admob = config.get("plugins", {}).get("AdMob", {})
 
           assert admob.get("appId") == \
-              "ca-app-pub-2138706590689601~5876505871"
+              "ca-app-pub-2138706590689601~5876505871", \
+              "Identifiant AdMob incorrect."
 
-          assert admob.get("testing") is False
-          assert admob.get("initializeForTesting") is False
+          assert admob.get("testing") is False, \
+              "Le mode test doit être désactivé."
+
+          assert admob.get("initializeForTesting") is False, \
+              "L'initialisation de test doit être désactivée."
 
           js = Path("mobile/admob-entry.js").read_text()
 
-          assert "ca-app-pub-2138706590689601/3887666580" in js
-          assert "isTesting: false" in js
+          assert "ca-app-pub-2138706590689601/3887666580" in js, \
+              "Identifiant de bannière incorrect."
 
-          assert "ca-app-pub-3940256099942544" not in js
+          assert "isTesting: false" in js, \
+              "La bannière doit être en mode production."
 
-          print("Configuration AdMob de production vérifiée.")
+          assert "ca-app-pub-3940256099942544" not in js, \
+              "Un identifiant publicitaire de test est présent."
+
+          print("Configuration AdMob vérifiée.")
           PY
 
-      - name: Installer les dépendances et compiler AdMob
+      - name: Installer les dépendances et compiler JavaScript
         working-directory: mobile
         run: |
           npm install --no-audit --no-fund
           npm install --no-save esbuild --no-audit --no-fund
+
+          mkdir -p www
 
           npx esbuild admob-entry.js \
             --bundle \
@@ -297,8 +336,7 @@ jobs:
 
           content = gradle.read_text(encoding="utf-8")
 
-          if "signingConfigs" in content and \
-             "diaay-ma-cle-secrete.jks" in content:
+          if "diaay-ma-cle-secrete.jks" in content:
               raise SystemExit(
                   "Configuration de signature déjà présente. "
                   "Vérification manuelle nécessaire."
