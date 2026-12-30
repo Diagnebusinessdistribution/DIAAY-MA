@@ -1,12 +1,12 @@
-
 {
   "appId": "sn.diaayma.app",
   "appName": "DIAAY-MA",
   "webDir": "www",
   "plugins": {
     "AdMob": {
-      "testing": true,
-      "initializeForTesting": true
+      "appId": "ca-app-pub-2138706590689601~5876505871",
+      "testing": false,
+      "initializeForTesting": false
     }
   }
 }
