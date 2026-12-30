@@ -222,7 +222,28 @@ jobs:
           '''
           (adaptive / "ic_launcher.xml").write_text(xml, encoding="utf-8")
           (adaptive / "ic_launcher_round.xml").write_text(xml, encoding="utf-8")
-          print("Icônes DIAAY-MA installées dans toutes les densités Android.")
+
+          # Forcer le manifeste Android à utiliser les icônes DIAAY-MA.
+          manifest = Path("mobile/android/app/src/main/AndroidManifest.xml")
+          manifest_text = manifest.read_text(encoding="utf-8")
+          import re
+          app_match = re.search(r'<application\\b[^>]*>', manifest_text)
+          if not app_match:
+              raise SystemExit("Balise application introuvable dans AndroidManifest.xml.")
+          app_tag = app_match.group(0)
+          for attr in ("android:icon", "android:roundIcon"):
+              if re.search(r'\\b' + re.escape(attr) + r'\\s*=', app_tag):
+                  app_tag = re.sub(r'\\b' + re.escape(attr) + r'\\s*=\\s*["\\'][^"\\']*["\\']',
+                                   attr + '="@mipmap/ic_launcher"', app_tag)
+              else:
+                  app_tag = app_tag[:-1] + ' ' + attr + '="@mipmap/ic_launcher">'
+          manifest_text = manifest_text[:app_match.start()] + app_tag + manifest_text[app_match.end():]
+          manifest.write_text(manifest_text, encoding="utf-8")
+
+          if 'android:icon="@mipmap/ic_launcher"' not in app_tag or 'android:roundIcon="@mipmap/ic_launcher"' not in app_tag:
+              raise SystemExit("Les icônes DIAAY-MA ne sont pas déclarées dans le manifeste.")
+
+          print("Icônes DIAAY-MA installées et déclarées dans AndroidManifest.xml.")
           PY
 
       - name: Configurer Google Services
@@ -374,7 +395,7 @@ jobs:
 
           start = default.end() + version.start()
           end = default.end() + version.end()
-          text = text[:start] + "versionCode 3" + text[end:]
+          text = text[:start] + "versionCode 4" + text[end:]
 
           build_types = re.search(r'\bbuildTypes\s*\{', text)
           if not build_types:
@@ -393,7 +414,7 @@ jobs:
           )
 
           path.write_text(text)
-          print("Signature configurée. versionCode 3.")
+          print("Signature configurée. versionCode 4.")
           PY
 
       - name: Compiler l'APK RELEASE
