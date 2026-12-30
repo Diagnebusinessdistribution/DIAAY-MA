@@ -72,3 +72,4 @@ async function startDiaayAdMob() {
 }
 
 window.DiaayAdMobStart = startDiaayAdMob;
+window.addEventListener('load', startDiaayAdMob, { once: true });
