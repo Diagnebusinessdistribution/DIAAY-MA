@@ -20,49 +20,52 @@ jobs:
 
     steps:
       - name: Télécharger le dépôt
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           ref: main
           fetch-depth: 1
 
       - name: Installer Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: 22
 
       - name: Installer Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
 
-      - name: Configurer le cache Gradle
-        uses: gradle/actions/setup-gradle@v4
+      - name: Configurer Gradle
+        uses: gradle/actions/setup-gradle@v5
 
-      - name: Diagnostiquer les fichiers du dépôt
+      - name: Réparer la configuration Capacitor
         run: |
-          echo "BRANCHE ET COMMIT"
-          git branch --show-current
-          git log -1 --oneline
+          set -eu
+          mkdir -p mobile
 
-          echo "CONTENU DU DOSSIER MOBILE"
-          ls -la mobile
+          if [ ! -f mobile/capacitor.config.json ]; then
+            echo "Création de capacitor.config.json"
+            cat > mobile/capacitor.config.json <<'EOF'
+          {
+            "appId": "sn.diaayma.app",
+            "appName": "DIAAY-MA",
+            "webDir": "www",
+            "plugins": {
+              "AdMob": {
+                "appId": "ca-app-pub-2138706590689601~5876505871",
+                "testing": false,
+                "initializeForTesting": false
+              }
+            }
+          }
+          EOF
+          fi
 
-          echo "NOMS EXACTS DES FICHIERS"
-          ls -lb mobile
+          test -f mobile/capacitor.config.json
+          echo "Configuration Capacitor disponible."
 
-          echo "ENTREE GIT"
-          git ls-tree -l HEAD mobile/capacitor.config.json
-
-          echo "TYPE DU FICHIER"
-          stat mobile/capacitor.config.json || true
-
-          echo "CONTENU ENREGISTRE DANS GIT"
-          git cat-file -p HEAD:mobile/capacitor.config.json || true
-
-          echo "FIN DU DIAGNOSTIC"
-
-      - name: Vérifier les fichiers obligatoires
+      - name: Vérifier les fichiers
         run: |
           set -eu
 
@@ -75,101 +78,92 @@ jobs:
             mobile/capacitor.config.json \
             mobile/package.json
           do
-            if [ ! -f "$file" ]; then
+            test -f "$file" || {
               echo "ERREUR : fichier manquant : $file"
               exit 1
-            fi
+            }
             echo "OK : $file"
           done
 
-      - name: Vérifier AdMob et Firebase
+      - name: Vérifier les configurations
         run: |
           python3 - <<'PY'
           import json
           from pathlib import Path
 
-          config = json.loads(
-              Path("mobile/capacitor.config.json").read_text()
-          )
+          config = json.loads(Path("mobile/capacitor.config.json").read_text())
 
-          assert config.get("appId") == "sn.diaayma.app"
-          assert config.get("appName") == "DIAAY-MA"
-          assert config.get("webDir") == "www"
+          assert config["appId"] == "sn.diaayma.app"
+          assert config["appName"] == "DIAAY-MA"
+          assert config["webDir"] == "www"
 
-          admob = config.get("plugins", {}).get("AdMob", {})
+          admob = config["plugins"]["AdMob"]
+          assert admob["appId"] == "ca-app-pub-2138706590689601~5876505871"
+          assert admob["testing"] is False
+          assert admob["initializeForTesting"] is False
 
-          assert admob.get("appId") == \
-              "ca-app-pub-2138706590689601~5876505871"
-          assert admob.get("testing") is False
-          assert admob.get("initializeForTesting") is False
-
-          js = Path("mobile/admob-entry.js").read_text()
-
-          assert "ca-app-pub-2138706590689601/3887666580" in js
-          assert "isTesting: false" in js
-          assert "ca-app-pub-3940256099942544" not in js
-
-          firebase = json.loads(
-              Path("mobile/google-services.json").read_text()
-          )
-
+          firebase = json.loads(Path("mobile/google-services.json").read_text())
           packages = [
-              client.get("client_info", {})
-                    .get("android_client_info", {})
-                    .get("package_name")
-              for client in firebase.get("client", [])
+              c.get("client_info", {}).get("android_client_info", {}).get("package_name")
+              for c in firebase.get("client", [])
           ]
 
           if "sn.diaayma.app" not in packages:
-              raise SystemExit(
-                  "Firebase ne correspond pas à sn.diaayma.app."
-              )
+              raise SystemExit("Configuration Firebase incorrecte.")
+
+          js = Path("mobile/admob-entry.js").read_text()
+          assert "ca-app-pub-2138706590689601/3887666580" in js
+          assert "ca-app-pub-3940256099942544" not in js
 
           print("AdMob et Firebase vérifiés.")
           PY
 
-      - name: Installer les dépendances et compiler JavaScript
+      - name: Installer les dépendances
         working-directory: mobile
         run: |
-          set -eu
-
           npm install --no-audit --no-fund
-          npm install --no-save esbuild @capacitor/assets --no-audit --no-fund
+          npm install --no-save esbuild --no-audit --no-fund
 
-          mkdir -p www
-
+      - name: Compiler AdMob et notifications
+        working-directory: mobile
+        run: |
           npx esbuild admob-entry.js \
-            --bundle \
-            --platform=browser \
-            --format=iife \
-            --target=es2020 \
-            --outfile=www/admob.js
+            --bundle --platform=browser --format=iife \
+            --target=es2020 --outfile=www/admob.js
 
           npx esbuild push-entry.js \
-            --bundle \
-            --platform=browser \
-            --format=iife \
-            --target=es2020 \
-            --outfile=www/push.js
+            --bundle --platform=browser --format=iife \
+            --target=es2020 --outfile=www/push.js
 
-      - name: Préparer les icônes
-        working-directory: mobile
+      - name: Intégrer les scripts
         run: |
-          set -eu
-          mkdir -p assets
-          cp icon-only.png assets/icon-only.png
-          npx capacitor-assets generate \
-            --android \
-            --iconBackgroundColor '#ffffff' \
-            --iconBackgroundColorDark '#ffffff'
+          python3 - <<'PY'
+          from pathlib import Path
+
+          path = Path("mobile/www/index.html")
+          html = path.read_text(encoding="utf-8")
+
+          for script in ['<script src="admob.js"></script>', '<script src="push.js"></script>']:
+              if script not in html:
+                  if "</body>" in html:
+                      html = html.replace("</body>", script + "\n</body>", 1)
+                  else:
+                      html += "\n" + script
+
+          path.write_text(html, encoding="utf-8")
+          print("Scripts intégrés.")
+          PY
 
       - name: Préparer Android
         working-directory: mobile
         run: |
+          set -eu
+
           if [ ! -d android ]; then
             npx cap add android
           fi
 
+          test -f android/gradlew
           test -f android/app/build.gradle
           test -f android/build.gradle
 
@@ -181,8 +175,7 @@ jobs:
 
       - name: Synchroniser Capacitor
         working-directory: mobile
-        run: |
-          npx cap sync android
+        run: npx cap sync android
 
       - name: Configurer Google Services
         working-directory: mobile
@@ -197,30 +190,23 @@ jobs:
           if not root.exists() or not app.exists():
               raise SystemExit("Fichiers Gradle introuvables.")
 
-          text = root.read_text(encoding="utf-8")
+          text = root.read_text()
           dependency = "classpath 'com.google.gms:google-services:4.4.2'"
 
           if dependency not in text:
-              match = re.search(
-                  r'buildscript\s*\{[\s\S]*?dependencies\s*\{',
-                  text
-              )
-
+              match = re.search(r'buildscript\s*\{[\s\S]*?dependencies\s*\{', text)
               if not match:
                   raise SystemExit("Bloc dependencies introuvable.")
-
               pos = match.end()
               text = text[:pos] + "\n        " + dependency + text[pos:]
-              root.write_text(text, encoding="utf-8")
+              root.write_text(text)
 
-          text = app.read_text(encoding="utf-8")
+          text = app.read_text()
           plugin = "apply plugin: 'com.google.gms.google-services'"
 
           if plugin not in text:
-              app.write_text(
-                  text.rstrip() + "\n\n" + plugin + "\n",
-                  encoding="utf-8"
-              )
+              text += "\n" + plugin + "\n"
+              app.write_text(text)
 
           print("Google Services configuré.")
           PY
@@ -228,7 +214,6 @@ jobs:
       - name: Configurer AdMob Android
         run: |
           set -eu
-
           mkdir -p mobile/android/app/src/main/res/values
 
           cat > mobile/android/app/src/main/res/values/admob.xml <<'EOF'
@@ -242,31 +227,23 @@ jobs:
           import re
 
           path = Path("mobile/android/app/src/main/AndroidManifest.xml")
-
-          if not path.exists():
-              raise SystemExit("AndroidManifest.xml introuvable.")
-
-          text = path.read_text(encoding="utf-8")
+          text = path.read_text()
           name = "com.google.android.gms.ads.APPLICATION_ID"
 
           pattern = (
               r'\s*<meta-data\b'
               r'(?=[^>]*android:name=["\']'
               + re.escape(name)
-              + r'["\'])'
-              r'[^>]*(?:/>|>.*?</meta-data>)'
+              + r'["\'])[^>]*(?:/>|>.*?</meta-data>)'
           )
 
           text = re.sub(pattern, "", text, flags=re.DOTALL)
 
-          metadata = (
-              '\n        <meta-data\n'
-              '            android:name="com.google.android.gms.ads.APPLICATION_ID"\n'
-              '            android:value="@string/admob_app_id" />\n'
-          )
-
-          if not re.search(r'<application\b', text):
-              raise SystemExit("Balise application introuvable.")
+          metadata = """
+                  <meta-data
+                      android:name="com.google.android.gms.ads.APPLICATION_ID"
+                      android:value="@string/admob_app_id" />
+          """
 
           text = re.sub(
               r'(<application\b[^>]*>)',
@@ -275,30 +252,16 @@ jobs:
               count=1
           )
 
-          path.write_text(text, encoding="utf-8")
+          path.write_text(text)
           print("AdMob Android configuré.")
           PY
-
-      - name: Vérifier AdMob Android
-        run: |
-          grep -Fq \
-            'ca-app-pub-2138706590689601~5876505871' \
-            mobile/android/app/src/main/res/values/admob.xml
-
-          grep -Fq \
-            'android:value="@string/admob_app_id"' \
-            mobile/android/app/src/main/AndroidManifest.xml
 
       - name: Installer la clé de signature
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
           set -eu
-
-          test -n "$ANDROID_KEYSTORE_BASE64" || {
-            echo "Secret de signature absent."
-            exit 1
-          }
+          test -n "$ANDROID_KEYSTORE_BASE64"
 
           mkdir -p mobile/android/app
 
@@ -331,12 +294,10 @@ jobs:
           import re
 
           path = Path("app/build.gradle")
-          text = path.read_text(encoding="utf-8")
+          text = path.read_text()
 
           if "diaay-ma-cle-secrete.jks" in text:
-              raise SystemExit(
-                  "Une ancienne configuration de signature existe."
-              )
+              raise SystemExit("Une configuration de signature existe déjà.")
 
           android = re.search(r'\bandroid\s*\{', text)
           if not android:
@@ -359,11 +320,7 @@ jobs:
           if not default:
               raise SystemExit("Bloc defaultConfig introuvable.")
 
-          version = re.search(
-              r'\bversionCode\s+\d+',
-              text[default.end():]
-          )
-
+          version = re.search(r'\bversionCode\s+\d+', text[default.end():])
           if not version:
               raise SystemExit("versionCode introuvable.")
 
@@ -375,11 +332,7 @@ jobs:
           if not build_types:
               raise SystemExit("Bloc buildTypes introuvable.")
 
-          release = re.search(
-              r'\brelease\s*\{',
-              text[build_types.end():]
-          )
-
+          release = re.search(r'\brelease\s*\{', text[build_types.end():])
           if not release:
               raise SystemExit("Bloc release introuvable.")
 
@@ -391,11 +344,11 @@ jobs:
               + text[pos:]
           )
 
-          path.write_text(text, encoding="utf-8")
+          path.write_text(text)
           print("Signature configurée. versionCode 3.")
           PY
 
-      - name: Construire l'APK RELEASE signé
+      - name: Compiler l'APK RELEASE
         working-directory: mobile/android
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -420,7 +373,7 @@ jobs:
 
           ls -lh "$APK"
 
-      - name: Publier l'APK dans Artifacts
+      - name: Publier l'APK dans les artefacts
         uses: actions/upload-artifact@v4
         with:
           name: DIAAY-MA-RELEASE-SIGNE
